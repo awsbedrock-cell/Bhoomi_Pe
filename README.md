@@ -135,6 +135,7 @@ See `.env.example`. All keys are optional and empty until the business supplies 
 - `property_type` and `land_size_unit` enum values are open in the PRD — working values in `data/listing.ts`.
 - Package prices and commission percentages are not set in the PRDs — demo values in `data/servicePackage.ts`, `data/commissionRule.ts`.
 - Final employee permission matrix is open (User Onboarding DEP-004) — `config/access.ts` is the working matrix.
+- Imagery: hero, map base and listing photos are real USDA NAIP aerial photographs (public domain, US) used as labelled stand-ins — replace with licensed Odisha photography and each plot’s own photos.
 - Map tiles: the plot map is schematic until a map provider is chosen; boundary display rules are already enforced.
 - Hindi and Odia strings: copy is English-only; add `strings/hi.ts` and `strings/od.ts` with the same shape.
 - Skill flag: the canonical `lib/validation.ts` phone validator strips a leading `91` even from a bare 10-digit number,

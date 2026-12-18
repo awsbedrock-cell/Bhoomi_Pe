@@ -7,10 +7,10 @@ export function Table<T extends { id: string }>({ columns, rows, onRowClick, emp
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-surface-raised shadow-card">
       <table className="min-w-full divide-y divide-border text-sm">
-        <thead className="bg-muted">
+        <thead className="bg-muted/70">
           <tr>
             {columns.map((c) => (
-              <th key={c.key} scope="col" className={`px-s4 py-s3 text-left text-xs font-semibold uppercase tracking-wide text-content-subtle ${c.className ?? ''}`}>
+              <th key={c.key} scope="col" className={`px-s4 py-s3 text-left text-xs font-semibold text-content-subtle ${c.className ?? ''}`}>
                 {c.header}
               </th>
             ))}

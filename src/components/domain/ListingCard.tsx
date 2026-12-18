@@ -2,31 +2,30 @@ import { Link } from 'react-router-dom'
 import type { EntityRecord } from '../../lib/entity'
 import { derived } from '../../store/store'
 import { humanize } from '../../lib/format'
-import { Badge } from '../ui/Badge'
 import { S } from '../../strings/en'
 import { refTitle } from './labels'
 
-const tones: Record<string, string> = { land: 'bg-map-land', road: 'bg-map-road', water: 'bg-map-water' }
-
 /** Buyer-facing listing card — public fields only (title, place, size, price, type, verified badge). */
-export function ListingCard({ listing, cover = 'land' }: { listing: EntityRecord; cover?: string }) {
+export function ListingCard({ listing, cover }: { listing: EntityRecord; cover?: EntityRecord }) {
   const d = derived('listing', listing)
   return (
-    <Link to={`/listings/${listing.id}`} className="group block overflow-hidden rounded-lg border border-border bg-surface-raised shadow-card transition-shadow hover:shadow-pop" data-testid="listing-card">
-      <div className={`relative h-36 ${tones[cover] ?? tones.land}`}>
-        <div className="absolute inset-0 bg-gradient-to-t from-overlay/30 to-transparent" />
-        <div className="absolute left-s3 top-s3">
-          <Badge tone="success">{S.search.verifiedBadge}</Badge>
+    <Link to={`/listings/${listing.id}`} className="group block overflow-hidden rounded-lg border border-border bg-surface-raised shadow-card transition duration-300 hover:-translate-y-0.5 hover:shadow-pop" data-testid="listing-card">
+      <div className="relative aspect-[16/10] overflow-hidden bg-map-land">
+        {cover ? <img src={String(cover.thumbSrc || cover.src)} alt={String(cover.caption)} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : null}
+        <div className="absolute inset-0 bg-gradient-to-t from-overlay/80 via-overlay/10 to-transparent" />
+        <span className="absolute left-s3 top-s3 inline-flex items-center gap-s1 rounded-pill bg-surface-raised/95 px-s3 py-1 text-xs font-semibold text-primary shadow-card">
+          <span className="h-1.5 w-1.5 rounded-pill bg-accent" aria-hidden="true" />
+          {S.search.verifiedBadge}
+        </span>
+        <div className="absolute inset-x-s4 bottom-s3 flex items-end justify-between gap-s3 text-on-ink">
+          <span className="font-display text-2xl font-medium">{String(d.priceDisplay)}</span>
+          <span className="text-sm text-on-ink/85">{String(d.sizeDisplay)}</span>
         </div>
       </div>
-      <div className="space-y-s1 p-s4">
-        <p className="text-xs font-medium uppercase tracking-wide text-content-subtle">{humanize(listing.propertyType)}</p>
-        <h3 className="line-clamp-2 font-semibold text-content group-hover:text-primary">{String(listing.title)}</h3>
+      <div className="space-y-1 p-s4 sm:p-s6">
+        <p className="text-xs font-semibold text-accent">{humanize(listing.propertyType)}</p>
+        <h3 className="line-clamp-2 font-display text-lg font-medium leading-snug text-content group-hover:text-primary">{String(listing.title)}</h3>
         <p className="text-sm text-content-subtle">{String(listing.locationText || refTitle('geography', listing.district))}</p>
-        <div className="flex items-center justify-between pt-s2">
-          <span className="text-base font-bold text-content">{String(d.priceDisplay)}</span>
-          <span className="text-sm text-content-subtle">{String(d.sizeDisplay)}</span>
-        </div>
       </div>
     </Link>
   )

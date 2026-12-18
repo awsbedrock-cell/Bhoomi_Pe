@@ -24,8 +24,8 @@ import { Table } from '../../components/ui/Table'
 import { PlotMap } from '../../components/domain/PlotMap'
 import { ListingCard } from '../../components/domain/ListingCard'
 import { refTitle } from '../../components/domain/labels'
+import { PhotoPlan } from '../../components/domain/PhotoPlan'
 
-const toneClass: Record<string, string> = { land: 'bg-map-land', road: 'bg-map-road', water: 'bg-map-water' }
 
 function shareUrl(listingId: string) {
   return `${brand.publicBaseUrl || currentOrigin()}/#/listings/${listingId}`
@@ -190,7 +190,7 @@ export default function ListingDetail() {
         <EmptyState title={S.pdp.unavailableTitle} body={S.pdp.unavailableBody} action={<ButtonLink to="/search">{S.pdp.back}</ButtonLink>} />
         <div className="grid gap-s4 sm:grid-cols-2 lg:grid-cols-3">
           {live.slice(0, 3).map((l) => (
-            <ListingCard key={l.id} listing={l} />
+            <ListingCard key={l.id} listing={l} cover={media.find((m) => m.listingId === l.id && m.reviewStatus === 'APPROVED')} />
           ))}
         </div>
       </div>
@@ -200,7 +200,7 @@ export default function ListingDetail() {
   const d = derived('listing', listing)
   const boundary = boundaries.find((b) => b.listingId === listing.id)
   const bd = derived('boundaryGeometry', boundary)
-  const gallery = media.filter((m) => m.listingId === listing.id && m.reviewStatus === 'APPROVED')
+  const gallery = media.filter((m) => m.listingId === listing.id && m.reviewStatus === 'APPROVED').sort((a, b) => String(a.capturedAt).localeCompare(String(b.capturedAt)))
   const listingDocs = docs.filter((x) => x.listingId === listing.id)
   const docRows = TRACKED_DOCUMENT_TYPES.map((t) => {
     const doc = listingDocs.find((x) => x.documentType === t)
@@ -220,32 +220,23 @@ export default function ListingDetail() {
             <Badge tone="success">{S.search.verifiedBadge}</Badge>
             <span className="text-xs text-content-subtle">{fill(S.pdp.verifiedOn, { date: date(listing.verifiedAt) })}</span>
           </div>
-          <h1 className="mt-s2 text-2xl font-bold text-content sm:text-3xl">{String(listing.title)}</h1>
+          <h1 className="mt-s3 font-display text-3xl font-medium leading-tight text-content sm:text-5xl">{String(listing.title)}</h1>
           <p className="mt-s1 text-content-subtle">{String(listing.locationText)}</p>
         </div>
         <div className="text-right">
-          <p className="text-2xl font-bold text-content" data-testid="price-display">
+          <p className="font-display text-3xl font-medium text-primary sm:text-4xl" data-testid="price-display">
             {String(d.priceDisplay)}
           </p>
           <p className="text-sm text-content-subtle">{String(d.sizeDisplay)}</p>
         </div>
       </div>
 
-      <div className="grid gap-s6 lg:grid-cols-3">
-        <div className="space-y-s6 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-s6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-s6 lg:col-span-2">
           <Card>
             <CardHeader title={S.pdp.gallery} action={<SaveShareReport listing={listing} />} />
-            {gallery.length ? (
-              <div className="grid grid-cols-2 gap-s2 sm:grid-cols-3">
-                {gallery.map((m) => (
-                  <div key={m.id} className={`flex h-28 items-end rounded-md p-s2 ${toneClass[String(m.tone)] ?? toneClass.land}`}>
-                    <span className="rounded-sm bg-surface-raised/90 px-s2 py-0.5 text-xs text-content">{String(m.caption)}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-content-subtle">{S.pdp.galleryEmpty}</p>
-            )}
+            <p className="-mt-s2 mb-s4 text-sm text-content-subtle">{S.pdp.galleryHint}</p>
+            <PhotoPlan photos={gallery} />
             {String(listing.description) ? <p className="mt-s4 text-sm text-content">{String(listing.description)}</p> : null}
           </Card>
 
@@ -322,10 +313,10 @@ export default function ListingDetail() {
 
       {live.length ? (
         <section className="mt-s12">
-          <h2 className="mb-s3 text-lg font-semibold text-content">{S.pdp.similar}</h2>
+          <h2 className="mb-s4 font-display text-2xl font-medium text-content">{S.pdp.similar}</h2>
           <div className="grid gap-s4 sm:grid-cols-2 lg:grid-cols-3">
             {live.slice(0, 3).map((l) => (
-              <ListingCard key={l.id} listing={l} />
+              <ListingCard key={l.id} listing={l} cover={media.find((m) => m.listingId === l.id && m.reviewStatus === 'APPROVED')} />
             ))}
           </div>
         </section>

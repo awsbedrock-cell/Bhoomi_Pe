@@ -4,14 +4,14 @@ import { Link } from 'react-router-dom'
 export function StatCard({ label, value, hint, to }: { label: ReactNode; value: ReactNode; hint?: ReactNode; to?: string }) {
   const body = (
     <>
-      <p className="text-xs font-medium uppercase tracking-wide text-content-subtle">{label}</p>
-      <p className="mt-s2 text-2xl font-bold text-content">{value}</p>
+      <p className="text-xs font-semibold text-content-subtle">{label}</p>
+      <p className="mt-s2 font-display text-3xl font-medium text-content">{value}</p>
       {hint ? <p className="mt-s1 text-xs text-content-subtle">{hint}</p> : null}
     </>
   )
-  const cls = 'block rounded-lg border border-border bg-surface-raised p-s4 shadow-card'
+  const cls = 'block rounded-lg border border-border bg-surface-raised p-s4 shadow-card sm:p-s6'
   return to ? (
-    <Link to={to} className={`${cls} transition-colors hover:border-primary`}>
+    <Link to={to} className={`${cls} transition-colors hover:border-accent`}>
       {body}
     </Link>
   ) : (

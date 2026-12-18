@@ -11,6 +11,7 @@ export default function Saved() {
   const { persona, actor, guestSessionId } = useSession()
   const saves = useRows('savedListing').filter((s) => !s.deletedAt && s.buyerId === persona.accountId)
   const listings = useRows('listing')
+  const media = useRows('mediaAsset')
   return (
     <div>
       <PageHeader title={S.buyer.savedTitle} subtitle={S.buyer.savedSubtitle} />
@@ -23,7 +24,7 @@ export default function Saved() {
             if (!l) return null
             return (
               <div key={s.id} className="space-y-s2">
-                {l.status === 'VERIFIED' ? <ListingCard listing={l} /> : <EmptyState title={S.pdp.unavailableTitle} />}
+                {l.status === 'VERIFIED' ? <ListingCard listing={l} cover={media.find((m) => m.listingId === l.id && m.reviewStatus === 'APPROVED')} /> : <EmptyState title={S.pdp.unavailableTitle} />}
                 <Button variant="ghost" size="sm" onClick={() => toggleSave(l.id, persona.accountId, guestSessionId, actor)}>
                   {S.buyer.remove}
                 </Button>

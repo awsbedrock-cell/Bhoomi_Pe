@@ -8,7 +8,7 @@ export function CardHeader({ title, subtitle, action }: { title: ReactNode; subt
   return (
     <div className="mb-s4 flex flex-wrap items-start justify-between gap-s3">
       <div>
-        <h2 className="text-base font-semibold text-content">{title}</h2>
+        <h2 className="font-display text-xl font-medium text-content">{title}</h2>
         {subtitle ? <p className="mt-s1 text-sm text-content-subtle">{subtitle}</p> : null}
       </div>
       {action}

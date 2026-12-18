@@ -9,7 +9,7 @@ export function Modal({ open, title, onClose, children, footer, wide = false }: 
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-overlay/50 p-0 sm:items-center sm:p-s4" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
       <div className={`flex max-h-[92vh] w-full flex-col rounded-t-lg bg-surface-raised shadow-pop sm:rounded-lg ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}>
         <div className="flex items-start justify-between gap-s4 border-b border-border px-s4 py-s3 sm:px-s6">
-          <h2 className="text-lg font-semibold text-content">{title}</h2>
+          <h2 className="font-display text-xl font-medium text-content">{title}</h2>
           <button type="button" onClick={onClose} className="rounded-md px-s2 py-s1 text-sm text-content-subtle hover:bg-muted" aria-label={S.common.close}>
             ✕
           </button>

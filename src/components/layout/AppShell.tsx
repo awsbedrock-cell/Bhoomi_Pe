@@ -15,13 +15,13 @@ const GROUP_ORDER: (keyof typeof S.nav.groups)[] = ['explore', 'buyer', 'seller'
 function Brand() {
   const [broken, setBroken] = useState(false)
   return (
-    <Link to="/" className="flex items-center gap-s2 font-bold text-content">
+    <Link to="/" className="flex items-center gap-s3 text-on-ink">
       {broken ? (
-        <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-xs text-on-primary">{brand.mark}</span>
+        <span className="flex h-9 w-9 items-center justify-center rounded-pill bg-accent text-xs font-bold text-on-accent">{brand.mark}</span>
       ) : (
-        <img src={brand.logoSrc} alt={brand.logoAlt} className="h-8 w-8 rounded-md object-cover" onError={() => setBroken(true)} />
+        <img src={brand.logoSrc} alt={brand.logoAlt} className="h-9 w-9 rounded-pill bg-on-ink object-contain p-1" onError={() => setBroken(true)} />
       )}
-      <span className="hidden text-lg sm:inline">{brand.name}</span>
+      <span className="hidden font-display text-2xl font-medium tracking-tight sm:inline">{brand.name}</span>
     </Link>
   )
 }
@@ -34,7 +34,7 @@ function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => 
         if (!groupItems.length) return null
         return (
           <div key={g}>
-            <p className="px-s3 pb-s1 text-xs font-semibold uppercase tracking-wide text-content-subtle">{S.nav.groups[g]}</p>
+            <p className="px-s3 pb-s2 font-display text-sm italic text-accent">{S.nav.groups[g]}</p>
             <ul className="space-y-0.5">
               {groupItems.map((i) => (
                 <li key={i.path}>
@@ -42,7 +42,7 @@ function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => 
                     to={i.path}
                     end={i.path === '/' || i.path === '/admin' || i.path === '/seller' || i.path === '/broker'}
                     onClick={onNavigate}
-                    className={({ isActive }) => `block rounded-md px-s3 py-s2 text-sm transition-colors ${isActive ? 'bg-primary/10 font-semibold text-primary' : 'text-content hover:bg-muted'}`}
+                    className={({ isActive }) => `block rounded-pill px-s3 py-s2 text-sm transition-colors ${isActive ? 'bg-primary font-semibold text-on-primary' : 'text-content hover:bg-muted'}`}
                   >
                     {i.label}
                   </NavLink>
@@ -70,22 +70,22 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-s4 focus:top-s4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-s3 focus:py-s2 focus:text-on-primary">
         {S.app.skipToContent}
       </a>
-      <header className="sticky top-0 z-40 border-b border-border bg-surface-raised/95 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-accent/30 bg-ink text-on-ink">
         <div className="mx-auto flex max-w-7xl items-center gap-s3 px-s4 py-s3">
-          <button type="button" className="rounded-md px-s2 py-s1 text-content-subtle hover:bg-muted lg:hidden" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-label={S.app.menu}>
+          <button type="button" className="rounded-md px-s2 py-s1 text-on-ink/80 hover:bg-on-ink/10 lg:hidden" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-label={S.app.menu}>
             ☰
           </button>
           <Brand />
-          <span className="hidden rounded-pill bg-accent/15 px-s2 py-0.5 text-xs font-medium text-accent sm:inline">{brand.phase}</span>
+          <span className="hidden rounded-pill border border-accent/60 px-s2 py-0.5 text-xs font-medium text-accent sm:inline">{brand.phase}</span>
           <div className="ml-auto flex items-center gap-s2">
-            <label htmlFor="persona" className="hidden text-xs text-content-subtle md:block">
+            <label htmlFor="persona" className="hidden text-xs text-on-ink/70 md:block">
               {S.app.viewingAs}
             </label>
             <select
               id="persona"
               value={session.personaId}
               onChange={(e) => session.setPersona(e.target.value)}
-              className="max-w-[12rem] rounded-md border border-border bg-surface-raised px-s2 py-s1 text-xs text-content sm:max-w-none sm:text-sm"
+              className="max-w-[12rem] rounded-pill border border-on-ink/25 bg-on-ink/10 px-s3 py-s1 text-xs text-on-ink sm:max-w-none sm:text-sm [&>option]:text-content"
               title={S.app.personaHint}
               data-testid="persona-select"
             >
@@ -95,7 +95,7 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
                 </option>
               ))}
             </select>
-            <button type="button" onClick={() => session.setDark(!session.dark)} className="rounded-md px-s2 py-s1 text-sm text-content-subtle hover:bg-muted" aria-label={session.dark ? S.app.lightMode : S.app.darkMode} title={session.dark ? S.app.lightMode : S.app.darkMode}>
+            <button type="button" onClick={() => session.setDark(!session.dark)} className="rounded-pill px-s2 py-s1 text-sm text-on-ink/80 hover:bg-on-ink/10" aria-label={session.dark ? S.app.lightMode : S.app.darkMode} title={session.dark ? S.app.lightMode : S.app.darkMode}>
               {session.dark ? '☀' : '☾'}
             </button>
           </div>
@@ -121,8 +121,9 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
         </main>
       </div>
 
-      <footer className="border-t border-border bg-surface-raised">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-s3 px-s4 py-s6 text-xs text-content-subtle">
+      <footer className="border-t border-accent/30 bg-ink text-on-ink">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-s3 px-s4 py-s8 text-xs text-on-ink/70">
+          <p className="font-display text-lg text-on-ink">{brand.name}</p>
           <p>{brand.copyright}</p>
           <p>{fill(S.app.footerPrd, { brand: brand.name })}</p>
           <p>

@@ -137,9 +137,9 @@ export default function Search() {
       ) : view === 'map' ? (
         <PlotMap listings={results} height="h-[28rem]" />
       ) : (
-        <div className="grid gap-s4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-s6 sm:grid-cols-2 xl:grid-cols-3">
           {results.map((l) => (
-            <ListingCard key={l.id} listing={l} cover={String(media.find((m) => m.listingId === l.id && m.reviewStatus === 'APPROVED')?.tone ?? 'land')} />
+            <ListingCard key={l.id} listing={l} cover={media.find((m) => m.listingId === l.id && m.reviewStatus === 'APPROVED')} />
           ))}
         </div>
       )}

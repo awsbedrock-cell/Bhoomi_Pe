@@ -11,7 +11,9 @@ export default {
       colors: {
         primary: { DEFAULT: c('primary'), strong: c('primary-strong'), soft: c('primary-soft') },
         'on-primary': c('on-primary'),
-        accent: { DEFAULT: c('accent') },
+        accent: { DEFAULT: c('accent'), soft: c('accent-soft') },
+        ink: c('ink'),
+        'on-ink': c('on-ink'),
         'on-accent': c('on-accent'),
         surface: { DEFAULT: c('surface'), raised: c('surface-raised') },
         muted: c('muted'),
@@ -32,7 +34,7 @@ export default {
         pill: 'var(--radius-pill)',
       },
       boxShadow: { card: 'var(--shadow-card)', pop: 'var(--shadow-pop)' },
-      fontFamily: { sans: 'var(--font-sans)', mono: 'var(--font-mono)' },
+      fontFamily: { sans: 'var(--font-sans)', display: 'var(--font-display)', mono: 'var(--font-mono)' },
       spacing: {
         's1': 'var(--space-1)',
         's2': 'var(--space-2)',

@@ -6,52 +6,56 @@
  * Dark theme = the token overrides under .dark — never a second stylesheet.
  */
 :root {
-  /* brand (from the BhoomiPe docs theme) */
-  --color-primary: 46 133 85;
-  --color-primary-strong: 32 93 59;
-  --color-primary-soft: 60 173 110;
-  --color-on-primary: 255 255 255;
-  --color-accent: 196 132 39;
-  --color-on-accent: 255 255 255;
+  /* brand — deep emerald, champagne gold, ivory */
+  --color-primary: 21 66 52;
+  --color-primary-strong: 12 42 33;
+  --color-primary-soft: 64 122 98;
+  --color-on-primary: 250 247 240;
+  --color-accent: 176 138 72;
+  --color-accent-soft: 241 230 207;
+  --color-on-accent: 24 20 12;
+  --color-ink: 12 26 21;
+  --color-on-ink: 246 241 230;
 
   /* named surfaces */
-  --color-surface: 248 250 247;
+  --color-surface: 249 247 242;
   --color-surface-raised: 255 255 255;
-  --color-muted: 238 242 236;
-  --color-border: 218 225 214;
-  --color-content: 28 36 30;
-  --color-content-subtle: 92 104 95;
-  --color-overlay: 15 23 18;
+  --color-muted: 242 238 229;
+  --color-border: 229 222 207;
+  --color-content: 22 28 25;
+  --color-content-subtle: 102 104 96;
+  --color-overlay: 8 18 14;
 
   /* status */
-  --color-success: 30 130 76;
-  --color-success-soft: 220 243 229;
-  --color-warning: 176 112 8;
-  --color-warning-soft: 252 240 213;
-  --color-danger: 190 48 48;
-  --color-danger-soft: 251 226 226;
-  --color-info: 37 99 180;
-  --color-info-soft: 222 234 251;
-  --color-neutral: 100 110 104;
-  --color-neutral-soft: 232 236 233;
+  --color-success: 32 120 78;
+  --color-success-soft: 223 240 229;
+  --color-warning: 160 104 20;
+  --color-warning-soft: 250 238 212;
+  --color-danger: 176 50 50;
+  --color-danger-soft: 249 227 225;
+  --color-info: 44 94 150;
+  --color-info-soft: 224 234 246;
+  --color-neutral: 108 112 106;
+  --color-neutral-soft: 236 234 228;
 
   /* map */
-  --color-map-land: 232 238 224;
+  --color-map-land: 214 222 200;
   --color-map-road: 205 196 178;
-  --color-map-water: 196 222 240;
+  --color-map-water: 190 214 230;
 
   /* shape */
   --radius-sm: 0.375rem;
-  --radius-md: 0.625rem;
-  --radius-lg: 1rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.25rem;
   --radius-pill: 9999px;
 
   /* elevation */
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.05), 0 1px 3px rgb(0 0 0 / 0.06);
-  --shadow-pop: 0 10px 30px rgb(0 0 0 / 0.14);
+  --shadow-card: 0 1px 2px rgb(12 26 21 / 0.04), 0 8px 24px -12px rgb(12 26 21 / 0.12);
+  --shadow-pop: 0 24px 60px -20px rgb(12 26 21 / 0.35);
 
   /* type */
-  --font-sans: 'Inter', 'Noto Sans', 'Noto Sans Oriya', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-display: 'Fraunces', 'Noto Serif', Georgia, serif;
+  --font-sans: 'Manrope', 'Noto Sans', 'Noto Sans Oriya', 'Noto Sans Devanagari', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   /* spacing scale (4px base) */
@@ -65,36 +69,39 @@
 }
 
 .dark {
-  --color-primary: 37 194 160;
-  --color-primary-strong: 79 221 191;
-  --color-primary-soft: 41 213 176;
-  --color-on-primary: 10 25 20;
-  --color-accent: 232 172 82;
-  --color-on-accent: 30 20 5;
+  --color-primary: 120 186 156;
+  --color-primary-strong: 160 212 188;
+  --color-primary-soft: 88 150 124;
+  --color-on-primary: 8 20 16;
+  --color-accent: 214 180 116;
+  --color-accent-soft: 58 48 30;
+  --color-on-accent: 24 20 12;
+  --color-ink: 6 14 11;
+  --color-on-ink: 246 241 230;
 
-  --color-surface: 16 21 18;
-  --color-surface-raised: 25 32 28;
-  --color-muted: 34 43 38;
-  --color-border: 52 63 57;
-  --color-content: 230 236 232;
-  --color-content-subtle: 160 172 165;
+  --color-surface: 12 18 16;
+  --color-surface-raised: 20 28 25;
+  --color-muted: 29 38 34;
+  --color-border: 46 57 52;
+  --color-content: 238 233 222;
+  --color-content-subtle: 160 166 158;
   --color-overlay: 0 0 0;
 
-  --color-success: 74 200 130;
-  --color-success-soft: 22 56 38;
-  --color-warning: 236 178 72;
-  --color-warning-soft: 64 48 16;
-  --color-danger: 240 110 110;
-  --color-danger-soft: 70 26 26;
-  --color-info: 110 160 240;
-  --color-info-soft: 24 40 70;
-  --color-neutral: 160 170 165;
-  --color-neutral-soft: 40 48 44;
+  --color-success: 98 196 142;
+  --color-success-soft: 22 52 38;
+  --color-warning: 230 180 90;
+  --color-warning-soft: 62 46 18;
+  --color-danger: 236 118 112;
+  --color-danger-soft: 68 28 26;
+  --color-info: 120 168 236;
+  --color-info-soft: 24 40 66;
+  --color-neutral: 160 166 160;
+  --color-neutral-soft: 38 46 42;
 
   --color-map-land: 34 44 36;
   --color-map-road: 80 74 62;
   --color-map-water: 30 52 72;
 
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-pop: 0 10px 30px rgb(0 0 0 / 0.5);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.7);
 }

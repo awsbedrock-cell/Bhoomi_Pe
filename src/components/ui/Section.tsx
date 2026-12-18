@@ -6,7 +6,7 @@ export function Section({ title, subtitle, action, children }: { title?: ReactNo
       {title ? (
         <div className="mb-s3 flex flex-wrap items-end justify-between gap-s3">
           <div>
-            <h2 className="text-lg font-semibold text-content">{title}</h2>
+            <h2 className="font-display text-2xl font-medium text-content">{title}</h2>
             {subtitle ? <p className="mt-s1 text-sm text-content-subtle">{subtitle}</p> : null}
           </div>
           {action}
