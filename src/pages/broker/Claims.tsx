@@ -1,5 +1,6 @@
 import { useSession } from '../../store/session'
 import { useRows } from '../../store/store'
+import { submitClaim } from '../../store/workflows'
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -23,6 +24,7 @@ export default function Claims() {
         createLabel={S.broker.newClaim}
         createFields={['type', 'listingId', 'propertyIdentifier', 'ownerMobile', 'buyerName', 'buyerMobile', 'sourceDescription']}
         createFixed={{ brokerId: broker.id, status: 'SUBMITTED', isPayoutEligible: Boolean(broker.isVerified), duplicateOfClaimId: '', adminReason: '', submittedAt: new Date().toISOString() }}
+        createWith={(data) => submitClaim(broker, data, actor)}
       />
     </div>
   )

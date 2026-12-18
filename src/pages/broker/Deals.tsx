@@ -1,19 +1,22 @@
+import { useEffect } from 'react'
 import { useSession } from '../../store/session'
-import { useRows } from '../../store/store'
+import { db, useRows } from '../../store/store'
 import { brand } from '../../config/brand'
 import { fill, humanize } from '../../lib/format'
 
-const HIGHLIGHT = ['LEAD', 'NEGOTIATION', 'DISPUTED'] as const
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatCard, StatGrid } from '../../components/ui/StatCard'
 import { EntityScreen } from '../../components/domain/EntityScreen'
+
+const HIGHLIGHT = ['LEAD', 'NEGOTIATION', 'DISPUTED'] as const
 
 /** Read-only for brokers — every stage and commission move is staff-only (Deal Dashboard §17). */
 export default function Deals() {
   const { persona, actor } = useSession()
   const broker = useRows('broker').find((b) => b.accountId === persona.accountId)
   const deals = useRows('deal').filter((d) => broker && d.brokerId === broker.id)
+  useEffect(() => db.track('deal_dashboard_opened', { entityId: persona.accountId }, 'BROKER'), [persona.accountId])
   return (
     <div>
       <PageHeader title={S.broker.dealsTitle} subtitle={fill(S.broker.dealsSubtitle, { brand: brand.name })} />

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useSession } from '../../store/session'
 import { derived, useRecord, useRows } from '../../store/store'
@@ -5,12 +6,75 @@ import { fill, humanize } from '../../lib/format'
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card, CardHeader } from '../../components/ui/Card'
-import { Alert } from '../../components/ui/Alert'
+import { Alert, ErrorList } from '../../components/ui/Alert'
+import { Button } from '../../components/ui/Button'
+import { TextField } from '../../components/ui/Field'
+import { addListingPhoto } from '../../store/workflows'
+import { readImageAsDataUrl } from '../../lib/dom'
 import { StatusBadge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { ButtonLink } from '../../components/ui/Button'
 import { RecordDetail } from '../../components/domain/RecordDetail'
 import { TransitionActions } from '../../components/domain/TransitionActions'
+
+/** Owner adds geo-tagged photos; each waits for media review (Land Listing Submission FR-003). */
+function ListingPhotos({ listingId }: { listingId: string }) {
+  const { actor } = useSession()
+  const photos = useRows('mediaAsset').filter((m) => m.listingId === listingId)
+  const [caption, setCaption] = useState('')
+  const [pending, setPending] = useState<string>('')
+  const [errors, setErrors] = useState<string[]>([])
+  return (
+    <Card>
+      <CardHeader title={S.seller.photosTitle} subtitle={S.seller.photosHint} />
+      <div className="mb-s4 grid grid-cols-2 gap-s3 sm:grid-cols-3">
+        {photos.map((p) => (
+          <figure key={p.id} className="overflow-hidden rounded-md border border-border">
+            <img src={String(p.thumbSrc || p.src)} alt={String(p.caption)} className="aspect-[16/10] w-full object-cover" />
+            <figcaption className="flex items-center justify-between gap-s2 px-s2 py-1 text-xs">
+              <span className="truncate">{String(p.caption)}</span>
+              <StatusBadge value={p.reviewStatus} />
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <form
+        className="grid gap-s3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          const res = addListingPhoto(listingId, pending, caption, 50, 50, actor)
+          if (res.ok) {
+            setCaption('')
+            setPending('')
+            setErrors([])
+          } else setErrors([...res.errors, ...Object.values(res.fieldErrors)])
+        }}
+      >
+        <label className="text-sm text-content">
+          <span className="mb-s1 block font-medium">{S.seller.addPhoto}</span>
+          <input
+            type="file"
+            accept="image/*"
+            className="block w-full text-sm"
+            data-testid="photo-input"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (f) readImageAsDataUrl(f).then(setPending, (err: Error) => setErrors([err.message]))
+            }}
+          />
+        </label>
+        <TextField id="photo-caption" label={S.seller.photoCaption} value={caption} onChange={setCaption} />
+        <Button type="submit" disabled={!pending}>
+          {S.common.add}
+        </Button>
+      </form>
+      <div className="mt-s3">
+        <ErrorList title={S.common.errorsTitle} errors={errors} />
+      </div>
+    </Card>
+  )
+}
 
 /** One listing from the seller's side: seller-facing status, actions and open more-info requests (Listing Verification Status Tracking). */
 export default function SellerListing() {
@@ -30,7 +94,7 @@ export default function SellerListing() {
         title={String(listing.title)}
         actions={
           <>
-            {['DRAFT', 'PENDING_INFO', 'VERIFIED', 'PAUSED'].includes(String(listing.status)) ? (
+            {['DRAFT', 'SUBMITTED', 'PENDING_INFO', 'VERIFIED', 'PAUSED'].includes(String(listing.status)) ? (
               <ButtonLink to={`/seller/listings/${listing.id}/edit`} variant="secondary">
                 {S.common.edit}
               </ButtonLink>
@@ -48,13 +112,15 @@ export default function SellerListing() {
                 <Alert tone="warning">{fill(S.seller.reasonShown, { reason: humanize(listing.statusReasonCategory) })}</Alert>
               </div>
             ) : null}
-            {listing.status === 'DRAFT' && !canSubmit ? (
-              <div className="mb-s4">
-                <Alert tone="info">{S.seller.cannotList}</Alert>
-              </div>
-            ) : null}
-            {listing.status !== 'DRAFT' || canSubmit ? <TransitionActions entity="listing" record={listing} actor={actor} /> : null}
+            <div className="mb-s4 space-y-s2">
+              <Alert tone={d.completeness === 'Complete' ? 'success' : 'warning'} title={S.seller.completeness}>
+                {d.completeness === 'Complete' ? S.seller.complete : String(d.completeness)}
+              </Alert>
+              {!canSubmit ? <Alert tone="info">{S.seller.kycToGoLive}</Alert> : null}
+            </div>
+            <TransitionActions entity="listing" record={listing} actor={actor} />
           </Card>
+          <ListingPhotos listingId={listing.id} />
           <Card>
             <CardHeader title={S.seller.moreInfoTitle} />
             {requests.length === 0 ? <p className="text-sm text-content-subtle">{S.seller.noMoreInfo}</p> : null}

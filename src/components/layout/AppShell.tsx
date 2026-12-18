@@ -8,10 +8,11 @@ import { scrollToTop, setDarkMode } from '../../lib/dom'
 import { fill } from '../../lib/format'
 import { S } from '../../strings/en'
 import { ButtonLink, Button } from '../ui/Button'
+import { NotificationBell } from './NotificationBell'
 
 export type NavItem = { path: string; label: string; group: keyof typeof S.nav.groups; roles: readonly string[] }
 
-const GROUP_ORDER: (keyof typeof S.nav.groups)[] = ['explore', 'buyer', 'seller', 'broker', 'operations', 'admin']
+const GROUP_ORDER: (keyof typeof S.nav.groups)[] = ['explore', 'buyer', 'seller', 'broker', 'field', 'operations', 'admin']
 
 function Brand() {
   const [broken, setBroken] = useState(false)
@@ -106,6 +107,7 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
               </ButtonLink>
             ) : (
               <>
+                <NotificationBell />
                 <Link to="/dashboard" className="flex items-center gap-s2 rounded-pill py-1 pl-1 pr-s3 hover:bg-on-ink/10" data-testid="user-chip">
                   <span className="flex h-8 w-8 items-center justify-center rounded-pill bg-accent font-display text-sm text-on-accent">{session.persona.label.charAt(0)}</span>
                   <span className="hidden max-w-[12rem] truncate text-sm xl:inline">{session.persona.label.split(' — ')[0]}</span>
@@ -182,6 +184,9 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-s3 px-s4 py-s8 text-xs text-on-ink/70 sm:px-s6">
           <p className="font-display text-lg text-on-ink">{brand.name}</p>
           <p>{brand.copyright}</p>
+          <Link to="/join-field-team" className="text-accent hover:underline">
+            {S.nav.joinField}
+          </Link>
           <p>{fill(S.app.footerPrd, { brand: brand.name })}</p>
           <p>
             {S.app.footerSupport}: {brand.supportPhone || brand.supportEmail || S.app.supportPending}

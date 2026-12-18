@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { brand } from '../../config/brand'
 import { LOGIN_REQUIRED_ACTIONS, PHASE1_ACTION_TYPES } from '../../data/buyerLead'
@@ -7,7 +7,7 @@ import { TRACKED_DOCUMENT_TYPES } from '../../data/listing'
 import { AVAILABILITY } from '../../data/listingDocument'
 import { db, derived, useRows } from '../../store/store'
 import { useSession } from '../../store/session'
-import { reportListingIssue, submitHubRequest, toggleSave } from '../../store/workflows'
+import { notifyMeForDocument, reportListingIssue, submitHubRequest, toggleSave } from '../../store/workflows'
 import { copyText, currentOrigin, openExternal } from '../../lib/dom'
 import { date, fill, humanize } from '../../lib/format'
 import type { EntityRecord } from '../../lib/entity'
@@ -71,7 +71,11 @@ function RequestHub({ listing, docs }: { listing: EntityRecord; docs: EntityReco
         {needsLogin ? (
           <EmptyState title={S.pdp.loginNeeded} body={S.common.signInRequiredBody} action={<ButtonLink to="/signup">{S.common.goToSignIn}</ButtonLink>} />
         ) : doneId ? (
-          <Alert tone="success">{fill(S.pdp.hubThanks, { id: doneId })}</Alert>
+          <div className="space-y-s3">
+            <Alert tone="success" title={fill(S.pdp.hubThanks, { id: doneId })}>
+              {action ? S.pdp.hubThanksByAction[action] : null}
+            </Alert>
+          </div>
         ) : (
           <form
             className="space-y-s4"
@@ -105,6 +109,24 @@ function RequestHub({ listing, docs }: { listing: EntityRecord; docs: EntityReco
   )
 }
 
+function NotifyMe({ docId, listingId }: { docId: string; listingId: string }) {
+  const { actor, persona, guestSessionId } = useSession()
+  const [msg, setMsg] = useState('')
+  if (msg) return <span className="text-xs text-success">{msg}</span>
+  return (
+    <Button
+      size="sm"
+      variant="secondary"
+      onClick={() => {
+        const res = notifyMeForDocument(docId, listingId, persona.accountId, guestSessionId, actor)
+        setMsg(res.ok ? S.pdp.notifyDone : res.errors[0])
+      }}
+    >
+      {S.pdp.notifyMe}
+    </Button>
+  )
+}
+
 function SaveShareReport({ listing }: { listing: EntityRecord }) {
   const { actor, persona, isGuest, guestSessionId } = useSession()
   const saves = useRows('savedListing')
@@ -116,20 +138,29 @@ function SaveShareReport({ listing }: { listing: EntityRecord }) {
   const [rText, setRText] = useState('')
   const [rErrors, setRErrors] = useState<string[]>([])
   const [ticket, setTicket] = useState('')
+  const [saveError, setSaveError] = useState('')
   const d = derived('listing', listing)
-  const text = `${String(listing.title)} · ${String(d.sizeDisplay)} · ${String(d.priceDisplay)} · ${S.search.verifiedBadge} — ${shareUrl(listing.id)}`
+  const text = `${String(listing.title)} · ${String(d.sizeDisplay)} · ${String(d.priceDisplay)} · ${S.search.verifiedBadge} — ${shareUrl(listing.id)}?shared_by=buyer`
 
   return (
     <div className="flex flex-wrap gap-s2">
-      <Button variant={saved ? 'primary' : 'secondary'} size="sm" onClick={() => toggleSave(listing.id, persona.accountId, guestSessionId, actor)} aria-pressed={saved} data-testid="save-button">
+      <Button variant={saved ? 'primary' : 'secondary'} size="sm" onClick={() => setSaveError(toggleSave(listing.id, persona.accountId, guestSessionId, actor).ok ? '' : S.pdp.saveFailed)} aria-pressed={saved} data-testid="save-button">
         {saved ? S.pdp.unsave : S.pdp.save}
       </Button>
-      <Button variant="secondary" size="sm" onClick={() => setSharing(true)}>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => {
+          setSharing(true)
+          db.track('buyer_share_generated', { entityId: listing.id }, persona.role)
+        }}
+      >
         {S.pdp.share}
       </Button>
       <Button variant="ghost" size="sm" onClick={() => setReporting(true)}>
         {S.pdp.report}
       </Button>
+      {saveError ? <p className="w-full text-sm text-danger" role="alert">{saveError}</p> : null}
 
       <Modal open={sharing} title={S.pdp.shareTitle} onClose={() => setSharing(false)}>
         <p className="text-sm text-content-subtle">{S.pdp.shareBody}</p>
@@ -181,6 +212,11 @@ export default function ListingDetail() {
   const boundaries = useRows('boundaryGeometry')
   const listing = listings.find((l) => l.id === id)
   const live = listings.filter((l) => l.status === 'VERIFIED' && l.id !== id)
+  const { persona } = useSession()
+  useEffect(() => {
+    if (id) db.track(listing ? 'pdp_viewed' : 'pdp_load_failed', { entityId: id, status: listing?.status ?? 'NOT_FOUND' }, persona.role)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- log once per page open, not on every listing edit
+  }, [id, persona.role])
 
   if (!listing) return <EmptyState title={S.pdp.notFound} action={<ButtonLink to="/search">{S.pdp.back}</ButtonLink>} />
 
@@ -207,7 +243,9 @@ export default function ListingDetail() {
     return { id: t, type: t, doc, label: doc ? String(derived('listingDocument', doc).availabilityLabel) : AVAILABILITY.NOT_YET.label }
   })
   const reviewed = listingDocs.filter((x) => x.reviewStatus === 'APPROVED').length
-  const published = trust.filter((t) => t.listingId === listing.id && t.status === 'PUBLISHED')
+  const own = trust.filter((t) => t.listingId === listing.id && t.status === 'PUBLISHED')
+  const area = trust.filter((t) => !t.listingId && t.status === 'PUBLISHED' && [listing.taluka, listing.district].includes(t.geographyId))
+  const published = own.length ? own : area
 
   return (
     <div>
@@ -258,6 +296,9 @@ export default function ListingDetail() {
           <Card>
             <CardHeader title={S.pdp.boundaryTitle} action={<StatusBadge value={bd.buyerBoundaryState ?? 'PENDING'} label={String(bd.confidenceLabel ?? S.pdp.boundaryPending)} />} />
             <PlotMap listings={[listing]} focusId={listing.id} linkPins={false} />
+            <p className="mt-s3 text-sm text-content-subtle" data-testid="map-text">
+              {fill(S.pdp.mapFallback, { location: `${String(listing.locationText)}, ${refTitle('geography', listing.district)}`, landmark: listing.landmark ? ` · ${String(listing.landmark)}` : '', road: listing.roadAccess ? fill(S.pdp.roadSuffix, { type: humanize(listing.roadType) }) : '' })}
+            </p>
           </Card>
 
           <Card>
@@ -268,6 +309,7 @@ export default function ListingDetail() {
                 columns={[
                   { key: 'type', header: S.pdp.documentsTitle, render: (r) => humanize(r.type) },
                   { key: 'label', header: S.common.status, render: (r) => <StatusBadge value={Object.values(AVAILABILITY).find((a) => a.label === r.label)?.tone ?? 'NOT_YET'} label={r.label} /> },
+                  { key: 'act', header: '', render: (r) => (r.doc && r.label === AVAILABILITY.UNDER_REVIEW.label ? <NotifyMe docId={r.doc.id} listingId={listing.id} /> : null) },
                 ]}
                 rows={docRows}
               />
@@ -285,9 +327,15 @@ export default function ListingDetail() {
                       <p className="text-sm font-medium text-content">{String(t.title)}</p>
                       <p className="text-xs text-content-subtle">
                         {humanize(t.contentType)} · {String(t.language)}
+                        {!t.listingId ? ` · ${S.pdp.areaContent}` : ''}
                       </p>
                     </div>
-                    {Number(t.durationSeconds) ? <span className="text-xs text-content-subtle">{fill(S.pdp.seconds, { n: t.durationSeconds })}</span> : null}
+                    <span className="flex items-center gap-s2">
+                      {Number(t.durationSeconds) ? <span className="text-xs text-content-subtle">{fill(S.pdp.seconds, { n: t.durationSeconds })}</span> : null}
+                      <Button size="sm" variant="secondary" onClick={() => db.track('trust_content_played', { entityId: t.id })}>
+                        {S.pdp.play}
+                      </Button>
+                    </span>
                   </li>
                 ))}
               </ul>

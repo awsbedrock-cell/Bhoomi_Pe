@@ -2,7 +2,7 @@ import { useSession } from '../../store/session'
 import { derived, useRows } from '../../store/store'
 import { MILESTONE_STAGES } from '../../data/transactionMilestone'
 import { brand } from '../../config/brand'
-import { dateTime, fill } from '../../lib/format'
+import { dateTime, fill, humanize } from '../../lib/format'
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card, CardHeader } from '../../components/ui/Card'
@@ -34,6 +34,7 @@ export default function Bookings() {
               <div className="mt-s6 grid gap-s6 md:grid-cols-2">
                 <div className="space-y-s2 text-sm">
                   <p className="font-medium text-content">{fill(S.buyer.nextAction, { action: m.nextAction, owner: m.nextActionOwner })}</p>
+                  {(m.blockers as string[] | undefined)?.length ? <p className="text-warning">{fill(S.buyer.blockedBy, { list: (m.blockers as string[]).map((b) => humanize(b)).join(', ') })}</p> : null}
                   {m.estimatedNextContact ? <p className="text-content-subtle">{fill(S.buyer.nextContact, { date: dateTime(m.estimatedNextContact) })}</p> : null}
                 </div>
                 <div>

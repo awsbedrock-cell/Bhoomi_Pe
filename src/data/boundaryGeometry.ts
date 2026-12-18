@@ -14,6 +14,8 @@ export type BoundaryGeometry = {
   /** Polygon points in the schematic map frame (0–100), "x,y x,y …". Empty when there is no polygon. */
   polygon: string
   overlapFlag: boolean
+  mismatchSeverity: 'NONE' | 'MINOR' | 'MAJOR'
+  documentMapUnclear: boolean
   verifierId: string
   verifierNote: string
   approvedAt: string
@@ -40,11 +42,14 @@ export const boundaryGeometryMeta: EntityMeta = {
     { key: 'displayApproved', input: 'checkbox' },
     { key: 'polygon', input: 'text' },
     { key: 'overlapFlag', input: 'checkbox' },
+    { key: 'mismatchSeverity', input: 'select', options: ['NONE', 'MINOR', 'MAJOR'] },
+    { key: 'documentMapUnclear', input: 'checkbox' },
     { key: 'verifierId', input: 'ref', ref: 'employee' },
     { key: 'verifierNote', input: 'textarea' },
   ],
   transitions: [],
   rules: [
+    { kind: 'guard', id: 'bnd-unclear-map', when: [{ field: 'documentMapUnclear', op: 'truthy' }], require: [{ field: 'confidenceLevel', op: 'in', value: ['NOT_AVAILABLE', 'APPROXIMATE'] }, { field: 'displayApproved', op: 'falsy' }], message: 'An unclear document map cannot raise confidence: keep the lowest confidence, show no boundary, request a field check (FR-006)', prdRef: 'Boundary Validation FR-006' },
     { kind: 'guard', id: 'bnd-display-needs-confidence', when: [{ field: 'displayApproved', op: 'truthy' }], require: [{ field: 'confidenceLevel', op: 'in', value: ['SUBMITTED', 'FIELD_CHECKED', 'DOCUMENT_MATCHED'] }], message: 'A boundary can be shown to buyers only at SUBMITTED confidence or better (BR-002)', prdRef: 'Boundary Validation BR-002' },
     { kind: 'guard', id: 'bnd-polygon-needed', when: [{ field: 'displayApproved', op: 'truthy' }], require: [{ field: 'polygon', op: 'truthy' }], message: 'There is no polygon to show', prdRef: 'Map View EC-001' },
     { kind: 'guard', id: 'bnd-verifier', when: [{ field: 'displayApproved', op: 'truthy' }], require: [{ field: 'verifierId', op: 'truthy' }], message: 'Record the verifier who approved the boundary', prdRef: 'boundary_confidence_set event' },
@@ -70,9 +75,9 @@ export const boundaryGeometryMeta: EntityMeta = {
 }
 
 export const boundaryGeometries: BoundaryGeometry[] = [
-  { id: 'bnd-001', listingId: 'lst-001', confidenceLevel: 'FIELD_CHECKED', source: 'FIELD_GEO_TAG', displayApproved: true, polygon: '45,60 52,59 53,66 46,67', overlapFlag: false, verifierId: 'emp-004', verifierNote: 'Walked all four corners with the owner.', approvedAt: '2026-11-03T06:00:00.000Z' },
-  { id: 'bnd-002', listingId: 'lst-002', confidenceLevel: 'DOCUMENT_MATCHED', source: 'GOVT_SURVEY_DOCUMENT', displayApproved: true, polygon: '57,44 61,44 61,48 57,48', overlapFlag: false, verifierId: 'emp-004', verifierNote: 'Matches the survey sketch.', approvedAt: '2026-11-11T06:00:00.000Z' },
-  { id: 'bnd-003', listingId: 'lst-003', confidenceLevel: 'SUBMITTED', source: 'OWNER_SUBMITTED', displayApproved: true, polygon: '60,61 65,61 64,66 60,65', overlapFlag: false, verifierId: 'emp-004', verifierNote: 'Owner sketch; field check pending.', approvedAt: '2026-11-25T06:00:00.000Z' },
-  { id: 'bnd-004', listingId: 'lst-004', confidenceLevel: 'APPROXIMATE', source: 'GPS_POINT', displayApproved: false, polygon: '', overlapFlag: false, verifierId: '', verifierNote: 'Only a GPS pin so far.', approvedAt: '' },
-  { id: 'bnd-005', listingId: 'lst-005', confidenceLevel: 'SUBMITTED', source: 'OWNER_SUBMITTED', displayApproved: false, polygon: '73,68 78,68 78,72 73,72', overlapFlag: true, verifierId: '', verifierNote: 'Overlaps a neighbouring khata — escalated.', approvedAt: '' },
+  { id: 'bnd-001', listingId: 'lst-001', confidenceLevel: 'FIELD_CHECKED', source: 'FIELD_GEO_TAG', displayApproved: true, polygon: '45,60 52,59 53,66 46,67', overlapFlag: false, mismatchSeverity: 'NONE', documentMapUnclear: false, verifierId: 'emp-004', verifierNote: 'Walked all four corners with the owner.', approvedAt: '2026-11-03T06:00:00.000Z' },
+  { id: 'bnd-002', listingId: 'lst-002', confidenceLevel: 'DOCUMENT_MATCHED', source: 'GOVT_SURVEY_DOCUMENT', displayApproved: true, polygon: '57,44 61,44 61,48 57,48', overlapFlag: false, mismatchSeverity: 'NONE', documentMapUnclear: false, verifierId: 'emp-004', verifierNote: 'Matches the survey sketch.', approvedAt: '2026-11-11T06:00:00.000Z' },
+  { id: 'bnd-003', listingId: 'lst-003', confidenceLevel: 'SUBMITTED', source: 'OWNER_SUBMITTED', displayApproved: true, polygon: '60,61 65,61 64,66 60,65', overlapFlag: false, mismatchSeverity: 'NONE', documentMapUnclear: false, verifierId: 'emp-004', verifierNote: 'Owner sketch; field check pending.', approvedAt: '2026-11-25T06:00:00.000Z' },
+  { id: 'bnd-004', listingId: 'lst-004', confidenceLevel: 'APPROXIMATE', source: 'GPS_POINT', displayApproved: false, polygon: '', overlapFlag: false, mismatchSeverity: 'NONE', documentMapUnclear: false, verifierId: '', verifierNote: 'Only a GPS pin so far.', approvedAt: '' },
+  { id: 'bnd-005', listingId: 'lst-005', confidenceLevel: 'SUBMITTED', source: 'OWNER_SUBMITTED', displayApproved: false, polygon: '73,68 78,68 78,72 73,72', overlapFlag: true, mismatchSeverity: 'MAJOR', documentMapUnclear: false, verifierId: '', verifierNote: 'Overlaps a neighbouring khata — escalated.', approvedAt: '' },
 ]

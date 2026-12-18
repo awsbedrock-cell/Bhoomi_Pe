@@ -11,6 +11,7 @@ export type BuyerRequirement = {
   leadId: string
   preferredDistrict: string
   preferredTaluk: string
+  additionalDistricts: string[]
   budgetMin: number | null
   budgetMax: number | null
   landPurpose: (typeof LAND_PURPOSES)[number] | ''
@@ -44,6 +45,7 @@ export const buyerRequirementMeta: EntityMeta = {
     { key: 'leadId', input: 'ref', ref: 'buyerLead' },
     { key: 'preferredDistrict', input: 'ref', ref: 'geography', refFilter: { type: 'DISTRICT' } },
     { key: 'preferredTaluk', input: 'ref', ref: 'geography', refFilter: { type: 'TALUKA' } },
+    { key: 'additionalDistricts', input: 'multiselect', ref: 'geography', refFilter: { type: 'DISTRICT' } },
     { key: 'budgetMin', input: 'money' },
     { key: 'budgetMax', input: 'money' },
     { key: 'landPurpose', input: 'select', options: LAND_PURPOSES },
@@ -64,6 +66,6 @@ export const buyerRequirementMeta: EntityMeta = {
 }
 
 export const buyerRequirements: BuyerRequirement[] = [
-  { id: 'req-001', leadId: 'led-001', preferredDistrict: 'geo-khordha', preferredTaluk: 'geo-jatni', budgetMin: 3500000, budgetMax: 5000000, landPurpose: 'AGRICULTURAL', landSizeMinAcres: 2, landSizeMaxAcres: 4, timeline: 'THREE_MONTHS', familyDecisionStatus: 'FAMILY_INVOLVED', financingNeeded: 'NOT_SURE', matchedListingIds: ['lst-001'] },
-  { id: 'req-002', leadId: 'led-002', preferredDistrict: 'geo-khordha', preferredTaluk: 'geo-bhubaneswar', budgetMin: 6000000, budgetMax: 9000000, landPurpose: 'RESIDENTIAL', landSizeMinAcres: 0.3, landSizeMaxAcres: 0.6, timeline: 'IMMEDIATE', familyDecisionStatus: 'SOLO', financingNeeded: 'YES', matchedListingIds: ['lst-002'] },
+  { id: 'req-001', leadId: 'led-001', preferredDistrict: 'geo-khordha', preferredTaluk: 'geo-jatni', additionalDistricts: ['geo-cuttack'], budgetMin: 3500000, budgetMax: 5000000, landPurpose: 'AGRICULTURAL', landSizeMinAcres: 2, landSizeMaxAcres: 4, timeline: 'THREE_MONTHS', familyDecisionStatus: 'FAMILY_INVOLVED', financingNeeded: 'NOT_SURE', matchedListingIds: ['lst-001'] },
+  { id: 'req-002', leadId: 'led-002', preferredDistrict: 'geo-khordha', preferredTaluk: 'geo-bhubaneswar', additionalDistricts: [], budgetMin: 6000000, budgetMax: 9000000, landPurpose: 'RESIDENTIAL', landSizeMinAcres: 0.3, landSizeMaxAcres: 0.6, timeline: 'IMMEDIATE', familyDecisionStatus: 'SOLO', financingNeeded: 'YES', matchedListingIds: ['lst-002'] },
 ]

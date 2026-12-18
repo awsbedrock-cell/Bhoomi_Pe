@@ -8,6 +8,8 @@ export const TRUST_CONTENT_TYPES = ['WALKTHROUGH_VIDEO', 'BOUNDARY_REEL', 'LOCAL
 export type TrustContent = {
   id: string
   listingId: string
+  /** Area-level content used when the listing has none of its own (FR-003). */
+  geographyId: string
   contentType: (typeof TRUST_CONTENT_TYPES)[number]
   title: string
   language: string
@@ -20,7 +22,7 @@ export type TrustContent = {
 }
 
 export const trustContentSpec: EntitySpec = {
-  listingId: { label: 'Listing', required: true },
+  listingId: { label: 'Listing' },
   contentType: { label: 'Content type', required: true, enum: TRUST_CONTENT_TYPES },
   title: { label: 'Title', required: true, min: 4, max: 120 },
   language: { label: 'Language', required: true, enum: ['EN', 'HI', 'OD'] },
@@ -39,6 +41,7 @@ export const trustContentMeta: EntityMeta = {
   spec: trustContentSpec,
   fields: [
     { key: 'listingId', input: 'ref', ref: 'listing' },
+    { key: 'geographyId', input: 'ref', ref: 'geography' },
     { key: 'contentType', input: 'select', options: TRUST_CONTENT_TYPES },
     { key: 'title', input: 'text' },
     { key: 'language', input: 'select', options: ['EN', 'HI', 'OD'] },
@@ -57,6 +60,7 @@ export const trustContentMeta: EntityMeta = {
     { action: 'remove', label: 'Remove from listing', from: ['PUBLISHED'], to: 'REMOVED', actors: REVIEW, inputs: ['reviewNote'], guards: [{ field: 'reviewNote', op: 'minLength', value: 10, message: 'Give a reason (at least 10 characters)' }], set: { sourceFlagged: { literal: true } }, tone: 'danger', prdRef: 'Trust Content FR-009' },
   ],
   rules: [
+    { kind: 'guard', id: 'tc-link', require: [{ field: 'listingId', op: 'anyOf', other: ['listingId', 'geographyId'] }], message: 'Link the content to a listing or to an area', prdRef: 'Trust Content FR-003, FR-007' },
     { kind: 'compute', id: 'tc-buyer-visible', field: 'buyerVisible', label: 'Shown on property page', cases: [{ when: [{ field: 'status', op: 'eq', value: 'PUBLISHED' }], value: { literal: true } }], otherwise: { literal: false }, prdRef: 'Trust Content: only PUBLISHED reaches buyers' },
   ],
   prd: ['buyer-trust-content'],
@@ -64,8 +68,9 @@ export const trustContentMeta: EntityMeta = {
 }
 
 export const trustContents: TrustContent[] = [
-  { id: 'tc-001', listingId: 'lst-001', contentType: 'WALKTHROUGH_VIDEO', title: 'Walk around the Bentapur farmland', language: 'OD', durationSeconds: 95, status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-02T06:00:00.000Z' },
-  { id: 'tc-002', listingId: 'lst-001', contentType: 'BOUNDARY_REEL', title: 'Boundary stones, all four corners', language: 'OD', durationSeconds: 40, status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-02T06:10:00.000Z' },
-  { id: 'tc-003', listingId: 'lst-003', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Owner explains the orchard (Odia)', language: 'OD', durationSeconds: 60, status: 'UNDER_REVIEW', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-27T06:00:00.000Z' },
-  { id: 'tc-004', listingId: 'lst-002', contentType: 'PHOTO_GALLERY', title: 'Patia plot — road and frontage', language: 'EN', durationSeconds: 0, status: 'APPROVED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-13T06:00:00.000Z' },
+  { id: 'tc-001', listingId: 'lst-001', geographyId: '', contentType: 'WALKTHROUGH_VIDEO', title: 'Walk around the Bentapur farmland', language: 'OD', durationSeconds: 95, status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-02T06:00:00.000Z' },
+  { id: 'tc-002', listingId: 'lst-001', geographyId: '', contentType: 'BOUNDARY_REEL', title: 'Boundary stones, all four corners', language: 'OD', durationSeconds: 40, status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-02T06:10:00.000Z' },
+  { id: 'tc-003', listingId: 'lst-003', geographyId: '', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Owner explains the orchard (Odia)', language: 'OD', durationSeconds: 60, status: 'UNDER_REVIEW', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-27T06:00:00.000Z' },
+  { id: 'tc-004', listingId: 'lst-002', geographyId: '', contentType: 'PHOTO_GALLERY', title: 'Patia plot — road and frontage', language: 'EN', durationSeconds: 0, status: 'APPROVED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-13T06:00:00.000Z' },
+  { id: 'tc-005', listingId: '', geographyId: 'geo-puri', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Puri district: roads, water and land records explained (Odia)', language: 'OD', durationSeconds: 120, status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-20T06:00:00.000Z' },
 ]

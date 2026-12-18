@@ -69,7 +69,7 @@ export const sellerMeta: EntityMeta = {
   ],
   rules: [
     { kind: 'guard', id: 'seller-assisted-agent', when: [{ field: 'assistedOnboarding', op: 'truthy' }], require: [{ field: 'agentId', op: 'truthy' }], message: 'Assisted onboarding must record the field agent (BR-002)', prdRef: 'BR-002' },
-    { kind: 'compute', id: 'seller-can-list', field: 'canSubmitListing', label: 'Can submit listings for review', cases: [{ when: [{ field: 'kycStatus', op: 'eq', value: 'KYC_APPROVED' }], value: { literal: true } }], otherwise: { literal: false }, prdRef: 'BR-001' },
+    { kind: 'compute', id: 'seller-can-list', field: 'canSubmitListing', label: 'Listings can go live', cases: [{ when: [{ field: 'kycStatus', op: 'eq', value: 'KYC_APPROVED' }], value: { literal: true } }], otherwise: { literal: false }, prdRef: 'BR-001, FR-004 (starting and submitting a listing is allowed before KYC; going live is not)' },
   ],
   prd: ['seller-onboarding'],
   idPrefix: 'sel',

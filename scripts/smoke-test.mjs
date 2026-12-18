@@ -45,11 +45,12 @@ const persona = async (page, id) => {
 }
 
 const ROUTES = {
-  'per-guest': ['/', '/login', '/search', '/listings/lst-001', '/listings/lst-005', '/signup', '/roadmap', '/nope'],
+  'per-guest': ['/', '/login', '/search', '/listings/lst-001', '/listings/lst-005', '/signup', '/roadmap', '/join-field-team', '/nope'],
+  'per-field': ['/field/assisted-signup', '/admin/monitoring', '/admin/site-visits'],
   'per-buyer': ['/dashboard', '/account', '/buyer/saved', '/buyer/requests', '/buyer/bookings', '/buyer/financing', '/buyer/monitoring'],
   'per-seller': ['/dashboard', '/seller', '/seller/listings', '/seller/listings/new', '/seller/listings/lst-006', '/seller/listings/lst-001/edit', '/seller/documents', '/seller/demand', '/buyer/monitoring'],
   'per-broker': ['/dashboard', '/broker', '/broker/claims', '/broker/deals', '/broker/payouts', '/broker/share'],
-  'per-admin': ['/dashboard', '/admin', '/admin/verification', '/admin/kyc', '/admin/boundary', '/admin/documents', '/admin/crm', '/admin/site-visits', '/admin/bookings', '/admin/complaints', '/admin/payments', '/admin/partners', '/admin/monitoring', '/admin/trust-content', '/admin/brokers', '/admin/ai-assist', '/admin/access', '/admin/support'],
+  'per-admin': ['/dashboard', '/admin', '/admin/verification', '/admin/kyc', '/admin/boundary', '/admin/documents', '/admin/crm', '/admin/site-visits', '/admin/bookings', '/admin/complaints', '/admin/payments', '/admin/partners', '/admin/monitoring', '/admin/trust-content', '/admin/brokers', '/admin/ai-assist', '/admin/access', '/admin/support', '/admin/verification/lst-010', '/field/assisted-signup'],
 }
 
 // 1) every route renders without errors for a persona allowed to open it
@@ -170,6 +171,15 @@ const ROUTES = {
   await page.fill('#f-listing-locationText', 'Patia, Bhubaneswar')
   await page.click('main >> text=Save')
   await page.click('text=Submit for review')
+  ;(await page.locator('main').innerText()).includes('Accept the listing terms') ? pass('submit guard: terms required') : fail('terms guard', 'missing')
+  await page.click('text=Edit')
+  await page.click('[data-testid=pin-picker]')
+  await page.check('#f-listing-termsAccepted')
+  await page.click('main >> text=Save')
+  await page.waitForURL(/seller\/listings\/lst-[^/]+$/)
+  await page.waitForTimeout(200)
+  ;(await page.locator('main').innerText()).includes('Still needed for verification') ? pass('seller sees completeness') : fail('completeness', 'missing')
+  await page.click('text=Submit for review')
   ;(await page.locator('main').innerText()).includes('Under review') ? pass('seller listing submitted → Under review') : fail('seller submit', 'status not updated')
   await ctx.close()
 }
@@ -259,6 +269,54 @@ const ROUTES = {
   await go(page, '/login')
   await page.screenshot({ path: `${SHOTS}/login.png` })
   errors.length ? fail('login flow errors', errors.join(' | ')) : pass('login flow no errors')
+  await ctx.close()
+}
+
+// 8c) requirement-coverage flows added after the full PRD audit
+{
+  const { ctx, page, errors } = await newPage()
+  await go(page, '/join-field-team')
+  await page.fill('#jf-name', 'Smoke Field Agent')
+  await page.fill('#jf-mobile', '9437012345')
+  await page.fill('#jf-company', 'Smoke Agency')
+  await page.fill('#jf-area', 'Puri')
+  await page.fill('#jf-id', 'Aadhaar ending 4421')
+  await page.click('text=Request access')
+  ;(await page.locator('main').innerText()).includes('Request received') ? pass('field agent access request created') : fail('join field team', 'no confirmation')
+
+  await persona(page, 'per-field')
+  await go(page, '/field/assisted-signup')
+  await page.fill('#as-name', 'Smoke Owner')
+  await page.fill('#as-mobile', '9437099887')
+  await page.selectOption('#as-district', 'geo-puri')
+  await page.fill('#as-address', 'Sea road, Puri')
+  await page.click('text=Send invitation')
+  ;(await page.locator('main').innerText()).includes('Invitation sent') ? pass('assisted sign-up sends invitation') : fail('assisted sign-up', 'no confirmation')
+
+  await persona(page, 'per-vlead')
+  await go(page, '/admin/verification')
+  await page.click('[data-testid=review-lst-010]')
+  await page.waitForURL(/admin\/verification\/lst-010/)
+  await page.waitForTimeout(200)
+  const review = await page.locator('main').innerText()
+  review.includes('Review summary') && review.includes('Next actions') ? pass('verification review page aggregates records') : fail('verification review', 'missing sections')
+
+  await persona(page, 'per-support')
+  await go(page, '/admin/support')
+  await page.fill('#support-search', 'Patia')
+  ;(await page.locator('[data-testid=search-results] li').count()) > 0 ? pass('support search finds records') : fail('support search', 'no results')
+
+  await persona(page, 'per-broker')
+  await go(page, '/broker/share')
+  await page.fill('#share-contact-mobile', '9861234567')
+  await page.locator('main button', { hasText: 'Copy link' }).first().click()
+  ;(await page.locator('main').innerText()).includes('already sent this listing') ? pass('broker reshare warning') : fail('reshare warning', 'missing')
+
+  await persona(page, 'per-seller')
+  await go(page, '/buyer/monitoring')
+  const mon = await page.locator('main').innerText()
+  mon.includes('not a guarantee of title') ? pass('monitoring scope text shown') : fail('monitoring scope', 'missing')
+  errors.length ? fail('coverage flows no errors', errors.join(' | ')) : pass('coverage flows no errors')
   await ctx.close()
 }
 

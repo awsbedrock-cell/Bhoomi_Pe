@@ -14,6 +14,9 @@ export type BrokerShareEvent = {
   brokerIsVerifiedAtShare: boolean
   refAttached: boolean
   cardLanguage: string
+  contactName: string
+  contactMobile: string
+  includesBoundary: boolean
   clicks: number
   createdAt: string
 }
@@ -23,6 +26,8 @@ export const brokerShareEventSpec: EntitySpec = {
   listingId: { label: 'Listing', required: true },
   channel: { label: 'Channel', required: true, enum: SHARE_CHANNELS },
   cardLanguage: { label: 'Card language', required: true, enum: ['EN', 'HI', 'OD'] },
+  contactName: { label: 'Shared with', max: 100 },
+  contactMobile: { label: 'Their mobile', type: 'phone' },
 }
 
 export const brokerShareEventMeta: EntityMeta = {
@@ -36,6 +41,9 @@ export const brokerShareEventMeta: EntityMeta = {
     { key: 'listingId', input: 'ref', ref: 'listing' },
     { key: 'channel', input: 'select', options: SHARE_CHANNELS },
     { key: 'cardLanguage', input: 'select', options: ['EN', 'HI', 'OD'] },
+    { key: 'contactName', input: 'text' },
+    { key: 'contactMobile', input: 'phone' },
+    { key: 'includesBoundary', input: 'checkbox', locked: true },
     { key: 'brokerIsVerifiedAtShare', input: 'checkbox', locked: true },
     { key: 'refAttached', input: 'checkbox', locked: true },
     { key: 'clicks', input: 'readonly', locked: true },
@@ -49,6 +57,6 @@ export const brokerShareEventMeta: EntityMeta = {
 }
 
 export const brokerShareEvents: BrokerShareEvent[] = [
-  { id: 'shr-001', brokerId: 'brk-001', listingId: 'lst-002', channel: 'WHATSAPP', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'OD', clicks: 23, createdAt: '2026-11-20T05:00:00.000Z' },
-  { id: 'shr-002', brokerId: 'brk-001', listingId: 'lst-001', channel: 'COPY_LINK', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'EN', clicks: 7, createdAt: '2026-12-05T05:00:00.000Z' },
+  { id: 'shr-001', brokerId: 'brk-001', listingId: 'lst-002', channel: 'WHATSAPP', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'OD', contactName: 'Amit Agarwal', contactMobile: '9938056789', includesBoundary: true, clicks: 23, createdAt: '2026-11-20T05:00:00.000Z' },
+  { id: 'shr-002', brokerId: 'brk-001', listingId: 'lst-001', channel: 'COPY_LINK', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'EN', contactName: 'Amit Agarwal', contactMobile: '9938056789', includesBoundary: true, clicks: 7, createdAt: '2026-12-05T05:00:00.000Z' },
 ]

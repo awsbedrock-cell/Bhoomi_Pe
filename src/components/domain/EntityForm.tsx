@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { EntityRecord, FieldMeta } from '../../lib/entity'
-import { db, type Actor } from '../../store/store'
+import { db, type Actor, type WriteResult } from '../../store/store'
 import { metaOf, type EntityKey } from '../../store/registry'
 import { Button } from '../ui/Button'
 import { ErrorList } from '../ui/Alert'
@@ -20,11 +20,13 @@ type Props = {
   staffView: boolean
   submitLabel?: string
   onDone: (record: EntityRecord) => void
+  /** Submit through a workflow instead of a plain create/update. */
+  submitWith?: (data: Record<string, unknown>) => WriteResult
   onCancel?: () => void
 }
 
 /** Create/edit form generated from the entity mockup; validation and rules run in the store. */
-export function EntityForm({ entity, actor, initial, defaults, fixed = {}, only, staffView, submitLabel, onDone, onCancel }: Props) {
+export function EntityForm({ entity, actor, initial, defaults, fixed = {}, only, staffView, submitLabel, onDone, onCancel, submitWith }: Props) {
   const meta = metaOf(entity)
   const fields: FieldMeta[] = meta.fields.filter((f) => (only ? only.includes(f.key) : !f.locked && f.input !== 'readonly') && (staffView || !f.staffOnly) && !(f.key in fixed))
   const [values, setValues] = useState<Record<string, unknown>>(() => ({ ...(defaults ?? {}), ...(initial ?? {}) }))
@@ -33,7 +35,7 @@ export function EntityForm({ entity, actor, initial, defaults, fixed = {}, only,
 
   const submit = () => {
     const data = { ...values, ...fixed }
-    const res = initial ? db.update(entity, initial.id, data, actor) : db.create(entity, data, actor)
+    const res = submitWith ? submitWith(data) : initial ? db.update(entity, initial.id, data, actor) : db.create(entity, data, actor)
     if (res.ok) {
       onDone(res.record)
     } else {

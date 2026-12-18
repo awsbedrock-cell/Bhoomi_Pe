@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PROPERTY_TYPES } from '../../data/listing'
 import { db, useRows, type Actor } from '../../store/store'
@@ -77,6 +77,16 @@ export default function Search() {
     const price = (l: (typeof rows)[number]) => (l.priceVisible && l.askingPriceInr ? Number(l.askingPriceInr) : Number.POSITIVE_INFINITY)
     return [...rows].sort((a, b) => (sort === 'priceLow' ? price(a) - price(b) : sort === 'priceHigh' ? price(b) - price(a) : String(b.verifiedAt).localeCompare(String(a.verifiedAt))))
   }, [listings, geos, q, type, min, max, sort])
+
+  const resultKey = results.map((r) => r.id).join(',')
+  useEffect(() => {
+    const t = setTimeout(() => {
+      db.track(results.length ? 'search_query_submitted' : 'search_no_result', { location_query: q, result_count: results.length, is_guest: guestSessionId !== '' }, actor.role)
+      results.forEach((r, i) => db.track('listing_impression', { entityId: r.id, position: i + 1 }, actor.role))
+    }, 600)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultKey, q])
 
   return (
     <div>

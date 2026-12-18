@@ -6,6 +6,10 @@ following the [`static-site-creation`](https://bitbucket.org/nsaxena/nishified-s
 so it can be lifted into the white-label platform: every screen's data is an **entity mockup** (typed model + rows +
 field validations + declarative business rules) in `src/data/`.
 
+## Requirements coverage
+
+`REQUIREMENTS_COVERAGE.md` lists all 230 FRs from the PRD set with their status (Done / Stand-in / Partial / Deferred) and where each one lives in the site. Regenerate it after changes and keep it honest.
+
 ## Run
 
 ```bash
@@ -29,6 +33,9 @@ broker and each Phase 1 employee role). The sign-up flow (`/#/signup`) creates r
 menu restores the seed rows.
 
 ## Screens (all registered in `src/App.tsx`)
+
+Added in the coverage pass: `/admin/verification/:id` (review summary), `/field/assisted-signup` (field agent / admin), `/join-field-team` (public request link).
+
 
 | Path | Screen | Who |
 |---|---|---|

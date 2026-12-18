@@ -5,6 +5,7 @@ import type { EntityMeta } from '../lib/entity'
 export const MILESTONE_STAGES = ['INTERESTED', 'SITE_VISIT_DONE', 'NEGOTIATION', 'BOOKING_INITIATED', 'AGREEMENT', 'REGISTERED', 'CLOSED', 'DROPPED'] as const
 export const DROP_REASONS = ['PRICE_MISMATCH', 'DOCUMENT_ISSUE', 'FAMILY_DECISION', 'FINANCING_FAILED', 'BOUGHT_ELSEWHERE', 'SELLER_WITHDREW', 'OTHER'] as const
 export const GATE_RESULTS = ['PASS', 'WARN', 'FAIL', 'BLOCKED'] as const
+export const BLOCKER_TYPES = ['DOCUMENT_PENDING', 'TITLE_QUESTION', 'BUYER_FINANCING', 'FAMILY_APPROVAL', 'OWNER_UNAVAILABLE', 'PRICE_GAP'] as const
 
 export type TransactionMilestone = {
   id: string
@@ -18,6 +19,7 @@ export type TransactionMilestone = {
   nextAction: string
   nextActionOwner: string
   dropReason: (typeof DROP_REASONS)[number] | ''
+  blockers: (typeof BLOCKER_TYPES)[number][]
   documentGate: (typeof GATE_RESULTS)[number]
   disputeGate: (typeof GATE_RESULTS)[number]
   visitGate: (typeof GATE_RESULTS)[number]
@@ -67,22 +69,30 @@ export const transactionMilestoneMeta: EntityMeta = {
     { key: 'nextActionOwner', input: 'text', locked: true },
     { key: 'estimatedNextContact', input: 'datetime' },
     { key: 'dropReason', input: 'select', options: DROP_REASONS, locked: true },
+    { key: 'blockers', input: 'multiselect', options: BLOCKER_TYPES, staffOnly: true },
   ],
   transitions: [
     { action: 'visit_done', label: 'Site visit done', from: ['INTERESTED'], to: 'SITE_VISIT_DONE', actors: STAFF, inputs: stepInputs, guards: stepGuards, set: stamp, prdRef: 'Milestone §17' },
     { action: 'negotiate', label: 'Start negotiation', from: ['INTERESTED', 'SITE_VISIT_DONE', 'BOOKING_INITIATED'], to: 'NEGOTIATION', actors: STAFF, inputs: stepInputs, guards: stepGuards, set: stamp, prdRef: 'Milestone §17 (step-back from booking allowed)' },
     { action: 'initiate_booking', label: 'Initiate booking', from: ['NEGOTIATION'], to: 'BOOKING_INITIATED', actors: STAFF, inputs: stepInputs, guards: [
       ...stepGuards,
-      { field: 'documentGate', op: 'neq', value: 'FAIL', message: 'Document gate fails: a required document is missing or rejected (BR-003)' },
-      { field: 'disputeGate', op: 'neq', value: 'FAIL', message: 'Dispute gate fails: there is an active attribution dispute (BR-003)' },
-    ], set: stamp, tone: 'primary', prdRef: 'Milestone BR-003 gate checks' },
+    ], related: [
+      { entity: 'listingDocument', foreignKey: 'listingId', localKey: 'listingId', where: [{ field: 'documentType', op: 'eq', value: 'ROR' }, { field: 'reviewStatus', op: 'eq', value: 'APPROVED' }], expect: 'some', message: 'Document gate FAIL: the ROR is missing or not approved (BR-003)' },
+      { entity: 'listingDocument', foreignKey: 'listingId', localKey: 'listingId', where: [{ field: 'reviewStatus', op: 'eq', value: 'REJECTED' }], expect: 'none', message: 'Document gate FAIL: a document for this listing was rejected (BR-003)' },
+      { entity: 'attributionDispute', foreignKey: 'listingId', localKey: 'listingId', where: [{ field: 'status', op: 'in', value: ['OPEN', 'PENDING', 'ESCALATED'] }], expect: 'none', message: 'Dispute gate FAIL: there is an active attribution dispute (BR-003)' },
+    ], set: { ...stamp, documentGate: { literal: 'PASS' }, disputeGate: { literal: 'PASS' } }, tone: 'primary', prdRef: 'Milestone FR-003, BR-003 automated gate checks' },
     { action: 'agreement', label: 'Sale agreement signed', from: ['BOOKING_INITIATED'], to: 'AGREEMENT', actors: STAFF, inputs: stepInputs, guards: [...stepGuards, { field: 'paymentGate', op: 'eq', value: 'PASS', message: 'Payment gate BLOCKED: no active payment process for this listing (PD-001, BR-002) — no admin override' }], set: stamp, prdRef: 'Milestone PD-001' },
     { action: 'registered', label: 'Registration done', from: ['AGREEMENT'], to: 'REGISTERED', actors: STAFF, inputs: stepInputs, guards: stepGuards, set: stamp, prdRef: 'Milestone §17' },
     { action: 'close', label: 'Close deal', from: ['REGISTERED'], to: 'CLOSED', actors: STAFF, inputs: stepInputs, guards: stepGuards, set: stamp, prdRef: 'Milestone §17' },
+    { action: 'report_outside_payment', label: 'Record payment made outside BhoomiPe', from: ['INTERESTED', 'SITE_VISIT_DONE', 'NEGOTIATION', 'BOOKING_INITIATED', 'AGREEMENT'], to: { field: 'stage' }, actors: ['SUPPORT', 'ADMIN'], inputs: ['note'], guards: [{ field: 'note', op: 'minLength', value: 10, message: 'Describe who was paid, how much and when' }], effects: [
+      { kind: 'create', entity: 'complaint', values: { ticketNo: { literal: '' }, complaintType: { literal: 'PAYMENT_ISSUE' }, source: { literal: 'STAFF_LOGGED' }, listingId: { field: 'listingId' }, complainantAccountId: { field: 'buyerId' }, priority: { literal: 'HIGH' }, status: { literal: 'ESCALATED' }, ownerId: { literal: '' }, description: { template: 'Uncontrolled payment reported on milestone {id}: {note}' }, decisionAction: { literal: '' }, decisionReason: { literal: '' }, communicationComplete: { literal: false }, linkedVisitId: { literal: '' }, linkedOrderId: { literal: '' }, linkedClaimId: { literal: '' }, firstResponseDueAt: { literal: '' }, resolutionDueAt: { literal: '' }, closureOutcome: { literal: '' }, closureReason: { literal: '' }, reportCount: { literal: 1 }, reopenedCount: { literal: 0 } } },
+      { kind: 'create', entity: 'notification', values: { recipientRole: { literal: 'LEGAL_RISK' }, title: { literal: 'Payment outside the controlled process' }, body: { field: 'note' }, link: { literal: '/admin/complaints' }, read: { literal: false } } },
+    ], tone: 'danger', prdRef: 'Milestone FR-008 (escalated to Admin and legal)' },
     { action: 'drop', label: 'Drop deal', from: ['INTERESTED', 'SITE_VISIT_DONE', 'NEGOTIATION', 'BOOKING_INITIATED', 'AGREEMENT', 'REGISTERED'], to: 'DROPPED', actors: STAFF, inputs: ['dropReason', ...stepInputs], guards: [{ field: 'dropReason', op: 'truthy', message: 'Pick a drop reason' }, ...stepGuards], set: stamp, tone: 'danger', prdRef: 'Milestone: DROPPED is terminal and needs drop_reason' },
   ],
   rules: [
     { kind: 'guard', id: 'ms-drop-reason', when: [{ field: 'stage', op: 'eq', value: 'DROPPED' }], require: [{ field: 'dropReason', op: 'truthy' }], message: 'A dropped deal needs a drop reason', prdRef: 'TransactionMilestone.drop_reason' },
+    { kind: 'compute', id: 'ms-stale', field: 'staleLabel', label: 'Stale (30 days, no update)', cases: [{ when: [{ field: 'stage', op: 'notIn', value: ['CLOSED', 'DROPPED'] }, { field: 'updatedAt', op: 'olderThanDays', value: 30 }], value: { literal: 'Stale' } }], otherwise: { literal: 'Active' }, prdRef: 'Milestone FR-007' },
     { kind: 'compute', id: 'ms-buyer-label', field: 'buyerStageLabel', label: 'Stage (buyer view)', cases: [
       { when: [{ field: 'stage', op: 'eq', value: 'INTERESTED' }], value: { literal: 'Interest registered' } },
       { when: [{ field: 'stage', op: 'eq', value: 'SITE_VISIT_DONE' }], value: { literal: 'Site visit done' } },
@@ -98,6 +108,6 @@ export const transactionMilestoneMeta: EntityMeta = {
 }
 
 export const transactionMilestones: TransactionMilestone[] = [
-  { id: 'mil-001', leadId: 'led-002', listingId: 'lst-002', buyerId: 'acc-005', brokerAttributionId: 'clm-002', stage: 'NEGOTIATION', stale: false, note: 'Buyer offered 10% below the expected price; owner considering.', nextAction: 'Call owner with counter-offer', nextActionOwner: 'Rohit (Support)', dropReason: '', documentGate: 'PASS', disputeGate: 'PASS', visitGate: 'PASS', paymentGate: 'BLOCKED', estimatedNextContact: '2026-12-20T06:00:00.000Z', createdAt: '2026-11-25T08:01:00.000Z', updatedAt: '2026-12-10T06:00:00.000Z' },
-  { id: 'mil-002', leadId: 'led-007', listingId: 'lst-001', buyerId: 'acc-002', brokerAttributionId: '', stage: 'SITE_VISIT_DONE', stale: false, note: 'Visit completed on 6 Dec; buyer wants the EC before negotiating.', nextAction: 'Deliver EC via document request', nextActionOwner: 'Rohit (Support)', dropReason: '', documentGate: 'WARN', disputeGate: 'PASS', visitGate: 'PASS', paymentGate: 'BLOCKED', estimatedNextContact: '2026-12-19T06:00:00.000Z', createdAt: '2026-12-14T10:01:00.000Z', updatedAt: '2026-12-14T10:30:00.000Z' },
+  { id: 'mil-001', leadId: 'led-002', listingId: 'lst-002', buyerId: 'acc-005', brokerAttributionId: 'clm-002', stage: 'NEGOTIATION', stale: false, note: 'Buyer offered 10% below the expected price; owner considering.', nextAction: 'Call owner with counter-offer', nextActionOwner: 'Rohit (Support)', dropReason: '', blockers: ['PRICE_GAP', 'BUYER_FINANCING'], documentGate: 'PASS', disputeGate: 'PASS', visitGate: 'PASS', paymentGate: 'BLOCKED', estimatedNextContact: '2026-12-20T06:00:00.000Z', createdAt: '2026-11-25T08:01:00.000Z', updatedAt: '2026-12-10T06:00:00.000Z' },
+  { id: 'mil-002', leadId: 'led-007', listingId: 'lst-001', buyerId: 'acc-002', brokerAttributionId: '', stage: 'SITE_VISIT_DONE', stale: false, note: 'Visit completed on 6 Dec; buyer wants the EC before negotiating.', nextAction: 'Deliver EC via document request', nextActionOwner: 'Rohit (Support)', dropReason: '', blockers: [], documentGate: 'WARN', disputeGate: 'PASS', visitGate: 'PASS', paymentGate: 'BLOCKED', estimatedNextContact: '2026-12-19T06:00:00.000Z', createdAt: '2026-12-14T10:01:00.000Z', updatedAt: '2026-12-14T10:30:00.000Z' },
 ]

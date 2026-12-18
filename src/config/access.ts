@@ -34,6 +34,7 @@ export const ACCESS = {
   brokers: ['BROKER_OPS', 'ADMIN', 'FINANCE', 'LEADERSHIP', 'SUPPORT'],
   ai: ['VERIFIER', 'VERIFICATION_LEAD', 'ADMIN', 'SUPPORT'],
   access: ['ADMIN'],
+  fieldAssist: ['FIELD_AGENT', 'ADMIN'],
 } as const satisfies Record<string, readonly string[]>
 
 export type AccessKey = keyof typeof ACCESS

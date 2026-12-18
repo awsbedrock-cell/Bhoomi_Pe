@@ -1,0 +1,52 @@
+/** Notification — in-app messages to a person (account) or a team (role); the PRDs' "is told / is notified" steps. */
+import type { EntitySpec } from '../lib/validation'
+import type { EntityMeta } from '../lib/entity'
+
+export type Notification = {
+  id: string
+  recipientAccountId: string
+  recipientRole: string
+  recipientBrokerId: string
+  recipientSellerId: string
+  title: string
+  body: string
+  link: string
+  read: boolean
+  createdAt: string
+}
+
+export const notificationSpec: EntitySpec = {
+  title: { label: 'Title', required: true, min: 3, max: 120 },
+  body: { label: 'Message', required: true, min: 3, max: 500 },
+}
+
+export const notificationMeta: EntityMeta = {
+  key: 'notification',
+  label: 'Notification',
+  labelPlural: 'Notifications',
+  titleField: 'title',
+  spec: notificationSpec,
+  fields: [
+    { key: 'title', input: 'text' },
+    { key: 'body', input: 'textarea' },
+    { key: 'recipientAccountId', input: 'ref', ref: 'account' },
+    { key: 'recipientRole', input: 'text' },
+    { key: 'recipientBrokerId', input: 'ref', ref: 'broker' },
+    { key: 'recipientSellerId', input: 'ref', ref: 'seller' },
+    { key: 'link', input: 'text' },
+    { key: 'read', input: 'checkbox' },
+  ],
+  transitions: [],
+  rules: [
+    { kind: 'guard', id: 'ntf-recipient', require: [{ field: 'recipientAccountId', op: 'anyOf', other: ['recipientAccountId', 'recipientRole', 'recipientBrokerId', 'recipientSellerId'] }], message: 'A notification needs a person or a team', prdRef: 'Notifications across PRDs' },
+  ],
+  prd: ['admin-verification-decision', 'broker-lead-routing', 'broker-deal-dashboard', 'buyer-document-access', 'admin-complaints'],
+  idPrefix: 'ntf',
+}
+
+export const notifications: Notification[] = [
+  { id: 'ntf-001', recipientAccountId: 'acc-001', recipientRole: '', recipientBrokerId: '', recipientSellerId: '', title: 'More information needed', body: '3 acre paddy land, Athagarh: the ROR photo is blurred. Please upload a clear scan.', link: '/seller/listings/lst-006', read: false, createdAt: '2026-12-07T06:01:00.000Z' },
+  { id: 'ntf-002', recipientAccountId: 'acc-003', recipientRole: '', recipientBrokerId: '', recipientSellerId: '', title: 'New buyer lead routed to you', body: 'A serious buyer asked about the Patia residential plot.', link: '/broker/deals', read: false, createdAt: '2026-11-25T08:02:00.000Z' },
+  { id: 'ntf-003', recipientAccountId: '', recipientRole: 'SUPPORT', recipientBrokerId: '', recipientSellerId: '', title: 'Site visit needs a readiness check', body: 'Commercial frontage on Cuttack–Banki road — requested for 23 Dec.', link: '/admin/site-visits', read: false, createdAt: '2026-12-17T10:01:00.000Z' },
+  { id: 'ntf-004', recipientAccountId: 'acc-002', recipientRole: '', recipientBrokerId: '', recipientSellerId: '', title: 'Site visit completed', body: 'Thanks for visiting the Bentapur farmland. Support will share the EC next.', link: '/buyer/requests', read: true, createdAt: '2026-12-06T09:00:00.000Z' },
+]

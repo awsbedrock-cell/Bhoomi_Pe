@@ -1,0 +1,53 @@
+/** DocumentSharingRule — BhoomiPe (not the owner) decides per document type whether full copies can be shared (Document Access Control FR-001, FR-004, PD-005). */
+import type { EntitySpec } from '../lib/validation'
+import type { EntityMeta } from '../lib/entity'
+import { TRACKED_DOCUMENT_TYPES } from './listing'
+
+export type DocumentSharingRule = {
+  id: string
+  documentType: (typeof TRACKED_DOCUMENT_TYPES)[number]
+  shareable: boolean
+  requiresAdminReview: boolean
+  accessDays: number
+  changeReason: string
+  updatedBy: string
+}
+
+export const documentSharingRuleSpec: EntitySpec = {
+  documentType: { label: 'Document type', required: true, enum: TRACKED_DOCUMENT_TYPES },
+  accessDays: { label: 'Access period (days)', required: true, type: 'number', min: 1, max: 90 },
+  changeReason: { label: 'Reason for this rule', required: true, min: 10, max: 500 },
+}
+
+export const documentSharingRuleMeta: EntityMeta = {
+  key: 'documentSharingRule',
+  label: 'Sharing rule',
+  labelPlural: 'Sharing rules',
+  titleField: 'documentType',
+  spec: documentSharingRuleSpec,
+  fields: [
+    { key: 'documentType', input: 'select', options: TRACKED_DOCUMENT_TYPES, locked: true },
+    { key: 'shareable', input: 'checkbox' },
+    { key: 'requiresAdminReview', input: 'checkbox' },
+    { key: 'accessDays', input: 'number' },
+    { key: 'changeReason', input: 'textarea' },
+    { key: 'updatedBy', input: 'ref', ref: 'employee' },
+  ],
+  transitions: [],
+  rules: [
+    { kind: 'compute', id: 'dsr-label', field: 'ruleLabel', label: 'Rule', cases: [{ when: [{ field: 'shareable', op: 'falsy' }], value: { literal: 'Restricted — never shared' } }, { when: [{ field: 'requiresAdminReview', op: 'truthy' }], value: { literal: 'Shareable after admin review' } }], otherwise: { literal: 'Shareable after paid request' }, prdRef: 'Document Control FR-001' },
+  ],
+  prd: ['seller-document-control', 'buyer-document-access'],
+  idPrefix: 'dsr',
+}
+
+/** TODO(real): the final document list and rules are being prepared by the business (Document Access Q-002); 30 days is the PRD placeholder access period. */
+export const documentSharingRules: DocumentSharingRule[] = [
+  { id: 'dsr-001', documentType: 'ROR', shareable: true, requiresAdminReview: true, accessDays: 30, changeReason: 'Public land record; shared after review', updatedBy: 'emp-001' },
+  { id: 'dsr-002', documentType: 'ENCUMBRANCE_CERTIFICATE', shareable: true, requiresAdminReview: true, accessDays: 30, changeReason: 'Needed for buyer due diligence', updatedBy: 'emp-001' },
+  { id: 'dsr-003', documentType: 'TITLE_DEED', shareable: false, requiresAdminReview: true, accessDays: 30, changeReason: 'Contains personal details of the owner', updatedBy: 'emp-001' },
+  { id: 'dsr-004', documentType: 'SURVEY_SKETCH', shareable: true, requiresAdminReview: false, accessDays: 30, changeReason: 'Low sensitivity map', updatedBy: 'emp-001' },
+  { id: 'dsr-005', documentType: 'MUTATION_RECORD', shareable: true, requiresAdminReview: true, accessDays: 30, changeReason: 'Shows ownership change history', updatedBy: 'emp-001' },
+  { id: 'dsr-006', documentType: 'KHATA', shareable: true, requiresAdminReview: true, accessDays: 30, changeReason: 'Public land record; shared after review', updatedBy: 'emp-001' },
+  { id: 'dsr-007', documentType: 'PATTA', shareable: true, requiresAdminReview: true, accessDays: 30, changeReason: 'Public land record; shared after review', updatedBy: 'emp-001' },
+]

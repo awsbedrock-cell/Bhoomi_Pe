@@ -29,8 +29,11 @@ const decide = (actors: readonly string[]) => [
   { action: 'resolve', label: 'Resolve (record decision)', to: 'RESOLVED', actors, inputs: ['outcome', 'winningClaimId', 'decisionReason'], guards: [
     { field: 'outcome', op: 'truthy', message: 'Pick the outcome' },
     { field: 'decisionReason', op: 'minLength', value: 20, message: 'A decision needs a reason of at least 20 characters' },
-  ], set: { resolvedAt: { now: true } }, tone: 'primary' },
-  { action: 'reject', label: 'Reject dispute', to: 'REJECTED', actors, inputs: ['decisionReason'], guards: [{ field: 'decisionReason', op: 'minLength', value: 20, message: 'A decision needs a reason of at least 20 characters' }], set: { resolvedAt: { now: true } }, tone: 'danger' },
+  ], set: { resolvedAt: { now: true } }, effects: [
+    { kind: 'update', entity: 'attributionClaim', foreignKey: 'id', localKey: 'claimIds', match: 'in', values: { status: { literal: 'REJECTED' }, adminReason: { template: 'Dispute {id}: {decisionReason}' } } },
+    { kind: 'update', entity: 'attributionClaim', foreignKey: 'id', localKey: 'winningClaimId', when: [{ field: 'outcome', op: 'in', value: ['WINNER', 'SPLIT_MANUAL'] }], values: { status: { literal: 'VALID' } } },
+  ], tone: 'primary' },
+  { action: 'reject', label: 'Reject dispute', to: 'REJECTED', actors, inputs: ['decisionReason'], guards: [{ field: 'decisionReason', op: 'minLength', value: 20, message: 'A decision needs a reason of at least 20 characters' }], set: { resolvedAt: { now: true } }, effects: [{ kind: 'update', entity: 'attributionClaim', foreignKey: 'id', localKey: 'claimIds', match: 'in', values: { status: { literal: 'REJECTED' } } }], tone: 'danger' },
 ] as const
 
 export const attributionDisputeMeta: EntityMeta = {
@@ -53,7 +56,7 @@ export const attributionDisputeMeta: EntityMeta = {
   transitions: [
     ...decide(['BROKER_OPS', 'ADMIN']).map((t) => ({ ...t, from: ['OPEN', 'PENDING'], prdRef: 'Dispute §17' })),
     { action: 'need_info', label: 'Need more info', from: ['OPEN'], to: 'PENDING', actors: ['BROKER_OPS', 'ADMIN'], prdRef: 'Dispute §17' },
-    { action: 'escalate', label: 'Escalate to Leadership', from: ['OPEN', 'PENDING'], to: 'ESCALATED', actors: ['BROKER_OPS', 'ADMIN'], prdRef: 'Dispute §17' },
+    { action: 'escalate', label: 'Escalate to Leadership', from: ['OPEN', 'PENDING'], to: 'ESCALATED', actors: ['BROKER_OPS', 'ADMIN'], effects: [{ kind: 'create', entity: 'notification', values: { recipientRole: { literal: 'LEADERSHIP' }, title: { literal: 'Attribution dispute escalated' }, body: { template: 'Dispute {id} on listing {listingId} needs a Leadership decision.' }, link: { literal: '/admin/brokers' }, read: { literal: false } } }], prdRef: 'Dispute §17, FR-004 (leadership queue)' },
     ...decide(['ADMIN', 'LEADERSHIP']).map((t) => ({ ...t, action: `${t.action}_escalated`, from: ['ESCALATED'], prdRef: 'Dispute §17 (Leadership decision)' })),
     { action: 'reopen', label: 'Reopen', from: ['RESOLVED', 'REJECTED'], to: 'OPEN', actors: ['ADMIN'], set: { resolvedAt: { literal: '' } }, prdRef: 'Dispute §17 — ADMIN role only, never BROKER_OPS' },
   ],

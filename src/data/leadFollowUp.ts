@@ -31,6 +31,7 @@ export const leadFollowUpMeta: EntityMeta = {
   ],
   transitions: [],
   rules: [
+    { kind: 'compute', id: 'fu-overdue', field: 'overdue', label: 'Overdue', cases: [{ when: [{ field: 'nextContactAt', op: 'past' }], value: { literal: 'Overdue' } }], otherwise: { literal: 'Upcoming' }, prdRef: 'CRM FR-005 (overdue follow-ups surfaced in the queue)' },
     { kind: 'guard', id: 'fu-future', when: [{ field: 'createdAt', op: 'falsy' }], require: [{ field: 'nextContactAt', op: 'future' }], message: 'Next contact must be in the future (FOLLOW_UP_DATE_IN_PAST)', prdRef: 'CRM BR-004' },
   ],
   prd: ['admin-crm-lead'],

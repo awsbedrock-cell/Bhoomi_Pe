@@ -7,16 +7,16 @@
 import { useSyncExternalStore } from 'react'
 import { persist } from '../lib/persist'
 import { validateRecord } from '../lib/validation'
-import { applyTransition, availableTransitions, computeAll, runSaveRules } from '../lib/rules'
+import { allHold, applyTransition, availableTransitions, checkRelated, computeAll, relatedRows, resolveValues, runSaveRules, type Effect } from '../lib/rules'
 import type { EntityRecord } from '../lib/entity'
 import { REGISTRY, metaOf, type EntityKey } from './registry'
 
-export type Actor = { role: string; label: string }
+export type Actor = { role: string; label: string; id?: string }
 export type WriteResult = { ok: true; record: EntityRecord } | { ok: false; fieldErrors: Record<string, string>; errors: string[] }
 
 type State = Record<string, EntityRecord[]>
 
-const DB_KEY = 'db:v1'
+const DB_KEY = 'db:v2'
 
 function seed(): State {
   const s: State = {}
@@ -81,6 +81,34 @@ function validate(key: string, record: EntityRecord): { record: EntityRecord; fi
   return { record: ruled.record, fieldErrors, errors: ruled.errors }
 }
 
+/** Applies a transition's declared effects (create / update other records) inside the same commit. */
+function applyEffects(start: State, effects: readonly Effect[] | undefined, source: EntityRecord, actor: Actor): State {
+  let next = start
+  const src: EntityRecord = { ...source, _actorRole: actor.role, _actorLabel: actor.label, _actorId: actor.id ?? '' }
+  for (const e of effects ?? []) {
+    if (!allHold(e.when, src)) continue
+    if (e.ifRelated && !relatedRows(e.ifRelated, src, next[e.ifRelated.entity] ?? []).some((r) => r.id !== src.id)) continue
+    const values = resolveValues(e.values, src)
+    if (e.kind === 'create') {
+      const meta = metaOf(e.entity)
+      const sources = e.forEach
+        ? relatedRows(e.forEach, src, next[e.forEach.entity] ?? []).map((r) => ({ ...src, ...Object.fromEntries(Object.entries(r).map(([k, v]) => [`rel_${k}`, v])) }))
+        : [src]
+      for (const s of sources) {
+        const rec: EntityRecord = { createdAt: new Date().toISOString(), ...(e.forEach ? resolveValues(e.values, s) : values), id: newId(meta.idPrefix) }
+        const ruled = runSaveRules(rec, meta.rules).record as EntityRecord
+        next = withAudit({ ...next, [e.entity]: [ruled, ...(next[e.entity] ?? [])] }, audit(actor, `${e.entity}.create`, e.entity, ruled.id, 'ALLOWED', 'effect'))
+      }
+    } else {
+      const targets = new Set(relatedRows({ foreignKey: e.foreignKey ?? 'id', localKey: e.localKey, match: e.match, where: e.where }, src, next[e.entity] ?? []).map((r) => r.id))
+      if (!targets.size) continue
+      next = { ...next, [e.entity]: (next[e.entity] ?? []).map((r) => (targets.has(r.id) ? { ...r, ...values } : r)) }
+      for (const tid of targets) next = withAudit(next, audit(actor, `${e.entity}.update`, e.entity, String(tid), 'ALLOWED', 'effect'))
+    }
+  }
+  return next
+}
+
 export const db = {
   all(key: EntityKey): EntityRecord[] {
     return state[key] ?? []
@@ -129,10 +157,27 @@ export const db = {
     if (moved.errors.length) return { ok: false, fieldErrors: {}, errors: moved.errors }
     const v = validate(key, moved.record)
     if (Object.keys(v.fieldErrors).length || v.errors.length) return { ok: false, fieldErrors: v.fieldErrors, errors: v.errors }
+    const relatedErrors = checkRelated(t.related, v.record, (e) => state[e] ?? [])
+    if (relatedErrors.length) return { ok: false, fieldErrors: {}, errors: relatedErrors }
     const to = String(v.record[meta.statusField] ?? '')
-    commit(withAudit({ ...state, [key]: state[key].map((r) => (r.id === id ? v.record : r)) }, audit(actor, `${key}.${action}`, key, id, 'ALLOWED', t.prdRef, from, to)))
+    let next: State = { ...state, [key]: state[key].map((r) => (r.id === id ? v.record : r)) }
+    next = applyEffects(next, t.effects, v.record, actor)
+    commit(withAudit(next, audit(actor, `${key}.${action}`, key, id, 'ALLOWED', t.prdRef, from, to)))
     return { ok: true, record: v.record }
   },
+
+  /** Analytics event (PRD tracking requirements). Not audited — telemetry, not a business action. */
+  track(type: string, data: Record<string, unknown> = {}, role = 'GUEST'): void {
+    const ev: EntityRecord = { id: newId('evt'), type, role, entityId: String(data.entityId ?? ''), meta: JSON.stringify(data), createdAt: new Date().toISOString() }
+    commit({ ...state, analyticsEvent: [ev, ...(state.analyticsEvent ?? [])].slice(0, 500) })
+  },
+
+  /** Notify a person (by account) or a team (by role). */
+  notify(n: { recipientAccountId?: string; recipientRole?: string; recipientBrokerId?: string; recipientSellerId?: string; title: string; body: string; link?: string }): void {
+    const rec: EntityRecord = { id: newId('ntf'), recipientAccountId: n.recipientAccountId ?? '', recipientRole: n.recipientRole ?? '', recipientBrokerId: n.recipientBrokerId ?? '', recipientSellerId: n.recipientSellerId ?? '', title: n.title, body: n.body, link: n.link ?? '', read: false, createdAt: new Date().toISOString() }
+    commit({ ...state, notification: [rec, ...(state.notification ?? [])] })
+  },
+
 
   reset(): void {
     commit(seed())

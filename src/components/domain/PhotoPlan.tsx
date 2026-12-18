@@ -16,18 +16,21 @@ export function PhotoPlan({ photos }: { photos: EntityRecord[] }) {
       <div className="relative overflow-hidden rounded-lg bg-ink">
         <img src={String(current.src)} alt={String(current.caption)} className="aspect-[16/9] w-full object-cover" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-overlay/70 via-transparent to-overlay/20" />
-        {photos.map((p, i) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => setActive(i)}
-            style={{ left: `${Number(p.planX)}%`, top: `${Number(p.planY)}%` }}
-            className={`absolute flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-pill border-2 text-xs font-bold shadow-pop transition ${i === active ? 'scale-110 border-on-ink bg-accent text-on-accent' : 'border-accent bg-ink/80 text-on-ink hover:bg-ink'}`}
-            aria-label={`${i + 1}. ${String(p.caption)}`}
-          >
-            {i + 1}
-          </button>
-        ))}
+        <svg viewBox="0 0 100 56.25" className="absolute inset-0 h-full w-full" role="group" aria-label={S.pdp.gallery}>
+          {photos.map((p, i) => {
+            const on = i === active
+            const cx = Number(p.planX)
+            const cy = Number(p.planY) * 0.5625
+            return (
+              <g key={p.id} role="button" tabIndex={0} aria-label={`${i + 1}. ${String(p.caption)}`} onClick={() => setActive(i)} onKeyDown={(e) => e.key === 'Enter' && setActive(i)} className="cursor-pointer">
+                <circle cx={cx} cy={cy} r={on ? 2.6 : 2.1} className={on ? 'fill-accent stroke-on-ink' : 'fill-ink/80 stroke-accent'} strokeWidth="0.5" />
+                <text x={cx} y={cy + 0.9} textAnchor="middle" fontSize="2.4" fontWeight="700" className={on ? 'fill-on-accent' : 'fill-on-ink'}>
+                  {i + 1}
+                </text>
+              </g>
+            )
+          })}
+        </svg>
         <div className="absolute bottom-s3 left-s4 right-s4 flex flex-wrap items-end justify-between gap-s2 text-on-ink">
           <div>
             <p className="font-display text-lg">{String(current.caption)}</p>

@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react'
 import { persist } from '../lib/persist'
 import { personas, type Persona } from '../data/persona'
 import { db, type Actor } from './store'
+import { promoteGuestSaves } from './workflows'
 
 const findBy = (key: 'seller' | 'broker', accountId: string) => db.all(key).find((r) => r.accountId === accountId)?.id ?? ''
 
@@ -23,7 +24,11 @@ let session: Session = initial
 const listeners = new Set<() => void>()
 
 function set(patch: Partial<Session>) {
+  const wasGuest = session.personaId === 'per-guest' && !session.signedInAccountId
   session = { ...session, ...patch }
+  const p = personas.find((x) => x.id === session.personaId)
+  const accountId = session.signedInAccountId || p?.accountId || ''
+  if (wasGuest && accountId) promoteGuestSaves(session.guestSessionId, accountId, { role: p?.role ?? 'BUYER', label: p?.label ?? '', id: accountId })
   persist.set(KEY, session)
   for (const l of listeners) l()
 }
@@ -46,7 +51,7 @@ export function useSession() {
   const s = useSyncExternalStore(subscribe, () => session)
   const base: Persona = personas.find((p) => p.id === s.personaId) ?? personas[0]
   const persona: Persona = s.signedInAccountId ? { ...base, accountId: s.signedInAccountId, sellerId: findBy('seller', s.signedInAccountId), brokerId: findBy('broker', s.signedInAccountId), label: String(db.get('account', s.signedInAccountId)?.name ?? base.label) } : base
-  const actor: Actor = { role: persona.role, label: persona.label }
+  const actor: Actor = { role: persona.role, label: persona.label, id: persona.employeeId || persona.accountId }
   return {
     ...s,
     persona,

@@ -51,6 +51,6 @@ export const servicePackageMeta: EntityMeta = {
 
 /** TODO(real): package prices are not set in the PRD — demo amounts until Finance publishes them. */
 export const servicePackages: ServicePackage[] = [
-  { id: 'pkg-001', name: 'Document access package', serviceType: 'DOCUMENT_PACKAGE', amountInr: 999, inclusions: 'Watermarked access to the requested document for 7 days after approval.', version: 1, status: 'ACTIVE' },
+  { id: 'pkg-001', name: 'Document access package', serviceType: 'DOCUMENT_PACKAGE', amountInr: 999, inclusions: 'Watermarked access to the requested document for 30 days after approval.', version: 1, status: 'ACTIVE' },
   { id: 'pkg-002', name: 'Standard field monitoring (1 year)', serviceType: 'MONITORING_PLAN', amountInr: 4800, inclusions: 'Quarterly geo-tagged field visits with an admin-reviewed report after each visit.', version: 1, status: 'ACTIVE' },
 ]

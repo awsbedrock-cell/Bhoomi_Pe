@@ -36,6 +36,9 @@ import ShareCards from './pages/broker/ShareCards'
 import Overview from './pages/admin/Overview'
 import SupportWorkbench from './pages/admin/SupportWorkbench'
 import Verification from './pages/admin/Verification'
+import VerificationReview from './pages/admin/VerificationReview'
+import AssistedSignup from './pages/field/AssistedSignup'
+import JoinFieldTeam from './pages/public/JoinFieldTeam'
 import Kyc from './pages/admin/Kyc'
 import Boundary from './pages/admin/Boundary'
 import Documents from './pages/admin/Documents'
@@ -61,6 +64,7 @@ const ROUTES: RouteDef[] = [
   { path: '/dashboard', element: <Dashboard />, access: 'account', nav: { group: 'explore', label: S.nav.dashboard } },
   { path: '/signup', element: <Signup />, access: 'public' },
   { path: '/account', element: <Account />, access: 'account', nav: { group: 'explore', label: S.nav.account } },
+  { path: '/join-field-team', element: <JoinFieldTeam />, access: 'public' },
   { path: '/roadmap', element: <Roadmap />, access: 'public', nav: { group: 'explore', label: S.nav.roadmap } },
 
   { path: '/buyer/saved', element: <Saved />, access: 'buyer', nav: { group: 'buyer', label: S.nav.buyerSaved } },
@@ -83,9 +87,12 @@ const ROUTES: RouteDef[] = [
   { path: '/broker/payouts', element: <Payouts />, access: 'broker', nav: { group: 'broker', label: S.nav.brokerPayouts } },
   { path: '/broker/share', element: <ShareCards />, access: 'broker', nav: { group: 'broker', label: S.nav.brokerShare } },
 
+  { path: '/field/assisted-signup', element: <AssistedSignup />, access: 'fieldAssist', nav: { group: 'field', label: S.nav.fieldAssisted } },
+
   { path: '/admin', element: <Overview />, access: 'adminOverview', nav: { group: 'operations', label: S.nav.adminOverview } },
   { path: '/admin/support', element: <SupportWorkbench />, access: 'support', nav: { group: 'operations', label: S.nav.adminSupport } },
   { path: '/admin/verification', element: <Verification />, access: 'verification', nav: { group: 'operations', label: S.nav.adminVerification } },
+  { path: '/admin/verification/:id', element: <VerificationReview />, access: 'verification' },
   { path: '/admin/kyc', element: <Kyc />, access: 'kyc', nav: { group: 'operations', label: S.nav.adminKyc } },
   { path: '/admin/boundary', element: <Boundary />, access: 'boundary', nav: { group: 'operations', label: S.nav.adminBoundary } },
   { path: '/admin/documents', element: <Documents />, access: 'documents', nav: { group: 'operations', label: S.nav.adminDocuments } },

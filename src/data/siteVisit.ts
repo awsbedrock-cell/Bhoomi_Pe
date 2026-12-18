@@ -1,6 +1,7 @@
 /** SiteVisit — from request to recorded outcome; never confirmed until readiness passes (Site Visit Coordination). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Effect } from '../lib/rules'
 
 export const SITE_VISIT_STATUSES = ['REQUESTED', 'PENDING_READINESS', 'SCHEDULED', 'COMPLETED', 'CANCELLED', 'NO_SHOW', 'RESCHEDULED', 'FAILED'] as const
 export const VISIT_SOURCES = ['HUB_REQUEST', 'CRM_ROUTED', 'SUPPORT_CREATED'] as const
@@ -26,6 +27,8 @@ export type SiteVisit = {
   hostConfirmed: boolean
   noShowParty: 'BUYER' | 'COORDINATOR' | ''
   buyerFeedback: string
+  mismatchFlag: boolean
+  complaintFlag: boolean
   outcomeReason: string
   nextAction: string
   createdAt: string
@@ -42,6 +45,10 @@ export const siteVisitSpec: EntitySpec = {
 }
 
 const STAFF = ['SUPPORT', 'ADMIN', 'FIELD_AGENT'] as const
+const outcomeEffects: readonly Effect[] = [
+  { kind: 'create', entity: 'complaint', when: [{ field: 'complaintFlag', op: 'truthy' }], values: { ticketNo: { literal: '' }, complaintType: { literal: 'SITE_VISIT_ISSUE' }, source: { literal: 'SITE_VISIT_EVENT' }, listingId: { field: 'listingId' }, complainantAccountId: { field: 'buyerId' }, priority: { literal: 'NORMAL' }, status: { literal: 'OPEN' }, ownerId: { literal: '' }, description: { template: 'Raised from site visit {id}: {buyerFeedback}' }, decisionAction: { literal: '' }, decisionReason: { literal: '' }, communicationComplete: { literal: false }, linkedVisitId: { field: 'id' }, linkedOrderId: { literal: '' }, linkedClaimId: { literal: '' }, firstResponseDueAt: { literal: '' }, resolutionDueAt: { literal: '' }, closureOutcome: { literal: '' }, closureReason: { literal: '' }, reportCount: { literal: 1 }, reopenedCount: { literal: 0 } } },
+  { kind: 'create', entity: 'notification', when: [{ field: 'mismatchFlag', op: 'truthy' }], values: { recipientRole: { literal: 'VERIFICATION_LEAD' }, title: { literal: 'Listing mismatch found on a site visit' }, body: { template: 'Visit {id}: the land did not match the listing. {buyerFeedback}' }, link: { literal: '/admin/verification' }, read: { literal: false } } },
+]
 const outcomeGuards = [{ field: 'nextAction', op: 'minLength', value: 5, message: 'Record the next action (5 to 500 characters)' }] as const
 
 export const siteVisitMeta: EntityMeta = {
@@ -70,6 +77,8 @@ export const siteVisitMeta: EntityMeta = {
     { key: 'hostConfirmed', input: 'checkbox', staffOnly: true },
     { key: 'noShowParty', input: 'select', options: ['BUYER', 'COORDINATOR'], staffOnly: true, locked: true },
     { key: 'buyerFeedback', input: 'textarea', staffOnly: true, locked: true },
+    { key: 'mismatchFlag', input: 'checkbox', staffOnly: true, locked: true },
+    { key: 'complaintFlag', input: 'checkbox', staffOnly: true, locked: true },
     { key: 'outcomeReason', input: 'textarea', staffOnly: true, locked: true },
     { key: 'nextAction', input: 'textarea', staffOnly: true, locked: true },
   ],
@@ -85,8 +94,8 @@ export const siteVisitMeta: EntityMeta = {
       { field: 'meetingPointText', op: 'minLength', value: 3, message: 'Give a meeting point' },
       { field: 'coordinatorUserId', op: 'truthy', message: 'Pick the coordinator' },
     ], tone: 'primary', prdRef: 'Site Visit summary: never confirmed until readiness passes' },
-    { action: 'complete', label: 'Record: completed', from: ['SCHEDULED'], to: 'COMPLETED', actors: STAFF, inputs: ['buyerFeedback', 'nextAction'], guards: outcomeGuards, prdRef: 'Site Visit §17' },
-    { action: 'no_show', label: 'Record: no-show', from: ['SCHEDULED'], to: 'NO_SHOW', actors: STAFF, inputs: ['noShowParty', 'nextAction'], guards: [{ field: 'noShowParty', op: 'truthy', message: 'Say who did not show up' }, ...outcomeGuards], tone: 'danger', prdRef: 'Site Visit §17' },
+    { action: 'complete', label: 'Record: completed', from: ['SCHEDULED'], to: 'COMPLETED', actors: STAFF, inputs: ['buyerFeedback', 'mismatchFlag', 'complaintFlag', 'nextAction'], guards: outcomeGuards, effects: outcomeEffects, prdRef: 'Site Visit §17, FR-005, FR-006' },
+    { action: 'no_show', label: 'Record: no-show', from: ['SCHEDULED'], to: 'NO_SHOW', actors: STAFF, inputs: ['noShowParty', 'complaintFlag', 'nextAction'], effects: outcomeEffects, guards: [{ field: 'noShowParty', op: 'truthy', message: 'Say who did not show up' }, ...outcomeGuards], tone: 'danger', prdRef: 'Site Visit §17' },
     { action: 'cancel', label: 'Cancel', from: ['REQUESTED', 'PENDING_READINESS', 'SCHEDULED'], to: 'CANCELLED', actors: [...STAFF, 'BUYER'], inputs: ['outcomeReason', 'nextAction'], guards: [{ field: 'outcomeReason', op: 'minLength', value: 5, message: 'Give a reason (5 to 1000 characters)' }, ...outcomeGuards], tone: 'danger', prdRef: 'Site Visit §17' },
     { action: 'reschedule', label: 'Reschedule', from: ['SCHEDULED'], to: 'RESCHEDULED', actors: STAFF, inputs: ['outcomeReason', 'nextAction'], guards: [{ field: 'outcomeReason', op: 'minLength', value: 5, message: 'Give a reason (5 to 1000 characters)' }, ...outcomeGuards], prdRef: 'Site Visit §17 — a new visit is created' },
     { action: 'fail', label: 'Record: failed', from: ['SCHEDULED', 'PENDING_READINESS'], to: 'FAILED', actors: STAFF, inputs: ['outcomeReason', 'nextAction'], guards: [{ field: 'outcomeReason', op: 'minLength', value: 5, message: 'Give a reason (5 to 1000 characters)' }, ...outcomeGuards], tone: 'danger', prdRef: 'Site Visit §17' },
@@ -100,8 +109,8 @@ export const siteVisitMeta: EntityMeta = {
 }
 
 export const siteVisits: SiteVisit[] = [
-  { id: 'vis-001', listingId: 'lst-001', leadId: 'led-001', buyerId: 'acc-002', source: 'HUB_REQUEST', status: 'COMPLETED', requestedSlotAt: '2026-12-06T05:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'OWNER', coordinatorAvailable: true, scheduledAt: '2026-12-06T05:00:00.000Z', meetingPointText: 'Bentapur Shiva temple gate', coordinatorType: 'FIELD_TEAM', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Liked the plot; wants to check the borewell yield.', outcomeReason: '', nextAction: 'Share EC and arrange a call with the owner', createdAt: '2026-12-02T10:01:00.000Z' },
-  { id: 'vis-002', listingId: 'lst-002', leadId: 'led-002', buyerId: 'acc-005', source: 'CRM_ROUTED', status: 'COMPLETED', requestedSlotAt: '2026-11-28T06:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'BROKER', coordinatorAvailable: true, scheduledAt: '2026-11-28T06:00:00.000Z', meetingPointText: 'KIIT Square bus stop', coordinatorType: 'BROKER', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Ready to negotiate.', outcomeReason: '', nextAction: 'Move to negotiation', createdAt: '2026-11-25T08:05:00.000Z' },
-  { id: 'vis-003', listingId: 'lst-003', leadId: 'led-004', buyerId: '', source: 'SUPPORT_CREATED', status: 'PENDING_READINESS', requestedSlotAt: '2026-12-21T04:30:00.000Z', locationClear: true, hostAgreed: false, hostParty: '', coordinatorAvailable: true, scheduledAt: '', meetingPointText: '', coordinatorType: '', coordinatorUserId: '', buyerConfirmed: false, hostConfirmed: false, noShowParty: '', buyerFeedback: '', outcomeReason: '', nextAction: '', createdAt: '2026-12-10T12:10:00.000Z' },
-  { id: 'vis-004', listingId: 'lst-004', leadId: '', buyerId: 'acc-002', source: 'HUB_REQUEST', status: 'REQUESTED', requestedSlotAt: '2026-12-23T05:00:00.000Z', locationClear: false, hostAgreed: false, hostParty: '', coordinatorAvailable: false, scheduledAt: '', meetingPointText: '', coordinatorType: '', coordinatorUserId: '', buyerConfirmed: false, hostConfirmed: false, noShowParty: '', buyerFeedback: '', outcomeReason: '', nextAction: '', createdAt: '2026-12-17T10:00:00.000Z' },
+  { id: 'vis-001', listingId: 'lst-001', leadId: 'led-001', buyerId: 'acc-002', source: 'HUB_REQUEST', status: 'COMPLETED', requestedSlotAt: '2026-12-06T05:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'OWNER', coordinatorAvailable: true, scheduledAt: '2026-12-06T05:00:00.000Z', meetingPointText: 'Bentapur Shiva temple gate', coordinatorType: 'FIELD_TEAM', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Liked the plot; wants to check the borewell yield.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Share EC and arrange a call with the owner', createdAt: '2026-12-02T10:01:00.000Z' },
+  { id: 'vis-002', listingId: 'lst-002', leadId: 'led-002', buyerId: 'acc-005', source: 'CRM_ROUTED', status: 'COMPLETED', requestedSlotAt: '2026-11-28T06:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'BROKER', coordinatorAvailable: true, scheduledAt: '2026-11-28T06:00:00.000Z', meetingPointText: 'KIIT Square bus stop', coordinatorType: 'BROKER', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Ready to negotiate.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Move to negotiation', createdAt: '2026-11-25T08:05:00.000Z' },
+  { id: 'vis-003', listingId: 'lst-003', leadId: 'led-004', buyerId: '', source: 'SUPPORT_CREATED', status: 'PENDING_READINESS', requestedSlotAt: '2026-12-21T04:30:00.000Z', locationClear: true, hostAgreed: false, hostParty: '', coordinatorAvailable: true, scheduledAt: '', meetingPointText: '', coordinatorType: '', coordinatorUserId: '', buyerConfirmed: false, hostConfirmed: false, noShowParty: '', buyerFeedback: '', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: '', createdAt: '2026-12-10T12:10:00.000Z' },
+  { id: 'vis-004', listingId: 'lst-004', leadId: '', buyerId: 'acc-002', source: 'HUB_REQUEST', status: 'REQUESTED', requestedSlotAt: '2026-12-23T05:00:00.000Z', locationClear: false, hostAgreed: false, hostParty: '', coordinatorAvailable: false, scheduledAt: '', meetingPointText: '', coordinatorType: '', coordinatorUserId: '', buyerConfirmed: false, hostConfirmed: false, noShowParty: '', buyerFeedback: '', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: '', createdAt: '2026-12-17T10:00:00.000Z' },
 ]

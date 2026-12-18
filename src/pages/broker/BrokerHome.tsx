@@ -1,4 +1,5 @@
 import { useSession } from '../../store/session'
+import { registerBroker } from '../../store/workflows'
 import { derived, useRows } from '../../store/store'
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -28,6 +29,7 @@ export default function BrokerHome() {
             only={['name', 'mobileNumber', 'operatingDistrict', 'pincodes', 'languages']}
             fixed={{ accountId: persona.accountId, status: 'MOBILE_VERIFIED', previousStatus: '', isVerified: false, isPayoutEligible: false, responseTimeHours: 0, closureRatePercent: 0, rating: 0, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '' }}
             submitLabel={S.broker.createProfile}
+            submitWith={(data) => registerBroker(data, actor)}
             onDone={() => undefined}
           />
         </Card>

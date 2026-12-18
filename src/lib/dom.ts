@@ -62,3 +62,31 @@ export function currentOrigin(): string {
 export function rootElement(id = 'root'): HTMLElement | null {
   return typeof document === 'undefined' ? null : document.getElementById(id)
 }
+
+/** Reads an image file and returns a downscaled JPEG data URL (keeps the in-browser store small). */
+export function readImageAsDataUrl(file: File, maxWidth = 720): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('read failed'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onerror = () => reject(new Error('not an image'))
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width)
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height)
+        resolve(canvas.toDataURL('image/jpeg', 0.72))
+      }
+      img.src = String(reader.result)
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
+/** Position of a click inside an element, as 0–100 percentages. */
+export function clickPercent(e: { clientX: number; clientY: number; currentTarget: Element }): { x: number; y: number } {
+  const r = e.currentTarget.getBoundingClientRect()
+  return { x: Math.round(((e.clientX - r.left) / r.width) * 1000) / 10, y: Math.round(((e.clientY - r.top) / r.height) * 1000) / 10 }
+}

@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { EntityRecord } from '../../lib/entity'
-import { useRows, type Actor } from '../../store/store'
+import { useRows, type Actor, type WriteResult } from '../../store/store'
 import { metaOf, type EntityKey } from '../../store/registry'
 import { fill, humanize } from '../../lib/format'
 import { Tabs } from '../ui/Tabs'
@@ -27,10 +27,14 @@ type Props = {
   editFields?: readonly string[]
   createLabel?: ReactNode
   toolbar?: ReactNode
+  /** Create through a workflow (duplicate checks, linked records) instead of a plain create. */
+  createWith?: (data: Record<string, unknown>) => WriteResult
+  /** Extra content shown above the table. */
+  header?: ReactNode
 }
 
 /** List + detail + create for one entity: the standard composition every CRUD screen uses. */
-export function EntityScreen({ entity, actor, staffView, columns, filter, statusTabs = true, canCreate = false, canEdit = false, canDelete = false, createFixed, createFields, editFields, createLabel, toolbar }: Props) {
+export function EntityScreen({ entity, actor, staffView, columns, filter, statusTabs = true, canCreate = false, canEdit = false, canDelete = false, createFixed, createFields, editFields, createLabel, toolbar, createWith, header }: Props) {
   const meta = metaOf(entity)
   const all = useRows(entity)
   const rows = useMemo(() => (filter ? all.filter(filter) : all), [all, filter])
@@ -50,6 +54,7 @@ export function EntityScreen({ entity, actor, staffView, columns, filter, status
           {canCreate ? <Button onClick={() => setCreating(true)}>{createLabel ?? fill(S.common.newRecord, { label: meta.label.toLowerCase() })}</Button> : null}
         </div>
       </div>
+      {header}
       {statusTabs && sf && statuses.length > 1 ? (
         <Tabs
           items={[{ id: 'all', label: S.common.all, count: rows.length }, ...statuses.map((s) => ({ id: s, label: humanize(s), count: rows.filter((r) => String(r[sf]) === s).length }))]}
@@ -60,7 +65,7 @@ export function EntityScreen({ entity, actor, staffView, columns, filter, status
       <EntityTable entity={entity} rows={visible} columns={columns} onOpen={(r) => setOpenId(r.id)} />
       <RecordModal entity={entity} id={openId} actor={actor} staffView={staffView} canEdit={canEdit} canDelete={canDelete} editFields={editFields} onClose={() => setOpenId(null)} />
       <Modal open={creating} wide title={fill(S.common.newRecord, { label: meta.label.toLowerCase() })} onClose={() => setCreating(false)}>
-        <EntityForm entity={entity} actor={actor} fixed={createFixed} only={createFields} staffView={staffView} submitLabel={S.common.create} onDone={() => setCreating(false)} onCancel={() => setCreating(false)} />
+        <EntityForm entity={entity} actor={actor} fixed={createFixed} only={createFields} staffView={staffView} submitLabel={S.common.create} submitWith={createWith} onDone={() => setCreating(false)} onCancel={() => setCreating(false)} />
       </Modal>
     </div>
   )

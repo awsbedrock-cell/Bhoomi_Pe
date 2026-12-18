@@ -2,6 +2,7 @@ import { useSession } from '../../store/session'
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Alert } from '../../components/ui/Alert'
+import { TabbedEntityScreens } from '../../components/domain/TabbedEntityScreens'
 import { EntityScreen } from '../../components/domain/EntityScreen'
 
 export default function AiAssist() {
@@ -12,7 +13,12 @@ export default function AiAssist() {
       <div className="mb-s4">
         <Alert tone="warning">{S.admin.aiLabel}</Alert>
       </div>
-      <EntityScreen entity="aiSuggestion" actor={actor} staffView columns={['surface', 'subjectId', 'suggestionType', 'content', 'distinctSourceFamilies', 'state', 'reviewerAction']} />
+      <TabbedEntityScreens
+        tabs={[
+          { id: 's', label: S.admin.tabSuggestions, render: () => <EntityScreen entity="aiSuggestion" actor={actor} staffView columns={['surface', 'subjectId', 'suggestionType', 'content', 'distinctSourceFamilies', 'state', 'reviewerAction']} /> },
+          { id: 'g', label: S.admin.tabGuardrails, render: () => <EntityScreen entity="aiGuardrail" actor={actor} staffView canCreate canEdit createFields={['surface', 'suggestionType', 'version', 'requiresMultiSource', 'minSignals', 'inputAllowlist']} createFixed={{ status: 'DRAFT', draftedBy: '', approvedBy: '', disabledReason: '' }} columns={['surface', 'suggestionType', 'version', 'requiresMultiSource', 'minSignals', 'status', 'approvedBy']} /> },
+        ]}
+      />
     </div>
   )
 }

@@ -8,7 +8,7 @@ export default function TrustContentAdmin() {
   return (
     <div>
       <PageHeader title={S.admin.trustTitle} subtitle={S.admin.trustSubtitle} />
-      <EntityScreen entity="trustContent" actor={actor} staffView canCreate canEdit createFixed={{ status: 'DRAFT', sourceFlagged: false, reviewNote: '', createdBy: '' }} columns={['title', 'listingId', 'contentType', 'language', 'status', 'buyerVisible']} />
+      <EntityScreen entity="trustContent" actor={actor} staffView canCreate canEdit createFixed={{ status: 'DRAFT', sourceFlagged: false, reviewNote: '', createdBy: '' }} columns={['title', 'listingId', 'geographyId', 'contentType', 'language', 'status', 'buyerVisible']} />
     </div>
   )
 }

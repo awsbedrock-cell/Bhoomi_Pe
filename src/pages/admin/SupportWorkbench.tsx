@@ -1,5 +1,13 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useRows } from '../../store/store'
+import { ACCESS, type AccessKey } from '../../config/access'
+import { useSession } from '../../store/session'
+import { REGISTRY, type EntityKey } from '../../store/registry'
+import { TextField } from '../../components/ui/Field'
+import { CardHeader } from '../../components/ui/Card'
+import { TabbedEntityScreens } from '../../components/domain/TabbedEntityScreens'
+import { EntityScreen } from '../../components/domain/EntityScreen'
+import { db, useRows } from '../../store/store'
 import { dateTime, humanize } from '../../lib/format'
 import type { EntityRecord } from '../../lib/entity'
 import { S } from '../../strings/en'
@@ -11,8 +19,65 @@ import { refTitle } from '../../components/domain/labels'
 
 type Task = { id: string; group: string; title: string; status: unknown; when: unknown; to: string }
 
+/** Which screen each searchable record type opens in, and the access key that screen needs. */
+const SEARCHABLE: { entity: EntityKey; to: (id: string) => string; access: AccessKey }[] = [
+  { entity: 'listing', to: (id) => `/admin/verification/${id}`, access: 'verification' },
+  { entity: 'buyerLead', to: () => '/admin/crm', access: 'crm' },
+  { entity: 'complaint', to: () => '/admin/complaints', access: 'complaints' },
+  { entity: 'siteVisit', to: () => '/admin/site-visits', access: 'siteVisits' },
+  { entity: 'account', to: () => '/admin/access', access: 'access' },
+  { entity: 'seller', to: () => '/admin/kyc', access: 'kyc' },
+  { entity: 'broker', to: () => '/admin/kyc', access: 'kyc' },
+  { entity: 'paidServiceOrder', to: () => '/admin/payments', access: 'payments' },
+  { entity: 'partnerReferral', to: () => '/admin/partners', access: 'partners' },
+]
+
+/** Plain-words search across records, limited to what the signed-in role may open (Support Portal Direction FR-003). */
+function RecordSearch() {
+  const { actor } = useSession()
+  const [q, setQ] = useState('')
+  const term = q.trim().toLowerCase()
+  const allowed = SEARCHABLE.filter((s) => (ACCESS[s.access] as readonly string[]).includes(actor.role))
+  const hits =
+    term.length < 2
+      ? []
+      : allowed.flatMap((s) =>
+          db
+            .all(s.entity)
+            .filter((r) => Object.values(r).some((v) => String(v ?? '').toLowerCase().includes(term)))
+            .slice(0, 8)
+            .map((r) => ({ id: `${s.entity}-${r.id}`, label: REGISTRY[s.entity].meta.label, title: refTitle(s.entity, r.id), status: r[REGISTRY[s.entity].meta.statusField ?? 'status'], to: s.to(r.id) })),
+        )
+  return (
+    <Card className="mb-s6">
+      <CardHeader title={S.admin.searchTitle} subtitle={S.admin.searchHint} />
+      <div className="max-w-md">
+        <TextField id="support-search" label={S.admin.searchTitle} value={q} onChange={setQ} placeholder={S.admin.searchPlaceholder} />
+      </div>
+      {term.length >= 2 ? (
+        hits.length === 0 ? (
+          <p className="mt-s3 text-sm text-content-subtle">{S.admin.searchNone}</p>
+        ) : (
+          <ul className="mt-s3 divide-y divide-border" data-testid="search-results">
+            {hits.map((h) => (
+              <li key={h.id}>
+                <Link to={h.to} className="flex flex-wrap items-center gap-s3 py-s2 text-sm hover:bg-muted/60">
+                  <span className="w-36 shrink-0 text-xs font-semibold uppercase tracking-wide text-content-subtle">{h.label}</span>
+                  <span className="min-w-0 flex-1 text-content">{h.title}</span>
+                  {h.status ? <StatusBadge value={h.status} /> : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : null}
+    </Card>
+  )
+}
+
 /** Support Portal Direction: one queue of what the system has prepared for a person to review and confirm. */
 export default function SupportWorkbench() {
+  const { actor } = useSession()
   const leads = useRows('buyerLead')
   const visits = useRows('siteVisit')
   const complaints = useRows('complaint')
@@ -32,6 +97,20 @@ export default function SupportWorkbench() {
   return (
     <div>
       <PageHeader title={S.admin.supportTitle} subtitle={S.admin.supportSubtitle} />
+      <RecordSearch />
+      <TabbedEntityScreens
+        tabs={[
+          { id: 'q', label: S.admin.tabQueue, render: () => <TaskList tasks={tasks} /> },
+          { id: 'rec', label: S.admin.tabRecovery, render: () => <EntityScreen entity="account" actor={actor} staffView columns={['name', 'mobileDisplay', 'signInMethods', 'recoveryReason', 'status']} /> },
+        ]}
+      />
+    </div>
+  )
+}
+
+function TaskList({ tasks }: { tasks: Task[] }) {
+  return (
+    <div>
       {tasks.length === 0 ? <EmptyState title={S.common.noRecords} /> : null}
       <Card padded={false}>
         <ul className="divide-y divide-border">

@@ -18,6 +18,7 @@ export type Op =
   | 'neqField' | 'gteField' | 'lteField'
   | 'anyOf'
   | 'includes' | 'excludes'
+  | 'olderThanDays'
 
 export interface Condition {
   field: string
@@ -37,6 +38,41 @@ export type ValueExpr =
   | { format: 'inr' | 'number' | 'date' | 'datetime' | 'percent' | 'last4'; field: string; suffixField?: string }
   | { daysFromNow: number }
 
+/**
+ * A guard that looks at OTHER records: rows of `entity` whose `foreignKey` relates to this record's
+ * `localKey` (default `id`). `match: 'contains'` = the foreign field is an array holding the local value;
+ * `match: 'in'` = the local field is an array holding the foreign value. `where` filters those rows, then
+ * `expect` says whether none / some / all of them may exist.
+ */
+export interface RelatedGuard {
+  entity: string
+  foreignKey: string
+  localKey?: string
+  match?: 'eq' | 'contains' | 'in'
+  where?: readonly Condition[]
+  expect: 'none' | 'some' | 'all'
+  message: string
+}
+
+/** A write to another record made in the same step as a transition (an event the PRD describes). */
+export interface Effect {
+  kind: 'create' | 'update'
+  entity: string
+  /** create: the new record's values; update: the fields to set. Resolved against the moved record. */
+  values: Readonly<Record<string, ValueExpr>>
+  /** update only: which rows — same matching as RelatedGuard. */
+  foreignKey?: string
+  localKey?: string
+  match?: 'eq' | 'contains' | 'in'
+  where?: readonly Condition[]
+  /** Only run the effect when these hold on the moved record. */
+  when?: readonly Condition[]
+  /** Only run when related rows exist (same matching as RelatedGuard; the record itself never counts). */
+  ifRelated?: { entity: string; foreignKey: string; localKey?: string; match?: 'eq' | 'contains' | 'in'; where?: readonly Condition[] }
+  /** create only: one new record per related row; its fields are available as `rel_<field>`. */
+  forEach?: { entity: string; foreignKey: string; localKey?: string; match?: 'eq' | 'contains' | 'in'; where?: readonly Condition[] }
+}
+
 export interface Transition {
   action: string
   label: string
@@ -49,6 +85,8 @@ export interface Transition {
   inputs?: readonly string[]
   set?: Readonly<Record<string, ValueExpr>>
   tone?: 'primary' | 'danger' | 'neutral'
+  related?: readonly RelatedGuard[]
+  effects?: readonly Effect[]
   prdRef: string
 }
 
@@ -109,6 +147,7 @@ export function evaluate(c: Condition, r: Rec, now: number = Date.now()): boolea
     case 'lteField': return isEmpty(v) || isEmpty(r[String(c.other)]) || num(v) <= num(r[String(c.other)])
     case 'includes': return Array.isArray(v) && v.includes(c.value)
     case 'excludes': return !Array.isArray(v) || !v.includes(c.value)
+    case 'olderThanDays': return Boolean(v) && time(v) < now - num(c.value) * 86_400_000
     case 'anyOf': return (Array.isArray(c.other) ? c.other : [c.field]).some((f) => !isEmpty(r[f]))
     default: return false
   }
@@ -197,4 +236,32 @@ export function applyTransition<T extends Rec>(
   for (const [k, e] of Object.entries(t.set ?? {})) patch[k] = resolve(e, draft, now)
   const to = typeof t.to === 'string' ? t.to : draft[t.to.field]
   return { record: { ...draft, ...patch, [statusField]: to } as T, errors: [] }
+}
+
+/** Rows of another entity related to `record` by a guard/effect link. */
+export function relatedRows(link: { foreignKey: string; localKey?: string; match?: 'eq' | 'contains' | 'in'; where?: readonly Condition[] }, record: Rec, rows: readonly Rec[], now?: number): Rec[] {
+  const local = record[link.localKey ?? 'id']
+  return rows.filter((r) => {
+    const foreign = r[link.foreignKey]
+    const linked =
+      link.match === 'contains' ? Array.isArray(foreign) && foreign.includes(local) : link.match === 'in' ? Array.isArray(local) && local.includes(foreign) : foreign === local
+    return linked && allHold(link.where, r, now)
+  })
+}
+
+export function checkRelated(guards: readonly RelatedGuard[] | undefined, record: Rec, rowsOf: (entity: string) => readonly Rec[], now?: number): string[] {
+  const errors: string[] = []
+  for (const g of guards ?? []) {
+    const linked = relatedRows({ ...g, where: undefined }, record, rowsOf(g.entity), now)
+    const hits = linked.filter((r) => allHold(g.where, r, now))
+    const ok = g.expect === 'none' ? hits.length === 0 : g.expect === 'some' ? hits.length > 0 : linked.length > 0 && hits.length === linked.length
+    if (!ok) errors.push(g.message)
+  }
+  return errors
+}
+
+export function resolveValues(values: Readonly<Record<string, ValueExpr>>, source: Rec, now?: number): Rec {
+  const out: Rec = {}
+  for (const [k, e] of Object.entries(values)) out[k] = resolve(e, source, now)
+  return out
 }

@@ -43,7 +43,7 @@ export function PlotMap({ listings, focusId, height = 'h-80', linkPins = true }:
             </g>
           )
           return linkPins ? (
-            <Link key={listing.id} to={`/listings/${listing.id}`} aria-label={String(listing.title)}>
+            <Link key={listing.id} to={`/listings/${listing.id}`} aria-label={String(listing.title)} onClick={() => db.track('map_pin_clicked', { entityId: listing.id })}>
               {pin}
             </Link>
           ) : (

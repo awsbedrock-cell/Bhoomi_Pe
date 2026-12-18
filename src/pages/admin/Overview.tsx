@@ -5,6 +5,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { StatCard } from '../../components/ui/StatCard'
 import { Section } from '../../components/ui/Section'
 import { EntityScreen } from '../../components/domain/EntityScreen'
+import { HighDemand } from '../../components/domain/OpsPanels'
 
 export default function Overview() {
   const { actor } = useSession()
@@ -35,6 +36,9 @@ export default function Overview() {
           <StatCard key={q.id} label={S.admin.queues[q.id]} value={q.n} to={q.to} />
         ))}
       </div>
+      <Section>
+        <HighDemand />
+      </Section>
       <Section title={S.admin.recentAudit}>
         <EntityScreen entity="auditLog" actor={actor} staffView columns={['createdAt', 'actorLabel', 'action', 'targetId', 'fromState', 'toState', 'result']} statusTabs={false} />
       </Section>

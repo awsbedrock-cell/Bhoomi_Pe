@@ -45,7 +45,7 @@ export const moreInfoRequestMeta: EntityMeta = {
     { key: 'raisedByUserId', input: 'ref', ref: 'employee', locked: true },
   ],
   transitions: [
-    { action: 'respond', label: 'Send response', from: ['OPEN'], to: 'RESOLVED', actors: ['SELLER', 'BROKER'], inputs: ['sellerResponse'], guards: [{ field: 'sellerResponse', op: 'minLength', value: 5, message: 'Describe what you changed or uploaded' }], set: { resolvedAt: { now: true } }, tone: 'primary', prdRef: 'Listing Status BR-002 (response linked to the active task)' },
+    { action: 'respond', label: 'Send response', from: ['OPEN'], to: 'RESOLVED', actors: ['SELLER', 'BROKER'], inputs: ['sellerResponse'], guards: [{ field: 'sellerResponse', op: 'minLength', value: 5, message: 'Describe what you changed or uploaded' }], set: { resolvedAt: { now: true } }, effects: [{ kind: 'update', entity: 'listing', foreignKey: 'id', localKey: 'listingId', where: [{ field: 'status', op: 'eq', value: 'PENDING_INFO' }], values: { status: { literal: 'SUBMITTED' } } }, { kind: 'create', entity: 'notification', values: { recipientRole: { literal: 'VERIFICATION_LEAD' }, title: { literal: 'Seller answered a more-info request' }, body: { field: 'sellerResponse' }, link: { literal: '/admin/verification' }, read: { literal: false } } }], tone: 'primary', prdRef: 'Listing Status FR-004, BR-002 (response linked to the active task; listing back to SUBMITTED)' },
     { action: 'supersede', label: 'Supersede', from: ['OPEN'], to: 'SUPERSEDED', actors: ['ADMIN', 'VERIFIER', 'VERIFICATION_LEAD'], prdRef: 'MoreInfoRequest.status' },
   ],
   rules: [

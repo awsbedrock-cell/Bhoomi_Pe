@@ -56,7 +56,10 @@ export const listingDocumentMeta: EntityMeta = {
     { key: 'changeReason', input: 'textarea', staffOnly: true },
   ],
   transitions: [
-    { action: 'approve', label: 'Approve document', from: ['UNDER_REVIEW', 'REJECTED'], to: 'APPROVED', actors: ['ADMIN', 'VERIFIER', 'VERIFICATION_LEAD'], prdRef: 'Document Access TR-002 (UC-04 review)' },
+    { action: 'approve', label: 'Approve document', from: ['UNDER_REVIEW', 'REJECTED'], to: 'APPROVED', actors: ['ADMIN', 'VERIFIER', 'VERIFICATION_LEAD'], effects: [
+      { kind: 'create', entity: 'notification', forEach: { entity: 'notifySubscription', foreignKey: 'docId', where: [{ field: 'status', op: 'eq', value: 'ACTIVE' }] }, values: { recipientAccountId: { field: 'rel_accountId' }, title: { literal: 'A document you asked about is now available' }, body: { template: '{documentType} for this listing has been reviewed.' }, link: { template: '/listings/{listingId}' }, read: { literal: false } } },
+      { kind: 'update', entity: 'notifySubscription', foreignKey: 'docId', where: [{ field: 'status', op: 'eq', value: 'ACTIVE' }], values: { status: { literal: 'SENT' } } },
+    ], prdRef: 'Document Access TR-002 (UC-04 review), FR-005 notify-me' },
     { action: 'reject', label: 'Reject document', from: ['UNDER_REVIEW', 'APPROVED'], to: 'REJECTED', actors: ['ADMIN', 'VERIFIER', 'VERIFICATION_LEAD'], tone: 'danger', prdRef: 'Document Access TR-002' },
   ],
   rules: [
@@ -83,4 +86,5 @@ export const listingDocuments: ListingDocument[] = [
   { id: 'doc-007', listingId: 'lst-003', documentType: 'PATTA', permission: 'SUMMARY_ONLY', reviewStatus: 'REJECTED', accessControl: 'PUBLIC_SUMMARY', fileName: 'patta_scan.jpg', uploadedByUserId: 'acc-004', changeReason: 'Scan unreadable; summary only', uploadedAt: '2026-11-11T07:05:00.000Z' },
   { id: 'doc-008', listingId: 'lst-004', documentType: 'ROR', permission: 'ON_REQUEST', reviewStatus: 'APPROVED', accessControl: 'PUBLIC_SUMMARY', fileName: 'ror_banki.pdf', uploadedByUserId: 'acc-003', changeReason: 'Standard rule for ROR: shareable after paid request', uploadedAt: '2026-11-14T07:00:00.000Z' },
   { id: 'doc-009', listingId: 'lst-005', documentType: 'ROR', permission: 'PRIVATE', reviewStatus: 'UNDER_REVIEW', accessControl: 'PUBLIC_SUMMARY', fileName: 'ror_konark.pdf', uploadedByUserId: 'acc-004', changeReason: '', uploadedAt: '2026-12-09T07:00:00.000Z' },
+  { id: 'doc-010', listingId: 'lst-010', documentType: 'ROR', permission: 'PRIVATE', reviewStatus: 'UNDER_REVIEW', accessControl: 'PUBLIC_SUMMARY', fileName: 'ror_lst010.pdf', uploadedByUserId: 'acc-001', changeReason: '', uploadedAt: '2026-12-12T07:00:00.000Z' },
 ]
