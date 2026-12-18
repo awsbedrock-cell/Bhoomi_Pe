@@ -57,29 +57,46 @@ function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => 
   )
 }
 
+/** Links shown in the top bar (right side); everything else lives in the menu drawer. */
+const TOP_PATHS = ['/', '/search', '/roadmap', '/dashboard']
+
 export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNode }) {
   const session = useSession()
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
   const items = nav.filter((i) => i.roles.includes(session.persona.role))
+  const top = items.filter((i) => TOP_PATHS.includes(i.path))
+  const fullBleed = location.pathname === '/'
 
   useEffect(() => setDarkMode(session.dark), [session.dark])
-  useEffect(() => scrollToTop(), [location.pathname])
+  useEffect(() => {
+    scrollToTop()
+    setMenuOpen(false)
+  }, [location.pathname])
 
   return (
     <div className="min-h-screen bg-surface text-content">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-s4 focus:top-s4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-s3 focus:py-s2 focus:text-on-primary">
         {S.app.skipToContent}
       </a>
-      <header className="sticky top-0 z-40 border-b border-accent/30 bg-ink text-on-ink">
-        <div className="mx-auto flex max-w-7xl items-center gap-s3 px-s4 py-s3">
-          <button type="button" className="rounded-md px-s2 py-s1 text-on-ink/80 hover:bg-on-ink/10 lg:hidden" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-label={S.app.menu}>
-            ☰
-          </button>
+      <header className={`${fullBleed ? 'absolute inset-x-0 top-0 bg-gradient-to-b from-overlay/70 to-transparent' : 'sticky top-0 border-b border-accent/30 bg-ink'} z-40 text-on-ink`}>
+        <div className="mx-auto flex max-w-7xl items-center gap-s4 px-s4 py-s4 sm:px-s6">
           <Brand />
           <span className="hidden rounded-pill border border-accent/60 px-s2 py-0.5 text-xs font-medium text-accent sm:inline">{brand.phase}</span>
-          <div className="ml-auto flex items-center gap-s3">
+          <nav className="ml-auto hidden items-center gap-s1 lg:flex" aria-label={S.nav.groups.explore}>
+            {top.map((i) => (
+              <NavLink
+                key={i.path}
+                to={i.path}
+                end={i.path === '/'}
+                className={({ isActive }) => `rounded-pill px-s3 py-s2 text-sm font-medium transition-colors ${isActive ? 'text-accent' : 'text-on-ink/90 hover:text-accent'}`}
+              >
+                {i.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-s2 lg:ml-s4">
             <button type="button" onClick={() => session.setDark(!session.dark)} className="rounded-pill px-s2 py-s1 text-sm text-on-ink/80 hover:bg-on-ink/10" aria-label={session.dark ? S.app.lightMode : S.app.darkMode} title={session.dark ? S.app.lightMode : S.app.darkMode}>
               {session.dark ? '☀' : '☾'}
             </button>
@@ -91,11 +108,12 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
               <>
                 <Link to="/dashboard" className="flex items-center gap-s2 rounded-pill py-1 pl-1 pr-s3 hover:bg-on-ink/10" data-testid="user-chip">
                   <span className="flex h-8 w-8 items-center justify-center rounded-pill bg-accent font-display text-sm text-on-accent">{session.persona.label.charAt(0)}</span>
-                  <span className="hidden max-w-[14rem] truncate text-sm md:inline">{session.persona.label.split(' — ')[0]}</span>
+                  <span className="hidden max-w-[12rem] truncate text-sm xl:inline">{session.persona.label.split(' — ')[0]}</span>
                 </Link>
                 <Button
                   variant="glass"
                   size="sm"
+                  className="hidden sm:inline-flex"
                   onClick={() => {
                     signOut()
                     navigate('/')
@@ -105,50 +123,63 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
                 </Button>
               </>
             )}
+            <button type="button" onClick={() => setMenuOpen(true)} className="flex items-center gap-s2 rounded-pill border border-on-ink/30 px-s3 py-1.5 text-sm text-on-ink hover:bg-on-ink/10" aria-expanded={menuOpen} data-testid="menu-button">
+              <span aria-hidden="true">☰</span>
+              <span className="hidden sm:inline">{S.app.menu}</span>
+            </button>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-7xl gap-s6 px-s4">
-        <aside className={`${menuOpen ? 'fixed inset-0 top-[57px] z-30 block overflow-y-auto bg-surface-raised p-s4' : 'hidden'} w-full shrink-0 lg:sticky lg:top-[73px] lg:block lg:h-[calc(100vh-90px)] lg:w-60 lg:overflow-y-auto lg:bg-transparent lg:p-0 lg:py-s6`}>
-          <NavLinks items={items} onNavigate={() => setMenuOpen(false)} />
-          <div className="mt-s8 rounded-lg border border-border bg-surface-raised p-s3">
-            <label htmlFor="persona" className="block text-xs font-semibold text-content-subtle">
-              {S.auth.demoPersona}
-            </label>
-            <select
-              id="persona"
-              value={session.personaId}
-              onChange={(e) => session.setPersona(e.target.value)}
-              className="mt-s1 w-full rounded-md border border-border bg-surface-raised px-s2 py-s1 text-xs text-content"
-              title={S.app.personaHint}
-              data-testid="persona-select"
-            >
-              {personas.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="button"
-            className="mt-s2 w-full rounded-md px-s3 py-s2 text-left text-xs text-content-subtle hover:bg-muted"
-            onClick={() => {
-              db.reset()
-            }}
-            title={S.app.resetDataConfirm}
-          >
-            {S.app.resetData}
-          </button>
-        </aside>
-        <main id="main" className="min-w-0 flex-1 py-s6">
-          {children}
-        </main>
-      </div>
+      {menuOpen ? (
+        <div className="fixed inset-0 z-50 flex justify-end bg-overlay/50" onClick={() => setMenuOpen(false)} role="presentation">
+          <aside className="flex h-full w-full max-w-sm flex-col overflow-y-auto bg-surface-raised p-s6 shadow-pop" onClick={(e) => e.stopPropagation()} aria-label={S.app.menu}>
+            <div className="mb-s6 flex items-center justify-between">
+              <p className="font-display text-2xl text-content">{brand.name}</p>
+              <button type="button" onClick={() => setMenuOpen(false)} className="rounded-pill px-s2 py-s1 text-content-subtle hover:bg-muted" aria-label={S.common.close}>
+                ✕
+              </button>
+            </div>
+            <NavLinks items={items} onNavigate={() => setMenuOpen(false)} />
+            {!session.isGuest ? (
+              <button type="button" className="mt-s4 w-full rounded-pill px-s3 py-s2 text-left text-sm text-content hover:bg-muted sm:hidden" onClick={() => { signOut(); navigate('/') }}>
+                {S.auth.signOut}
+              </button>
+            ) : null}
+            <div className="mt-auto pt-s8">
+              <div className="rounded-lg border border-border p-s3">
+                <label htmlFor="persona" className="block text-xs font-semibold text-content-subtle">
+                  {S.auth.demoPersona}
+                </label>
+                <select
+                  id="persona"
+                  value={session.personaId}
+                  onChange={(e) => session.setPersona(e.target.value)}
+                  className="mt-s1 w-full rounded-md border border-border bg-surface-raised px-s2 py-s1 text-xs text-content"
+                  title={S.app.personaHint}
+                  data-testid="persona-select"
+                >
+                  {personas.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button type="button" className="mt-s2 w-full rounded-md px-s3 py-s2 text-left text-xs text-content-subtle hover:bg-muted" onClick={() => db.reset()} title={S.app.resetDataConfirm}>
+                {S.app.resetData}
+              </button>
+            </div>
+          </aside>
+        </div>
+      ) : null}
+
+      <main id="main" className={fullBleed ? '' : 'mx-auto min-w-0 max-w-7xl px-s4 py-s8 sm:px-s6'}>
+        {children}
+      </main>
 
       <footer className="border-t border-accent/30 bg-ink text-on-ink">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-s3 px-s4 py-s8 text-xs text-on-ink/70">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-s3 px-s4 py-s8 text-xs text-on-ink/70 sm:px-s6">
           <p className="font-display text-lg text-on-ink">{brand.name}</p>
           <p>{brand.copyright}</p>
           <p>{fill(S.app.footerPrd, { brand: brand.name })}</p>

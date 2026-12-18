@@ -38,7 +38,9 @@ async function newPage(viewport = { width: 1280, height: 900 }) {
 
 const go = (page, path) => page.goto(`${BASE}#${path}`, { waitUntil: 'networkidle' })
 const persona = async (page, id) => {
+  await page.click('[data-testid=menu-button]')
   await page.selectOption('[data-testid=persona-select]', id)
+  await page.click('aside[aria-label=Menu] button[aria-label=Close]')
   await page.waitForTimeout(50)
 }
 
@@ -265,6 +267,7 @@ const ROUTES = {
   const { ctx, page } = await newPage()
   await go(page, '/')
   await page.screenshot({ path: `${SHOTS}/home-desktop.png`, fullPage: true })
+  await page.screenshot({ path: `${SHOTS}/home-fold.png` })
   await go(page, '/listings/lst-001')
   await page.screenshot({ path: `${SHOTS}/pdp-desktop.png`, fullPage: true })
   await persona(page, 'per-vlead')
@@ -277,6 +280,10 @@ const ROUTES = {
   const m = await newPage({ width: 390, height: 844 })
   await go(m.page, '/listings/lst-001')
   await m.page.screenshot({ path: `${SHOTS}/pdp-mobile.png`, fullPage: true })
+  await go(m.page, '/')
+  await m.page.screenshot({ path: `${SHOTS}/home-mobile.png` })
+  const homeOverflow = await m.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
+  homeOverflow ? fail('mobile home horizontal overflow', 'page wider than viewport') : pass('mobile home fits viewport')
   const overflow = await m.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
   overflow ? fail('mobile PDP horizontal overflow', 'page wider than viewport') : pass('mobile PDP fits viewport')
   await m.ctx.close()
