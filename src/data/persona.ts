@@ -11,6 +11,8 @@ export type Persona = {
   id: string
   label: string
   role: ActorRole
+  /** Demo Google account email used by the "Continue with Google" chooser. */
+  email: string
   accountId: string
   sellerId: string
   brokerId: string
@@ -19,6 +21,7 @@ export type Persona = {
 
 export const personaSpec: EntitySpec = {
   label: { label: 'Label', required: true, min: 2, max: 80 },
+  email: { label: 'Google email', type: 'email' },
   role: { label: 'Role', required: true, enum: ACTOR_ROLES },
 }
 
@@ -31,6 +34,7 @@ export const personaMeta: EntityMeta = {
   fields: [
     { key: 'label', input: 'text' },
     { key: 'role', input: 'select', options: ACTOR_ROLES },
+    { key: 'email', input: 'email' },
     { key: 'accountId', input: 'ref', ref: 'account' },
     { key: 'sellerId', input: 'ref', ref: 'seller' },
     { key: 'brokerId', input: 'ref', ref: 'broker' },
@@ -43,18 +47,18 @@ export const personaMeta: EntityMeta = {
 }
 
 export const personas: Persona[] = [
-  { id: 'per-guest', label: 'Guest (not signed in)', role: 'GUEST', accountId: '', sellerId: '', brokerId: '', employeeId: '' },
-  { id: 'per-buyer', label: 'Priya Mohanty — Buyer', role: 'BUYER', accountId: 'acc-002', sellerId: '', brokerId: '', employeeId: '' },
-  { id: 'per-seller', label: 'Ramesh Sahoo — Seller', role: 'SELLER', accountId: 'acc-001', sellerId: 'sel-001', brokerId: '', employeeId: '' },
-  { id: 'per-broker', label: 'Sanjay Behera — Broker', role: 'BROKER', accountId: 'acc-003', sellerId: '', brokerId: 'brk-001', employeeId: '' },
-  { id: 'per-admin', label: 'Vineet Kumar — Admin', role: 'ADMIN', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-001' },
-  { id: 'per-vlead', label: 'Subhash Mishra — Verification Lead', role: 'VERIFICATION_LEAD', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-003' },
-  { id: 'per-verifier', label: 'Kavya Pradhan — Verifier', role: 'VERIFIER', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-004' },
-  { id: 'per-support', label: 'Rohit Swain — Support', role: 'SUPPORT', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-005' },
-  { id: 'per-bops', label: 'Meera Biswal — Broker Ops', role: 'BROKER_OPS', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-006' },
-  { id: 'per-field', label: 'Bikash Rout — Field Agent', role: 'FIELD_AGENT', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-007' },
-  { id: 'per-finance', label: 'Nisha Senapati — Finance', role: 'FINANCE', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-008' },
-  { id: 'per-content', label: 'Arjun Panda — Content Admin', role: 'CONTENT_ADMIN', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-009' },
-  { id: 'per-legal', label: 'Sneha Mahapatra — Legal / Risk', role: 'LEGAL_RISK', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-010' },
-  { id: 'per-leadership', label: 'Gaurav Tripathy — Leadership', role: 'LEADERSHIP', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-011' },
+  { id: 'per-guest', label: 'Guest (not signed in)', role: 'GUEST', email: '', accountId: '', sellerId: '', brokerId: '', employeeId: '' },
+  { id: 'per-buyer', label: 'Priya Mohanty — Buyer', role: 'BUYER', email: 'priya.mohanty@gmail.com', accountId: 'acc-002', sellerId: '', brokerId: '', employeeId: '' },
+  { id: 'per-seller', label: 'Ramesh Sahoo — Seller', role: 'SELLER', email: 'ramesh.sahoo@gmail.com', accountId: 'acc-001', sellerId: 'sel-001', brokerId: '', employeeId: '' },
+  { id: 'per-broker', label: 'Sanjay Behera — Broker', role: 'BROKER', email: 'sanjay.behera@gmail.com', accountId: 'acc-003', sellerId: '', brokerId: 'brk-001', employeeId: '' },
+  { id: 'per-admin', label: 'Vineet Kumar — Admin', role: 'ADMIN', email: 'vineet@bhoomipe.in', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-001' },
+  { id: 'per-vlead', label: 'Subhash Mishra — Verification Lead', role: 'VERIFICATION_LEAD', email: 'subhash@bhoomipe.in', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-003' },
+  { id: 'per-verifier', label: 'Kavya Pradhan — Verifier', role: 'VERIFIER', email: 'kavya@bhoomipe.in', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-004' },
+  { id: 'per-support', label: 'Rohit Swain — Support', role: 'SUPPORT', email: 'rohit@bhoomipe.in', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-005' },
+  { id: 'per-bops', label: 'Meera Biswal — Broker Ops', role: 'BROKER_OPS', email: 'meera@bhoomipe.in', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-006' },
+  { id: 'per-field', label: 'Bikash Rout — Field Agent', role: 'FIELD_AGENT', email: 'bikash.rout@gmail.com', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-007' },
+  { id: 'per-finance', label: 'Nisha Senapati — Finance', role: 'FINANCE', email: 'nisha@bhoomipe.in', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-008' },
+  { id: 'per-content', label: 'Arjun Panda — Content Admin', role: 'CONTENT_ADMIN', email: 'arjun@bhoomipe.in', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-009' },
+  { id: 'per-legal', label: 'Sneha Mahapatra — Legal / Risk', role: 'LEGAL_RISK', email: 'sneha@bhoomipe.in', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-010' },
+  { id: 'per-leadership', label: 'Gaurav Tripathy — Leadership', role: 'LEADERSHIP', email: 'gaurav@bhoomipe.in', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-011' },
 ]

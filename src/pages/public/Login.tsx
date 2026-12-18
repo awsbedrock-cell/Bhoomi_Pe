@@ -1,0 +1,100 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { brand } from '../../config/brand'
+import { imagery } from '../../config/imagery'
+import { personas } from '../../data/persona'
+import { useSession, signInPersona } from '../../store/session'
+import { fill } from '../../lib/format'
+import { S } from '../../strings/en'
+import { Button, ButtonLink } from '../../components/ui/Button'
+import { Modal } from '../../components/ui/Modal'
+
+/** Sign-in: Google (demo chooser until OAuth is configured), mobile OTP, or staff company login. */
+export default function Login() {
+  const navigate = useNavigate()
+  const { isGuest, persona } = useSession()
+  const [chooser, setChooser] = useState(false)
+  const google = personas.filter((p) => p.email)
+
+  const pick = (id: string) => {
+    signInPersona(id)
+    setChooser(false)
+    navigate('/dashboard')
+  }
+
+  return (
+    <div className="-mt-s6 grid min-h-[calc(100vh-180px)] overflow-hidden rounded-lg border border-border bg-surface-raised shadow-pop lg:grid-cols-2">
+      <div className="relative hidden min-h-[520px] lg:block">
+        <img src={imagery.login} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-overlay/90 via-overlay/40 to-overlay/10" />
+        <div className="absolute inset-x-s12 bottom-s12 text-on-ink">
+          <span className="mb-s4 block h-px w-16 bg-accent" aria-hidden="true" />
+          <p className="font-display text-3xl leading-snug">{S.auth.quote}</p>
+          <p className="mt-s4 text-sm text-accent">{fill(S.auth.quoteBy, { brand: brand.name })}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-col justify-center px-s6 py-s12 sm:px-s12">
+        <div className="mx-auto w-full max-w-sm">
+          <p className="font-display text-sm italic text-accent">{brand.name}</p>
+          <h1 className="mt-s2 font-display text-4xl font-medium text-content">{S.auth.title}</h1>
+          <p className="mt-s3 text-content-subtle">{S.auth.subtitle}</p>
+
+          {!isGuest ? (
+            <div className="mt-s8 space-y-s3 rounded-lg border border-accent/40 bg-accent-soft/40 p-s4">
+              <p className="text-sm text-content">{fill(S.auth.signedInAs, { name: persona.label })}</p>
+              <ButtonLink to="/dashboard" variant="primary" className="w-full">
+                {S.auth.goDashboard}
+              </ButtonLink>
+            </div>
+          ) : null}
+
+          <div className="mt-s8 space-y-s3">
+            <Button variant="secondary" className="w-full py-3 text-base" onClick={() => setChooser(true)} data-testid="google-signin">
+              <span className="flex h-6 w-6 items-center justify-center rounded-pill border border-border font-display text-sm text-primary" aria-hidden="true">
+                G
+              </span>
+              {S.auth.google}
+            </Button>
+            <div className="flex items-center gap-s3 text-xs text-content-subtle">
+              <span className="h-px flex-1 bg-border" />
+              {S.auth.or}
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <ButtonLink to="/signup" variant="primary" className="w-full py-3 text-base">
+              {S.auth.phone}
+            </ButtonLink>
+            <button type="button" onClick={() => setChooser(true)} className="w-full text-center text-sm text-content-subtle underline-offset-4 hover:text-primary hover:underline">
+              {S.auth.staff}
+            </button>
+          </div>
+
+          <p className="mt-s8 text-sm text-content-subtle">
+            {fill(S.auth.newHere, { brand: brand.name })}{' '}
+            <Link to="/signup" className="font-semibold text-primary hover:underline">
+              {S.auth.createAccount}
+            </Link>
+          </p>
+          <p className="mt-s4 text-xs text-content-subtle">{S.auth.terms}</p>
+        </div>
+      </div>
+
+      <Modal open={chooser} title={S.auth.chooserTitle} onClose={() => setChooser(false)}>
+        <p className="mb-s4 text-sm text-content-subtle">{S.auth.chooserBody}</p>
+        <ul className="divide-y divide-border overflow-hidden rounded-md border border-border">
+          {google.map((p) => (
+            <li key={p.id}>
+              <button type="button" onClick={() => pick(p.id)} className="flex w-full items-center gap-s3 px-s4 py-s3 text-left hover:bg-muted" data-testid={`account-${p.id}`}>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-pill bg-primary font-display text-sm text-on-primary">{p.label.charAt(0)}</span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-content">{p.label}</span>
+                  <span className="block truncate text-xs text-content-subtle">{p.email}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Modal>
+    </div>
+  )
+}

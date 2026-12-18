@@ -117,5 +117,5 @@ export function recordBrokerShare(broker: EntityRecord, listingId: string, chann
 /** Sign-up completion (User Onboarding PD-001, PD-002, PD-018): one account per phone number. */
 export function completeSignup(input: { name: string; mobile: string; language: string; intent: string; sellIntent: string }, actor: Actor): WriteResult {
   const journeys = input.intent === 'SELL' ? (input.sellIntent === 'AS_BROKER' ? ['BROKER', 'BUYER'] : ['SELLER', 'BUYER']) : ['BUYER']
-  return db.create('account', { name: input.name, mobile: input.mobile, language: input.language, email: '', journeys, sellIntent: input.intent === 'SELL' ? input.sellIntent : '', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: '' }, actor)
+  return db.create('account', { name: input.name, mobile: input.mobile, language: input.language, email: '', journeys, signInMethods: ['PHONE_OTP'], sellIntent: input.intent === 'SELL' ? input.sellIntent : '', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: '' }, actor)
 }

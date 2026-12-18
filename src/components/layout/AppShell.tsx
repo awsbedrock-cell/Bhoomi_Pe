@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { brand } from '../../config/brand'
 import { personas } from '../../data/persona'
-import { useSession } from '../../store/session'
+import { signOut, useSession } from '../../store/session'
 import { db } from '../../store/store'
 import { scrollToTop, setDarkMode } from '../../lib/dom'
 import { fill } from '../../lib/format'
 import { S } from '../../strings/en'
+import { ButtonLink, Button } from '../ui/Button'
 
 export type NavItem = { path: string; label: string; group: keyof typeof S.nav.groups; roles: readonly string[] }
 
@@ -60,6 +61,7 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
   const session = useSession()
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
   const items = nav.filter((i) => i.roles.includes(session.persona.role))
 
   useEffect(() => setDarkMode(session.dark), [session.dark])
@@ -77,15 +79,48 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
           </button>
           <Brand />
           <span className="hidden rounded-pill border border-accent/60 px-s2 py-0.5 text-xs font-medium text-accent sm:inline">{brand.phase}</span>
-          <div className="ml-auto flex items-center gap-s2">
-            <label htmlFor="persona" className="hidden text-xs text-on-ink/70 md:block">
-              {S.app.viewingAs}
+          <div className="ml-auto flex items-center gap-s3">
+            <button type="button" onClick={() => session.setDark(!session.dark)} className="rounded-pill px-s2 py-s1 text-sm text-on-ink/80 hover:bg-on-ink/10" aria-label={session.dark ? S.app.lightMode : S.app.darkMode} title={session.dark ? S.app.lightMode : S.app.darkMode}>
+              {session.dark ? '☀' : '☾'}
+            </button>
+            {session.isGuest ? (
+              <ButtonLink to="/login" variant="gold" size="sm">
+                {S.auth.signIn}
+              </ButtonLink>
+            ) : (
+              <>
+                <Link to="/dashboard" className="flex items-center gap-s2 rounded-pill py-1 pl-1 pr-s3 hover:bg-on-ink/10" data-testid="user-chip">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-pill bg-accent font-display text-sm text-on-accent">{session.persona.label.charAt(0)}</span>
+                  <span className="hidden max-w-[14rem] truncate text-sm md:inline">{session.persona.label.split(' — ')[0]}</span>
+                </Link>
+                <Button
+                  variant="glass"
+                  size="sm"
+                  onClick={() => {
+                    signOut()
+                    navigate('/')
+                  }}
+                >
+                  {S.auth.signOut}
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto flex max-w-7xl gap-s6 px-s4">
+        <aside className={`${menuOpen ? 'fixed inset-0 top-[57px] z-30 block overflow-y-auto bg-surface-raised p-s4' : 'hidden'} w-full shrink-0 lg:sticky lg:top-[73px] lg:block lg:h-[calc(100vh-90px)] lg:w-60 lg:overflow-y-auto lg:bg-transparent lg:p-0 lg:py-s6`}>
+          <NavLinks items={items} onNavigate={() => setMenuOpen(false)} />
+          <div className="mt-s8 rounded-lg border border-border bg-surface-raised p-s3">
+            <label htmlFor="persona" className="block text-xs font-semibold text-content-subtle">
+              {S.auth.demoPersona}
             </label>
             <select
               id="persona"
               value={session.personaId}
               onChange={(e) => session.setPersona(e.target.value)}
-              className="max-w-[12rem] rounded-pill border border-on-ink/25 bg-on-ink/10 px-s3 py-s1 text-xs text-on-ink sm:max-w-none sm:text-sm [&>option]:text-content"
+              className="mt-s1 w-full rounded-md border border-border bg-surface-raised px-s2 py-s1 text-xs text-content"
               title={S.app.personaHint}
               data-testid="persona-select"
             >
@@ -95,19 +130,10 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
                 </option>
               ))}
             </select>
-            <button type="button" onClick={() => session.setDark(!session.dark)} className="rounded-pill px-s2 py-s1 text-sm text-on-ink/80 hover:bg-on-ink/10" aria-label={session.dark ? S.app.lightMode : S.app.darkMode} title={session.dark ? S.app.lightMode : S.app.darkMode}>
-              {session.dark ? '☀' : '☾'}
-            </button>
           </div>
-        </div>
-      </header>
-
-      <div className="mx-auto flex max-w-7xl gap-s6 px-s4">
-        <aside className={`${menuOpen ? 'fixed inset-0 top-[57px] z-30 block overflow-y-auto bg-surface-raised p-s4' : 'hidden'} w-full shrink-0 lg:sticky lg:top-[73px] lg:block lg:h-[calc(100vh-90px)] lg:w-60 lg:overflow-y-auto lg:bg-transparent lg:p-0 lg:py-s6`}>
-          <NavLinks items={items} onNavigate={() => setMenuOpen(false)} />
           <button
             type="button"
-            className="mt-s6 w-full rounded-md px-s3 py-s2 text-left text-xs text-content-subtle hover:bg-muted"
+            className="mt-s2 w-full rounded-md px-s3 py-s2 text-left text-xs text-content-subtle hover:bg-muted"
             onClick={() => {
               db.reset()
             }}

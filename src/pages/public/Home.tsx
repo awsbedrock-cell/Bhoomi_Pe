@@ -6,11 +6,10 @@ import { useRows } from '../../store/store'
 import { fill } from '../../lib/format'
 import { S } from '../../strings/en'
 import { Button, ButtonLink } from '../../components/ui/Button'
-import { Card } from '../../components/ui/Card'
 import { Section } from '../../components/ui/Section'
 import { ListingCard } from '../../components/domain/ListingCard'
 
-const JOURNEY_LINKS = ['/search', '/signup', '/signup'] as const
+const JOURNEY_LINKS = ['/search', '/login', '/login'] as const
 
 export default function Home() {
   const navigate = useNavigate()
@@ -79,26 +78,54 @@ export default function Home() {
       </Section>
 
       <Section title={fill(S.home.pillarsTitle, { brand: brand.name })}>
-        <div className="grid gap-s4 sm:grid-cols-2 lg:grid-cols-4">
-          {S.home.pillars.map((p) => (
-            <Card key={p.title} className="border-t-2 border-t-accent">
-              <h3 className="font-display text-lg font-medium text-content">{p.title}</h3>
-              <p className="mt-s2 text-sm text-content-subtle">{p.body}</p>
-            </Card>
+        <div className="grid gap-s6 sm:grid-cols-2 lg:grid-cols-4">
+          {S.home.pillars.map((p, i) => (
+            <article key={p.title} className="group overflow-hidden rounded-lg border border-border bg-surface-raised shadow-card">
+              <div className="relative h-40 overflow-hidden">
+                <img src={imagery.pillars[i % imagery.pillars.length]} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                <div className="absolute inset-0 bg-gradient-to-t from-overlay/70 to-transparent" />
+                <span className="absolute bottom-s3 left-s4 h-px w-10 bg-accent" aria-hidden="true" />
+              </div>
+              <div className="p-s6">
+                <h3 className="font-display text-xl font-medium text-content">{p.title}</h3>
+                <p className="mt-s2 text-sm text-content-subtle">{p.body}</p>
+              </div>
+            </article>
           ))}
         </div>
       </Section>
 
+      <section className="relative mb-s12 overflow-hidden rounded-lg bg-ink text-on-ink">
+        <img src={imagery.band} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-overlay/60" />
+        <div className="relative px-s6 py-24 text-center sm:px-s12">
+          <span className="mx-auto mb-s6 block h-px w-16 bg-accent" aria-hidden="true" />
+          <p className="mx-auto max-w-3xl font-display text-3xl leading-snug sm:text-4xl">{S.home.bandQuote}</p>
+          <div className="mt-s8 flex flex-wrap justify-center gap-s3">
+            <ButtonLink to="/login" variant="gold">
+              {S.auth.signIn}
+            </ButtonLink>
+            <ButtonLink to="/search" variant="glass">
+              {S.home.searchCta}
+            </ButtonLink>
+          </div>
+        </div>
+      </section>
+
       <Section title={S.home.journeysTitle}>
-        <div className="grid gap-s4 md:grid-cols-3">
+        <div className="grid gap-s6 md:grid-cols-3">
           {S.home.journeys.map((j, i) => (
-            <div key={j.title} className={`rounded-lg p-s6 ${i === 0 ? 'bg-primary text-on-primary' : 'border border-border bg-surface-raised'}`}>
-              <h3 className="font-display text-2xl font-medium">{j.title}</h3>
-              <p className={`mt-s2 text-sm ${i === 0 ? 'text-on-primary/80' : 'text-content-subtle'}`}>{j.body}</p>
-              <ButtonLink to={JOURNEY_LINKS[i]} variant={i === 0 ? 'gold' : 'secondary'} size="sm" className="mt-s6">
-                {j.cta}
-              </ButtonLink>
-            </div>
+            <article key={j.title} className="group relative min-h-[320px] overflow-hidden rounded-lg bg-ink text-on-ink shadow-card">
+              <img src={imagery.journeys[i % imagery.journeys.length]} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+              <div className="absolute inset-0 bg-gradient-to-t from-overlay/95 via-overlay/50 to-overlay/10" />
+              <div className="relative flex h-full min-h-[320px] flex-col justify-end p-s6">
+                <h3 className="font-display text-3xl font-medium">{j.title}</h3>
+                <p className="mt-s2 text-sm text-on-ink/80">{j.body}</p>
+                <ButtonLink to={JOURNEY_LINKS[i]} variant={i === 0 ? 'gold' : 'glass'} size="sm" className="mt-s6 self-start">
+                  {j.cta}
+                </ButtonLink>
+              </div>
+            </article>
           ))}
         </div>
       </Section>

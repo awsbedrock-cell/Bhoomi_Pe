@@ -10,6 +10,8 @@ const ACCOUNT_HOLDERS = ['BUYER', 'SELLER', 'BROKER'] as const
 
 export const ACCESS = {
   public: ['GUEST', ...ACCOUNT_HOLDERS, ...ALL_STAFF],
+  /** Menu-only: items shown to guests (signed-in people can still open the route). */
+  guests: ['GUEST'],
   account: [...ACCOUNT_HOLDERS, ...ALL_STAFF],
   /** Every account can browse and enquire as a buyer (User Onboarding PD-007). */
   buyer: ACCOUNT_HOLDERS,

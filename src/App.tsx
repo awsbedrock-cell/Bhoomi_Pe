@@ -12,6 +12,8 @@ import Home from './pages/public/Home'
 import Search from './pages/public/Search'
 import ListingDetail from './pages/public/ListingDetail'
 import Signup from './pages/public/Signup'
+import Login from './pages/public/Login'
+import Dashboard from './pages/public/Dashboard'
 import Account from './pages/public/Account'
 import Roadmap from './pages/public/Roadmap'
 import NotFound from './pages/public/NotFound'
@@ -49,13 +51,15 @@ import BrokerOps from './pages/admin/BrokerOps'
 import AiAssist from './pages/admin/AiAssist'
 import Access from './pages/admin/Access'
 
-type RouteDef = { path: string; element: ReactNode; access: AccessKey; nav?: { group: NavItem['group']; label: string } }
+type RouteDef = { path: string; element: ReactNode; access: AccessKey; nav?: { group: NavItem['group']; label: string; show?: AccessKey } }
 
 const ROUTES: RouteDef[] = [
   { path: '/', element: <Home />, access: 'public', nav: { group: 'explore', label: S.nav.home } },
   { path: '/search', element: <Search />, access: 'public', nav: { group: 'explore', label: S.nav.search } },
   { path: '/listings/:id', element: <ListingDetail />, access: 'public' },
-  { path: '/signup', element: <Signup />, access: 'public', nav: { group: 'explore', label: S.nav.signup } },
+  { path: '/login', element: <Login />, access: 'public', nav: { group: 'explore', label: S.nav.login, show: 'guests' } },
+  { path: '/dashboard', element: <Dashboard />, access: 'account', nav: { group: 'explore', label: S.nav.dashboard } },
+  { path: '/signup', element: <Signup />, access: 'public' },
   { path: '/account', element: <Account />, access: 'account', nav: { group: 'explore', label: S.nav.account } },
   { path: '/roadmap', element: <Roadmap />, access: 'public', nav: { group: 'explore', label: S.nav.roadmap } },
 
@@ -98,7 +102,7 @@ const ROUTES: RouteDef[] = [
   { path: '/admin/access', element: <Access />, access: 'access', nav: { group: 'admin', label: S.nav.adminAccess } },
 ]
 
-const NAV: NavItem[] = ROUTES.filter((r) => r.nav).map((r) => ({ path: r.path, label: r.nav!.label, group: r.nav!.group, roles: ACCESS[r.access] }))
+const NAV: NavItem[] = ROUTES.filter((r) => r.nav).map((r) => ({ path: r.path, label: r.nav!.label, group: r.nav!.group, roles: ACCESS[r.nav!.show ?? r.access] }))
 
 export default function App() {
   return (

@@ -43,11 +43,11 @@ const persona = async (page, id) => {
 }
 
 const ROUTES = {
-  'per-guest': ['/', '/search', '/listings/lst-001', '/listings/lst-005', '/signup', '/roadmap', '/nope'],
-  'per-buyer': ['/account', '/buyer/saved', '/buyer/requests', '/buyer/bookings', '/buyer/financing', '/buyer/monitoring'],
-  'per-seller': ['/seller', '/seller/listings', '/seller/listings/new', '/seller/listings/lst-006', '/seller/listings/lst-001/edit', '/seller/documents', '/seller/demand', '/buyer/monitoring'],
-  'per-broker': ['/broker', '/broker/claims', '/broker/deals', '/broker/payouts', '/broker/share'],
-  'per-admin': ['/admin', '/admin/verification', '/admin/kyc', '/admin/boundary', '/admin/documents', '/admin/crm', '/admin/site-visits', '/admin/bookings', '/admin/complaints', '/admin/payments', '/admin/partners', '/admin/monitoring', '/admin/trust-content', '/admin/brokers', '/admin/ai-assist', '/admin/access', '/admin/support'],
+  'per-guest': ['/', '/login', '/search', '/listings/lst-001', '/listings/lst-005', '/signup', '/roadmap', '/nope'],
+  'per-buyer': ['/dashboard', '/account', '/buyer/saved', '/buyer/requests', '/buyer/bookings', '/buyer/financing', '/buyer/monitoring'],
+  'per-seller': ['/dashboard', '/seller', '/seller/listings', '/seller/listings/new', '/seller/listings/lst-006', '/seller/listings/lst-001/edit', '/seller/documents', '/seller/demand', '/buyer/monitoring'],
+  'per-broker': ['/dashboard', '/broker', '/broker/claims', '/broker/deals', '/broker/payouts', '/broker/share'],
+  'per-admin': ['/dashboard', '/admin', '/admin/verification', '/admin/kyc', '/admin/boundary', '/admin/documents', '/admin/crm', '/admin/site-visits', '/admin/bookings', '/admin/complaints', '/admin/payments', '/admin/partners', '/admin/monitoring', '/admin/trust-content', '/admin/brokers', '/admin/ai-assist', '/admin/access', '/admin/support'],
 }
 
 // 1) every route renders without errors for a persona allowed to open it
@@ -240,6 +240,23 @@ const ROUTES = {
   await page.click('text=Set up seller profile')
   await page.waitForSelector('text=You have no seller profile yet', { timeout: 5000 }).catch(() => null)
   ;(await page.locator('main').innerText()).includes('Create seller profile') ? pass('new seller sees profile setup') : fail('new seller', 'no setup form')
+  await ctx.close()
+}
+
+// 8b) login with Google (demo chooser) → dashboard → sign out
+{
+  const { ctx, page, errors } = await newPage()
+  await go(page, '/login')
+  await page.click('[data-testid=google-signin]')
+  await page.click('[data-testid=account-per-seller]')
+  await page.waitForSelector('[data-testid=dashboard-greeting]', { timeout: 5000 }).catch(() => null)
+  ;(await page.locator('main').innerText()).includes('Good to see you, Ramesh') ? pass('Google demo sign-in lands on seller dashboard') : fail('google sign-in', 'no dashboard')
+  await page.screenshot({ path: `${SHOTS}/dashboard-seller.png`, fullPage: true })
+  await page.click('header >> text=Sign out')
+  ;(await page.locator('header').innerText()).includes('Sign in') ? pass('sign out returns to guest') : fail('sign out', 'still signed in')
+  await go(page, '/login')
+  await page.screenshot({ path: `${SHOTS}/login.png` })
+  errors.length ? fail('login flow errors', errors.join(' | ')) : pass('login flow no errors')
   await ctx.close()
 }
 

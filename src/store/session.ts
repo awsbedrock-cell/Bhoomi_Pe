@@ -28,6 +28,15 @@ function set(patch: Partial<Session>) {
   for (const l of listeners) l()
 }
 
+/** Sign in as a demo persona (used by the Google demo chooser and the persona switcher). */
+export function signInPersona(personaId: string): void {
+  set({ personaId, signedInAccountId: '' })
+}
+
+export function signOut(): void {
+  set({ personaId: 'per-guest', signedInAccountId: '' })
+}
+
 const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)

@@ -5,6 +5,7 @@ import type { EntityMeta } from '../lib/entity'
 export const LANGUAGES = ['EN', 'HI', 'OD'] as const
 export const JOURNEYS = ['BUYER', 'SELLER', 'BROKER'] as const
 export const SELL_INTENTS = ['OWN_LAND', 'ON_BEHALF_OF_OWNER', 'AS_BROKER'] as const
+export const SIGN_IN_METHODS = ['PHONE_OTP', 'GOOGLE'] as const
 export const ACCOUNT_STATUSES = ['INVITATION_PENDING', 'ACTIVE', 'SUSPENDED', 'DELETED'] as const
 
 /** OTP rules shared by every external sign-in (PD-015, PD-026). */
@@ -17,6 +18,7 @@ export type Account = {
   language: (typeof LANGUAGES)[number]
   email: string
   journeys: (typeof JOURNEYS)[number][]
+  signInMethods: (typeof SIGN_IN_METHODS)[number][]
   sellIntent: (typeof SELL_INTENTS)[number] | ''
   status: (typeof ACCOUNT_STATUSES)[number]
   nameLocked: boolean
@@ -48,6 +50,7 @@ export const accountMeta: EntityMeta = {
     { key: 'language', input: 'select', options: LANGUAGES },
     { key: 'email', input: 'email' },
     { key: 'journeys', input: 'multiselect', options: JOURNEYS },
+    { key: 'signInMethods', input: 'multiselect', options: SIGN_IN_METHODS, locked: true },
     { key: 'sellIntent', input: 'select', options: SELL_INTENTS },
     { key: 'status', input: 'readonly', locked: true },
     { key: 'nameLocked', input: 'checkbox', locked: true },
@@ -70,12 +73,12 @@ export const accountMeta: EntityMeta = {
 }
 
 export const accounts: Account[] = [
-  { id: 'acc-001', name: 'Ramesh Sahoo', mobile: '9437012345', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], sellIntent: 'OWN_LAND', status: 'ACTIVE', nameLocked: true, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-10-20T05:30:00.000Z' },
-  { id: 'acc-002', name: 'Priya Mohanty', mobile: '9861023456', language: 'EN', email: 'priya.mohanty@mail.in', journeys: ['BUYER'], sellIntent: '', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-11-02T09:10:00.000Z' },
-  { id: 'acc-003', name: 'Sanjay Behera', mobile: '7008034567', language: 'OD', email: '', journeys: ['BROKER', 'BUYER'], sellIntent: 'AS_BROKER', status: 'ACTIVE', nameLocked: true, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-10-25T11:00:00.000Z' },
-  { id: 'acc-004', name: 'Lakshmi Das', mobile: '8249045678', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], sellIntent: 'ON_BEHALF_OF_OWNER', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: 'emp-007', suspendedReason: '', createdAt: '2026-11-10T06:45:00.000Z' },
-  { id: 'acc-005', name: 'Amit Agarwal', mobile: '9938056789', language: 'HI', email: 'amit.agarwal@mail.in', journeys: ['BUYER'], sellIntent: '', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-11-21T14:20:00.000Z' },
-  { id: 'acc-006', name: 'Deepak Nayak', mobile: '9776067890', language: 'OD', email: '', journeys: ['BROKER', 'BUYER'], sellIntent: 'AS_BROKER', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-12-01T08:00:00.000Z' },
-  { id: 'acc-007', name: 'Sunita Patra', mobile: '9040078901', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], sellIntent: 'OWN_LAND', status: 'INVITATION_PENDING', nameLocked: false, termsVersion: '', assistedBy: 'emp-007', suspendedReason: '', createdAt: '2026-12-18T04:00:00.000Z' },
-  { id: 'acc-008', name: 'Rakesh Jena', mobile: '8895089012', language: 'EN', email: '', journeys: ['BUYER'], sellIntent: '', status: 'SUSPENDED', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: 'Repeated fake site visit requests reported by three owners', createdAt: '2026-11-05T10:30:00.000Z' },
+  { id: 'acc-001', name: 'Ramesh Sahoo', mobile: '9437012345', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'OWN_LAND', status: 'ACTIVE', nameLocked: true, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-10-20T05:30:00.000Z' },
+  { id: 'acc-002', name: 'Priya Mohanty', mobile: '9861023456', language: 'EN', email: 'priya.mohanty@gmail.com', journeys: ['BUYER'], signInMethods: ['PHONE_OTP', 'GOOGLE'], sellIntent: '', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-11-02T09:10:00.000Z' },
+  { id: 'acc-003', name: 'Sanjay Behera', mobile: '7008034567', language: 'OD', email: '', journeys: ['BROKER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'AS_BROKER', status: 'ACTIVE', nameLocked: true, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-10-25T11:00:00.000Z' },
+  { id: 'acc-004', name: 'Lakshmi Das', mobile: '8249045678', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'ON_BEHALF_OF_OWNER', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: 'emp-007', suspendedReason: '', createdAt: '2026-11-10T06:45:00.000Z' },
+  { id: 'acc-005', name: 'Amit Agarwal', mobile: '9938056789', language: 'HI', email: 'amit.agarwal@mail.in', journeys: ['BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: '', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-11-21T14:20:00.000Z' },
+  { id: 'acc-006', name: 'Deepak Nayak', mobile: '9776067890', language: 'OD', email: '', journeys: ['BROKER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'AS_BROKER', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-12-01T08:00:00.000Z' },
+  { id: 'acc-007', name: 'Sunita Patra', mobile: '9040078901', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'OWN_LAND', status: 'INVITATION_PENDING', nameLocked: false, termsVersion: '', assistedBy: 'emp-007', suspendedReason: '', createdAt: '2026-12-18T04:00:00.000Z' },
+  { id: 'acc-008', name: 'Rakesh Jena', mobile: '8895089012', language: 'EN', email: '', journeys: ['BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: '', status: 'SUSPENDED', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: 'Repeated fake site visit requests reported by three owners', createdAt: '2026-11-05T10:30:00.000Z' },
 ]
