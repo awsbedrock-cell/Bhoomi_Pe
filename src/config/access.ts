@@ -1,0 +1,37 @@
+/**
+ * config/access.ts — which roles may open each screen. Screen-level RBAC as data;
+ * record-level actions are governed by each entity's transition `actors`.
+ * TODO(real): the final permission matrix is still open (User Onboarding DEP-004).
+ */
+import { EMPLOYEE_ROLES } from '../data/role'
+
+const ALL_STAFF = EMPLOYEE_ROLES
+const ACCOUNT_HOLDERS = ['BUYER', 'SELLER', 'BROKER'] as const
+
+export const ACCESS = {
+  public: ['GUEST', ...ACCOUNT_HOLDERS, ...ALL_STAFF],
+  account: [...ACCOUNT_HOLDERS, ...ALL_STAFF],
+  /** Every account can browse and enquire as a buyer (User Onboarding PD-007). */
+  buyer: ACCOUNT_HOLDERS,
+  seller: ['SELLER'],
+  broker: ['BROKER'],
+  adminOverview: ALL_STAFF,
+  support: ['SUPPORT', 'ADMIN'],
+  verification: ['ADMIN', 'VERIFICATION_LEAD', 'VERIFIER', 'LEGAL_RISK'],
+  kyc: ['ADMIN', 'VERIFICATION_LEAD', 'VERIFIER', 'BROKER_OPS'],
+  boundary: ['ADMIN', 'VERIFICATION_LEAD', 'VERIFIER'],
+  documents: ['ADMIN', 'VERIFICATION_LEAD', 'VERIFIER', 'SUPPORT'],
+  crm: ['SUPPORT', 'ADMIN'],
+  siteVisits: ['SUPPORT', 'ADMIN', 'FIELD_AGENT'],
+  bookings: ['SUPPORT', 'ADMIN'],
+  complaints: ['SUPPORT', 'ADMIN', 'LEADERSHIP', 'LEGAL_RISK', 'FINANCE'],
+  payments: ['FINANCE', 'ADMIN', 'SUPPORT'],
+  partners: ['ADMIN', 'SUPPORT'],
+  monitoring: ['ADMIN', 'FIELD_AGENT'],
+  trust: ['CONTENT_ADMIN', 'ADMIN', 'FIELD_AGENT'],
+  brokers: ['BROKER_OPS', 'ADMIN', 'FINANCE', 'LEADERSHIP', 'SUPPORT'],
+  ai: ['VERIFIER', 'VERIFICATION_LEAD', 'ADMIN', 'SUPPORT'],
+  access: ['ADMIN'],
+} as const satisfies Record<string, readonly string[]>
+
+export type AccessKey = keyof typeof ACCESS

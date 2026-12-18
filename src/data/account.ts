@@ -1,0 +1,81 @@
+/** Account — one account per phone number; journeys attach to it (User Onboarding & Roles PD-001, PD-007, BR-002). */
+import type { EntitySpec } from '../lib/validation'
+import type { EntityMeta } from '../lib/entity'
+
+export const LANGUAGES = ['EN', 'HI', 'OD'] as const
+export const JOURNEYS = ['BUYER', 'SELLER', 'BROKER'] as const
+export const SELL_INTENTS = ['OWN_LAND', 'ON_BEHALF_OF_OWNER', 'AS_BROKER'] as const
+export const ACCOUNT_STATUSES = ['INVITATION_PENDING', 'ACTIVE', 'SUSPENDED', 'DELETED'] as const
+
+/** OTP rules shared by every external sign-in (PD-015, PD-026). */
+export const OTP_RULES = { length: 6, validityMinutes: 10, maxWrongTries: 5, lockMinutes: 15 } as const
+
+export type Account = {
+  id: string
+  name: string
+  mobile: string
+  language: (typeof LANGUAGES)[number]
+  email: string
+  journeys: (typeof JOURNEYS)[number][]
+  sellIntent: (typeof SELL_INTENTS)[number] | ''
+  status: (typeof ACCOUNT_STATUSES)[number]
+  nameLocked: boolean
+  termsVersion: string
+  assistedBy: string
+  suspendedReason: string
+  createdAt: string
+}
+
+export const accountSpec: EntitySpec = {
+  name: { label: 'Name', required: true, min: 2, max: 100 },
+  mobile: { label: 'Mobile number', required: true, type: 'phone' },
+  language: { label: 'Language', required: true, enum: LANGUAGES },
+  email: { label: 'Email', type: 'email' },
+  status: { label: 'Status', required: true, enum: ACCOUNT_STATUSES },
+  suspendedReason: { label: 'Suspension reason', max: 500 },
+}
+
+export const accountMeta: EntityMeta = {
+  key: 'account',
+  label: 'Account',
+  labelPlural: 'Accounts',
+  titleField: 'name',
+  statusField: 'status',
+  spec: accountSpec,
+  fields: [
+    { key: 'name', input: 'text' },
+    { key: 'mobile', input: 'phone' },
+    { key: 'language', input: 'select', options: LANGUAGES },
+    { key: 'email', input: 'email' },
+    { key: 'journeys', input: 'multiselect', options: JOURNEYS },
+    { key: 'sellIntent', input: 'select', options: SELL_INTENTS },
+    { key: 'status', input: 'readonly', locked: true },
+    { key: 'nameLocked', input: 'checkbox', locked: true },
+    { key: 'termsVersion', input: 'readonly', locked: true },
+    { key: 'assistedBy', input: 'ref', ref: 'employee', locked: true },
+    { key: 'suspendedReason', input: 'textarea', staffOnly: true, locked: true },
+  ],
+  transitions: [
+    { action: 'confirm_invitation', label: 'Confirm invitation with OTP', from: ['INVITATION_PENDING'], to: 'ACTIVE', actors: ['BUYER', 'SELLER', 'BROKER', 'SYSTEM'], prdRef: 'PD-015' },
+    { action: 'suspend', label: 'Suspend account', from: ['ACTIVE'], to: 'SUSPENDED', actors: ['ADMIN', 'LEGAL_RISK'], inputs: ['suspendedReason'], guards: [{ field: 'suspendedReason', op: 'minLength', value: 20, message: 'A suspension needs a reason of at least 20 characters' }], tone: 'danger', prdRef: 'PD-020' },
+    { action: 'restore', label: 'Restore account', from: ['SUSPENDED'], to: 'ACTIVE', actors: ['ADMIN', 'LEGAL_RISK'], prdRef: 'PD-020' },
+    { action: 'delete', label: 'Delete on user request', from: ['ACTIVE', 'SUSPENDED'], to: 'DELETED', actors: ['ADMIN'], tone: 'danger', prdRef: 'PD-020' },
+  ],
+  rules: [
+    { kind: 'guard', id: 'acct-journey-sell-intent', when: [{ field: 'sellIntent', op: 'eq', value: 'AS_BROKER' }], require: [{ field: 'journeys', op: 'includes', value: 'BROKER' }], message: 'A broker intent needs the broker journey', prdRef: 'PD-022' },
+    { kind: 'compute', id: 'acct-mobile-display', field: 'mobileDisplay', label: 'Mobile', cases: [], otherwise: { format: 'last4', field: 'mobile' }, prdRef: 'Request Hub ADR-001' },
+  ],
+  prd: ['user-onboarding-and-roles'],
+  idPrefix: 'acc',
+}
+
+export const accounts: Account[] = [
+  { id: 'acc-001', name: 'Ramesh Sahoo', mobile: '9437012345', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], sellIntent: 'OWN_LAND', status: 'ACTIVE', nameLocked: true, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-10-20T05:30:00.000Z' },
+  { id: 'acc-002', name: 'Priya Mohanty', mobile: '9861023456', language: 'EN', email: 'priya.mohanty@mail.in', journeys: ['BUYER'], sellIntent: '', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-11-02T09:10:00.000Z' },
+  { id: 'acc-003', name: 'Sanjay Behera', mobile: '7008034567', language: 'OD', email: '', journeys: ['BROKER', 'BUYER'], sellIntent: 'AS_BROKER', status: 'ACTIVE', nameLocked: true, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-10-25T11:00:00.000Z' },
+  { id: 'acc-004', name: 'Lakshmi Das', mobile: '8249045678', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], sellIntent: 'ON_BEHALF_OF_OWNER', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: 'emp-007', suspendedReason: '', createdAt: '2026-11-10T06:45:00.000Z' },
+  { id: 'acc-005', name: 'Amit Agarwal', mobile: '9938056789', language: 'HI', email: 'amit.agarwal@mail.in', journeys: ['BUYER'], sellIntent: '', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-11-21T14:20:00.000Z' },
+  { id: 'acc-006', name: 'Deepak Nayak', mobile: '9776067890', language: 'OD', email: '', journeys: ['BROKER', 'BUYER'], sellIntent: 'AS_BROKER', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: '', createdAt: '2026-12-01T08:00:00.000Z' },
+  { id: 'acc-007', name: 'Sunita Patra', mobile: '9040078901', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], sellIntent: 'OWN_LAND', status: 'INVITATION_PENDING', nameLocked: false, termsVersion: '', assistedBy: 'emp-007', suspendedReason: '', createdAt: '2026-12-18T04:00:00.000Z' },
+  { id: 'acc-008', name: 'Rakesh Jena', mobile: '8895089012', language: 'EN', email: '', journeys: ['BUYER'], sellIntent: '', status: 'SUSPENDED', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: 'Repeated fake site visit requests reported by three owners', createdAt: '2026-11-05T10:30:00.000Z' },
+]

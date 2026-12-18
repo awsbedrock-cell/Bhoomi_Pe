@@ -1,0 +1,71 @@
+/** TrustContent — walkthroughs, boundary reels and local-language clips; Draft → Under Review → Approved → Published (Trust Content). */
+import type { EntitySpec } from '../lib/validation'
+import type { EntityMeta } from '../lib/entity'
+
+export const TRUST_STATUSES = ['DRAFT', 'UNDER_REVIEW', 'APPROVED', 'PUBLISHED', 'REJECTED', 'EDIT_REQUIRED', 'REMOVED'] as const
+export const TRUST_CONTENT_TYPES = ['WALKTHROUGH_VIDEO', 'BOUNDARY_REEL', 'LOCAL_LANGUAGE_CLIP', 'PHOTO_GALLERY'] as const
+
+export type TrustContent = {
+  id: string
+  listingId: string
+  contentType: (typeof TRUST_CONTENT_TYPES)[number]
+  title: string
+  language: string
+  durationSeconds: number
+  status: (typeof TRUST_STATUSES)[number]
+  sourceFlagged: boolean
+  reviewNote: string
+  createdBy: string
+  createdAt: string
+}
+
+export const trustContentSpec: EntitySpec = {
+  listingId: { label: 'Listing', required: true },
+  contentType: { label: 'Content type', required: true, enum: TRUST_CONTENT_TYPES },
+  title: { label: 'Title', required: true, min: 4, max: 120 },
+  language: { label: 'Language', required: true, enum: ['EN', 'HI', 'OD'] },
+  durationSeconds: { label: 'Duration (s)', type: 'number', min: 0, max: 600 },
+  reviewNote: { label: 'Review note', max: 1000 },
+}
+
+const REVIEW = ['CONTENT_ADMIN', 'ADMIN'] as const
+
+export const trustContentMeta: EntityMeta = {
+  key: 'trustContent',
+  label: 'Trust content',
+  labelPlural: 'Trust content',
+  titleField: 'title',
+  statusField: 'status',
+  spec: trustContentSpec,
+  fields: [
+    { key: 'listingId', input: 'ref', ref: 'listing' },
+    { key: 'contentType', input: 'select', options: TRUST_CONTENT_TYPES },
+    { key: 'title', input: 'text' },
+    { key: 'language', input: 'select', options: ['EN', 'HI', 'OD'] },
+    { key: 'durationSeconds', input: 'number' },
+    { key: 'status', input: 'readonly', locked: true },
+    { key: 'sourceFlagged', input: 'checkbox', staffOnly: true, locked: true },
+    { key: 'reviewNote', input: 'textarea', staffOnly: true, locked: true },
+    { key: 'createdBy', input: 'ref', ref: 'employee', locked: true },
+  ],
+  transitions: [
+    { action: 'submit', label: 'Submit for review', from: ['DRAFT', 'EDIT_REQUIRED'], to: 'UNDER_REVIEW', actors: ['FIELD_AGENT', 'CONTENT_ADMIN', 'ADMIN'], prdRef: 'Trust Content §17' },
+    { action: 'approve', label: 'Approve', from: ['UNDER_REVIEW'], to: 'APPROVED', actors: REVIEW, prdRef: 'Trust Content §17' },
+    { action: 'request_edit', label: 'Request edit', from: ['UNDER_REVIEW'], to: 'EDIT_REQUIRED', actors: REVIEW, inputs: ['reviewNote'], guards: [{ field: 'reviewNote', op: 'minLength', value: 10, message: 'Say what must change (at least 10 characters)' }], prdRef: 'Trust Content §17' },
+    { action: 'reject', label: 'Reject', from: ['UNDER_REVIEW'], to: 'REJECTED', actors: REVIEW, inputs: ['reviewNote'], guards: [{ field: 'reviewNote', op: 'minLength', value: 10, message: 'Give a reason (at least 10 characters)' }], tone: 'danger', prdRef: 'Trust Content §17' },
+    { action: 'publish', label: 'Publish to listing', from: ['APPROVED'], to: 'PUBLISHED', actors: REVIEW, tone: 'primary', prdRef: 'Trust Content §17' },
+    { action: 'remove', label: 'Remove from listing', from: ['PUBLISHED'], to: 'REMOVED', actors: REVIEW, inputs: ['reviewNote'], guards: [{ field: 'reviewNote', op: 'minLength', value: 10, message: 'Give a reason (at least 10 characters)' }], set: { sourceFlagged: { literal: true } }, tone: 'danger', prdRef: 'Trust Content FR-009' },
+  ],
+  rules: [
+    { kind: 'compute', id: 'tc-buyer-visible', field: 'buyerVisible', label: 'Shown on property page', cases: [{ when: [{ field: 'status', op: 'eq', value: 'PUBLISHED' }], value: { literal: true } }], otherwise: { literal: false }, prdRef: 'Trust Content: only PUBLISHED reaches buyers' },
+  ],
+  prd: ['buyer-trust-content'],
+  idPrefix: 'tc',
+}
+
+export const trustContents: TrustContent[] = [
+  { id: 'tc-001', listingId: 'lst-001', contentType: 'WALKTHROUGH_VIDEO', title: 'Walk around the Bentapur farmland', language: 'OD', durationSeconds: 95, status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-02T06:00:00.000Z' },
+  { id: 'tc-002', listingId: 'lst-001', contentType: 'BOUNDARY_REEL', title: 'Boundary stones, all four corners', language: 'OD', durationSeconds: 40, status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-02T06:10:00.000Z' },
+  { id: 'tc-003', listingId: 'lst-003', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Owner explains the orchard (Odia)', language: 'OD', durationSeconds: 60, status: 'UNDER_REVIEW', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-27T06:00:00.000Z' },
+  { id: 'tc-004', listingId: 'lst-002', contentType: 'PHOTO_GALLERY', title: 'Patia plot — road and frontage', language: 'EN', durationSeconds: 0, status: 'APPROVED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-13T06:00:00.000Z' },
+]

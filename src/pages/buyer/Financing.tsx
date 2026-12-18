@@ -1,0 +1,23 @@
+import { useSession } from '../../store/session'
+import { S } from '../../strings/en'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { EntityScreen } from '../../components/domain/EntityScreen'
+
+export default function Financing() {
+  const { persona, actor } = useSession()
+  return (
+    <div>
+      <PageHeader title={S.buyer.financingTitle} subtitle={S.buyer.financingSubtitle} />
+      <EntityScreen
+        entity="financingNeed"
+        actor={actor}
+        staffView={false}
+        filter={(r) => r.buyerId === persona.accountId}
+        columns={['listingId', 'needSignal', 'budget', 'ownContribution', 'status']}
+        canEdit
+        editFields={['needSignal', 'budget', 'ownContribution', 'checklistHave']}
+        statusTabs={false}
+      />
+    </div>
+  )
+}

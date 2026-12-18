@@ -1,0 +1,48 @@
+import type { Config } from 'tailwindcss'
+
+// Every value comes from src/tokens.css — no literal colors here.
+const c = (name: string) => `rgb(var(--color-${name}) / <alpha-value>)`
+
+export default {
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        primary: { DEFAULT: c('primary'), strong: c('primary-strong'), soft: c('primary-soft') },
+        'on-primary': c('on-primary'),
+        accent: { DEFAULT: c('accent') },
+        'on-accent': c('on-accent'),
+        surface: { DEFAULT: c('surface'), raised: c('surface-raised') },
+        muted: c('muted'),
+        border: c('border'),
+        content: { DEFAULT: c('content'), subtle: c('content-subtle') },
+        overlay: c('overlay'),
+        success: { DEFAULT: c('success'), soft: c('success-soft') },
+        warning: { DEFAULT: c('warning'), soft: c('warning-soft') },
+        danger: { DEFAULT: c('danger'), soft: c('danger-soft') },
+        info: { DEFAULT: c('info'), soft: c('info-soft') },
+        neutral: { DEFAULT: c('neutral'), soft: c('neutral-soft') },
+        map: { land: c('map-land'), road: c('map-road'), water: c('map-water') },
+      },
+      borderRadius: {
+        sm: 'var(--radius-sm)',
+        md: 'var(--radius-md)',
+        lg: 'var(--radius-lg)',
+        pill: 'var(--radius-pill)',
+      },
+      boxShadow: { card: 'var(--shadow-card)', pop: 'var(--shadow-pop)' },
+      fontFamily: { sans: 'var(--font-sans)', mono: 'var(--font-mono)' },
+      spacing: {
+        's1': 'var(--space-1)',
+        's2': 'var(--space-2)',
+        's3': 'var(--space-3)',
+        's4': 'var(--space-4)',
+        's6': 'var(--space-6)',
+        's8': 'var(--space-8)',
+        's12': 'var(--space-12)',
+      },
+    },
+  },
+  plugins: [],
+} satisfies Config

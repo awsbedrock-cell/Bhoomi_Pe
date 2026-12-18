@@ -1,0 +1,26 @@
+/**
+ * config/brand.ts — the ONE place to re-brand the site: name, mark, logo, contact strings.
+ * Colors live in src/tokens.css. Real contact values come from env (see .env.example).
+ */
+export const brand = {
+  name: 'BhoomiPe',
+  tagline: 'Verified land, honest maps, no surprises.',
+  docsTagline: 'Documents - Technical and Product',
+  logoSrc: './logo.png',
+  logoAlt: 'BhoomiPe Logo',
+  /** Short mark shown when the logo image cannot load. */
+  mark: 'BP',
+  company: 'Avihs AI',
+  copyright: `Copyright © ${new Date().getFullYear()} BhoomiPe - Avihs AI.`,
+  phase: 'Phase 1',
+  /** TODO(real): support contact values — empty until the business supplies them. */
+  supportPhone: import.meta.env.VITE_SUPPORT_PHONE ?? '',
+  supportEmail: import.meta.env.VITE_SUPPORT_EMAIL ?? '',
+  whatsappNumber: import.meta.env.VITE_WHATSAPP_NUMBER ?? '',
+  publicBaseUrl: import.meta.env.VITE_PUBLIC_BASE_URL ?? '',
+  languages: [
+    { code: 'EN', label: 'English' },
+    { code: 'HI', label: 'हिन्दी' },
+    { code: 'OD', label: 'ଓଡ଼ିଆ' },
+  ],
+} as const

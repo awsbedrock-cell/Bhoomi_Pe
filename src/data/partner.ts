@@ -1,0 +1,66 @@
+/** Partner — a reviewed partner on the closed panel (finance, legal, document help) (Closed Partner Panel). */
+import type { EntitySpec } from '../lib/validation'
+import type { EntityMeta } from '../lib/entity'
+
+export const PARTNER_CATEGORIES = ['FINANCE', 'LEGAL', 'DOCUMENT_HELP'] as const
+export const PARTNER_STATUSES = ['PENDING_REVIEW', 'REVIEWED', 'SUSPENDED', 'REMOVED'] as const
+
+export type Partner = {
+  id: string
+  legalName: string
+  categories: (typeof PARTNER_CATEGORIES)[number][]
+  districts: string[]
+  status: (typeof PARTNER_STATUSES)[number]
+  agreementRef: string
+  agreementValidUntil: string
+  contactName: string
+  contactMobile: string
+  suspendedReason: string
+  createdBy: string
+}
+
+export const partnerSpec: EntitySpec = {
+  legalName: { label: 'Legal name', required: true, min: 3, max: 120 },
+  agreementRef: { label: 'Data agreement ref', max: 60 },
+  agreementValidUntil: { label: 'Agreement valid until', type: 'date' },
+  contactName: { label: 'Contact name', required: true, min: 2, max: 100 },
+  contactMobile: { label: 'Contact mobile', required: true, type: 'phone' },
+  suspendedReason: { label: 'Suspension reason', max: 1000 },
+}
+
+export const partnerMeta: EntityMeta = {
+  key: 'partner',
+  label: 'Partner',
+  labelPlural: 'Partners',
+  titleField: 'legalName',
+  statusField: 'status',
+  spec: partnerSpec,
+  fields: [
+    { key: 'legalName', input: 'text' },
+    { key: 'categories', input: 'multiselect', options: PARTNER_CATEGORIES },
+    { key: 'districts', input: 'multiselect', ref: 'geography', refFilter: { type: 'DISTRICT' } },
+    { key: 'agreementRef', input: 'text' },
+    { key: 'agreementValidUntil', input: 'date' },
+    { key: 'contactName', input: 'text' },
+    { key: 'contactMobile', input: 'phone' },
+    { key: 'status', input: 'readonly', locked: true },
+    { key: 'suspendedReason', input: 'textarea', locked: true },
+  ],
+  transitions: [
+    { action: 'review', label: 'Mark reviewed', from: ['PENDING_REVIEW'], to: 'REVIEWED', actors: ['ADMIN'], guards: [{ field: 'agreementRef', op: 'truthy', message: 'A signed data agreement is required before a partner joins the panel' }, { field: 'agreementValidUntil', op: 'future', message: 'The data agreement must still be valid' }], tone: 'primary', prdRef: 'Partner Panel BR-001' },
+    { action: 'suspend', label: 'Suspend', from: ['REVIEWED'], to: 'SUSPENDED', actors: ['ADMIN'], inputs: ['suspendedReason'], guards: [{ field: 'suspendedReason', op: 'minLength', value: 20, message: 'Give a reason of at least 20 characters' }], tone: 'danger', prdRef: 'Partner Panel §17' },
+    { action: 'reinstate', label: 'Reinstate', from: ['SUSPENDED'], to: 'REVIEWED', actors: ['ADMIN'], prdRef: 'Partner Panel §17' },
+    { action: 'remove', label: 'Remove from panel', from: ['PENDING_REVIEW', 'REVIEWED', 'SUSPENDED'], to: 'REMOVED', actors: ['ADMIN'], tone: 'danger', prdRef: 'Partner Panel §17' },
+  ],
+  rules: [
+    { kind: 'guard', id: 'ptn-category', require: [{ field: 'categories', op: 'truthy' }], message: 'Pick at least one category', prdRef: 'Partner.categories' },
+  ],
+  prd: ['admin-partner-panel'],
+  idPrefix: 'ptn',
+}
+
+export const partners: Partner[] = [
+  { id: 'ptn-001', legalName: 'Kalinga Rural Finance Pvt Ltd', categories: ['FINANCE'], districts: ['geo-khordha', 'geo-cuttack', 'geo-puri'], status: 'REVIEWED', agreementRef: 'DA-2026-014', agreementValidUntil: '2027-10-31', contactName: 'Prakash Dash', contactMobile: '9437550011', suspendedReason: '', createdBy: 'emp-001' },
+  { id: 'ptn-002', legalName: 'Mohanty & Associates (Advocates)', categories: ['LEGAL', 'DOCUMENT_HELP'], districts: ['geo-khordha', 'geo-cuttack'], status: 'REVIEWED', agreementRef: 'DA-2026-015', agreementValidUntil: '2027-10-31', contactName: 'Adv. Rashmi Mohanty', contactMobile: '9861550022', suspendedReason: '', createdBy: 'emp-001' },
+  { id: 'ptn-003', legalName: 'Utkal Land Records Services', categories: ['DOCUMENT_HELP'], districts: ['geo-puri'], status: 'PENDING_REVIEW', agreementRef: '', agreementValidUntil: '', contactName: 'Sibani Jena', contactMobile: '7008550033', suspendedReason: '', createdBy: 'emp-002' },
+]

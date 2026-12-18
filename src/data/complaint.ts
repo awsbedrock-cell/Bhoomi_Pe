@@ -1,0 +1,93 @@
+/** Complaint — serious complaints, refunds, fraud and trust escalations with a clear lifecycle (Complaint Management). */
+import type { EntitySpec } from '../lib/validation'
+import type { EntityMeta } from '../lib/entity'
+
+export const COMPLAINT_STATUSES = ['OPEN', 'PENDING_ACTION', 'ESCALATED', 'MERGED', 'REOPENED', 'CLOSED'] as const
+export const COMPLAINT_PRIORITIES = ['CRITICAL', 'HIGH', 'NORMAL'] as const
+export const COMPLAINT_SOURCES = ['STAFF_LOGGED', 'REPORT_BUTTON', 'SITE_VISIT_EVENT', 'PAYMENT_EVENT'] as const
+export const COMPLAINT_TYPES = ['FAKE_LISTING', 'WRONG_DETAILS', 'OWNERSHIP_DISPUTE', 'BROKER_MISCONDUCT', 'PAYMENT_ISSUE', 'REFUND_REQUEST', 'SITE_VISIT_ISSUE', 'OTHER'] as const
+export const COMPLAINT_ACTIONS = ['RESOLVE', 'REFUND', 'HOLD_LISTING', 'ESCALATE', 'REJECT'] as const
+export const CLOSURE_OUTCOMES = ['RESOLVED', 'REJECTED', 'WITHDRAWN'] as const
+
+export type Complaint = {
+  id: string
+  ticketNo: string
+  complaintType: (typeof COMPLAINT_TYPES)[number]
+  source: (typeof COMPLAINT_SOURCES)[number]
+  listingId: string
+  complainantAccountId: string
+  priority: (typeof COMPLAINT_PRIORITIES)[number]
+  status: (typeof COMPLAINT_STATUSES)[number]
+  ownerId: string
+  description: string
+  decisionAction: (typeof COMPLAINT_ACTIONS)[number] | ''
+  decisionReason: string
+  communicationComplete: boolean
+  closureOutcome: (typeof CLOSURE_OUTCOMES)[number] | ''
+  closureReason: string
+  reportCount: number
+  reopenedCount: number
+  createdAt: string
+}
+
+export const complaintSpec: EntitySpec = {
+  complaintType: { label: 'Type', required: true, enum: COMPLAINT_TYPES },
+  source: { label: 'Source', required: true, enum: COMPLAINT_SOURCES },
+  priority: { label: 'Priority', required: true, enum: COMPLAINT_PRIORITIES },
+  description: { label: 'Description', required: true, min: 10, max: 4000 },
+  decisionReason: { label: 'Decision reason', max: 4000 },
+  closureReason: { label: 'Closure reason', max: 4000 },
+}
+
+const STAFF = ['SUPPORT', 'ADMIN'] as const
+
+export const complaintMeta: EntityMeta = {
+  key: 'complaint',
+  label: 'Complaint',
+  labelPlural: 'Complaints',
+  titleField: 'ticketNo',
+  statusField: 'status',
+  spec: complaintSpec,
+  fields: [
+    { key: 'ticketNo', input: 'readonly', locked: true },
+    { key: 'complaintType', input: 'select', options: COMPLAINT_TYPES },
+    { key: 'source', input: 'select', options: COMPLAINT_SOURCES },
+    { key: 'priority', input: 'select', options: COMPLAINT_PRIORITIES },
+    { key: 'listingId', input: 'ref', ref: 'listing' },
+    { key: 'complainantAccountId', input: 'ref', ref: 'account' },
+    { key: 'ownerId', input: 'ref', ref: 'employee' },
+    { key: 'description', input: 'textarea', staffOnly: true },
+    { key: 'status', input: 'readonly', locked: true },
+    { key: 'decisionAction', input: 'select', options: COMPLAINT_ACTIONS, locked: true },
+    { key: 'decisionReason', input: 'textarea', locked: true },
+    { key: 'communicationComplete', input: 'checkbox' },
+    { key: 'closureOutcome', input: 'select', options: CLOSURE_OUTCOMES, locked: true },
+    { key: 'closureReason', input: 'textarea', locked: true },
+    { key: 'reportCount', input: 'readonly', locked: true },
+    { key: 'reopenedCount', input: 'readonly', locked: true },
+  ],
+  transitions: [
+    { action: 'decide', label: 'Record decision (keep open for action)', from: ['OPEN', 'REOPENED', 'ESCALATED'], to: 'PENDING_ACTION', actors: [...STAFF, 'LEADERSHIP', 'FINANCE'], inputs: ['decisionAction', 'decisionReason'], guards: [{ field: 'decisionAction', op: 'truthy', message: 'Pick an action' }, { field: 'decisionReason', op: 'minLength', value: 20, message: 'Every decision needs a reason of at least 20 characters (BR-002)' }], prdRef: 'Complaints BR-002; PENDING_ACTION' },
+    { action: 'escalate', label: 'Escalate to Leadership', from: ['OPEN', 'PENDING_ACTION', 'REOPENED'], to: 'ESCALATED', actors: STAFF, prdRef: 'Complaints BR-004' },
+    { action: 'merge', label: 'Merge as duplicate', from: ['OPEN'], to: 'MERGED', actors: STAFF, prdRef: 'Complaints §17' },
+    { action: 'close', label: 'Close ticket', from: ['OPEN', 'PENDING_ACTION', 'ESCALATED', 'REOPENED'], to: 'CLOSED', actors: [...STAFF, 'LEADERSHIP'], inputs: ['closureOutcome', 'closureReason'], guards: [
+      { field: 'closureOutcome', op: 'truthy', message: 'Pick the closure outcome' },
+      { field: 'closureReason', op: 'minLength', value: 20, message: 'A closure reason needs at least 20 characters' },
+      { field: 'communicationComplete', op: 'truthy', message: 'Tell the complainant the outcome before closing (BR-003)' },
+    ], tone: 'primary', prdRef: 'Complaints BR-003' },
+    { action: 'reopen', label: 'Reopen', from: ['CLOSED'], to: 'REOPENED', actors: STAFF, set: { reopenedCount: { increment: 'reopenedCount' }, communicationComplete: { literal: false } }, prdRef: 'Complaints §17' },
+  ],
+  rules: [
+    { kind: 'set', id: 'cmp-ticket-no', when: [{ field: 'ticketNo', op: 'falsy' }], set: { ticketNo: { template: 'C-{id}' } }, prdRef: 'Complaint.ticket_no unique, from a sequence' },
+    { kind: 'guard', id: 'cmp-owner', when: [{ field: 'status', op: 'neq', value: 'OPEN' }], require: [{ field: 'ownerId', op: 'truthy' }], message: 'Every complaint past intake has an owner (BR-001)', prdRef: 'Complaints BR-001' },
+    { kind: 'set', id: 'cmp-ownership-critical', when: [{ field: 'complaintType', op: 'eq', value: 'OWNERSHIP_DISPUTE' }], set: { priority: { literal: 'CRITICAL' } }, prdRef: 'ComplaintType.default_priority / triggers_hold_review' },
+  ],
+  prd: ['admin-complaints'],
+  idPrefix: 'cmp',
+}
+
+export const complaints: Complaint[] = [
+  { id: 'cmp-001', ticketNo: 'C-000001', complaintType: 'SITE_VISIT_ISSUE', source: 'SITE_VISIT_EVENT', listingId: 'lst-003', complainantAccountId: 'acc-002', priority: 'NORMAL', status: 'OPEN', ownerId: '', description: 'Coordinator arrived 90 minutes late and the buyer had to leave.', decisionAction: '', decisionReason: '', communicationComplete: false, closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-11T09:00:00.000Z' },
+  { id: 'cmp-002', ticketNo: 'C-000002', complaintType: 'OWNERSHIP_DISPUTE', source: 'REPORT_BUTTON', listingId: 'lst-007', complainantAccountId: 'acc-005', priority: 'CRITICAL', status: 'PENDING_ACTION', ownerId: 'emp-010', description: 'Caller says his uncle co-owns khata 330 and never agreed to sell.', decisionAction: 'HOLD_LISTING', decisionReason: 'Credible competing ownership claim; listing held pending documents.', communicationComplete: false, closureOutcome: '', closureReason: '', reportCount: 2, reopenedCount: 0, createdAt: '2026-11-20T10:00:00.000Z' },
+  { id: 'cmp-003', ticketNo: 'C-000003', complaintType: 'REFUND_REQUEST', source: 'PAYMENT_EVENT', listingId: 'lst-001', complainantAccountId: 'acc-005', priority: 'HIGH', status: 'CLOSED', ownerId: 'emp-005', description: 'Charged twice for the document package.', decisionAction: 'REFUND', decisionReason: 'Duplicate payment confirmed in the gateway report.', communicationComplete: true, closureOutcome: 'RESOLVED', closureReason: 'Duplicate charge refunded and buyer informed by phone.', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-01T10:00:00.000Z' },
+]

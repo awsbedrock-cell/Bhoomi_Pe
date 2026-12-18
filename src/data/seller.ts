@@ -1,0 +1,82 @@
+/** Seller — seller profile and identity verification (Seller Onboarding: Seller, KycReview, KYC state machine). */
+import type { EntitySpec } from '../lib/validation'
+import type { EntityMeta } from '../lib/entity'
+
+export const SELLER_ROLES = ['OWNER', 'DEVELOPER', 'REPRESENTATIVE'] as const
+export const SELLER_KYC_STATUSES = ['OWNER_CONFIRMATION_PENDING', 'KYC_PENDING', 'KYC_SUBMITTED', 'KYC_APPROVED', 'KYC_REJECTED', 'KYC_HOLD', 'SUSPENDED'] as const
+/** Safe categories a seller may see — the internal reason never leaves staff screens (KycReview). */
+export const SELLER_REASON_CATEGORIES = ['NAME_MISMATCH', 'AADHAAR_AUTH_FAILED', 'DOCUMENT_UNREADABLE', 'DUPLICATE_PROFILE', 'OTHER'] as const
+
+export type Seller = {
+  id: string
+  accountId: string
+  role: (typeof SELLER_ROLES)[number]
+  kycStatus: (typeof SELLER_KYC_STATUSES)[number]
+  assistedOnboarding: boolean
+  agentId: string
+  district: string
+  address: string
+  aadhaarMaskedReference: string
+  rejectionCount: number
+  reapplyAllowedAt: string
+  sellerReasonCategory: (typeof SELLER_REASON_CATEGORIES)[number] | ''
+  internalReason: string
+  createdAt: string
+}
+
+export const sellerSpec: EntitySpec = {
+  accountId: { label: 'Account', required: true },
+  role: { label: 'Seller type', required: true, enum: SELLER_ROLES },
+  district: { label: 'District', required: true },
+  address: { label: 'Address', required: true, min: 10, max: 300 },
+  aadhaarMaskedReference: { label: 'Aadhaar reference', pattern: /^(X{4}-X{4}-\d{4})?$/, patternName: 'must be masked as XXXX-XXXX-1234 — the full number is never stored (PD-005)' },
+  rejectionCount: { label: 'Rejections', type: 'number', min: 0 },
+  internalReason: { label: 'Internal reason', max: 2000 },
+}
+
+const REVIEWERS = ['ADMIN', 'VERIFICATION_LEAD', 'VERIFIER'] as const
+
+export const sellerMeta: EntityMeta = {
+  key: 'seller',
+  label: 'Seller',
+  labelPlural: 'Sellers',
+  titleField: 'accountId',
+  statusField: 'kycStatus',
+  spec: sellerSpec,
+  fields: [
+    { key: 'accountId', input: 'ref', ref: 'account' },
+    { key: 'role', input: 'select', options: SELLER_ROLES },
+    { key: 'district', input: 'ref', ref: 'geography', refFilter: { type: 'DISTRICT' } },
+    { key: 'address', input: 'textarea' },
+    { key: 'kycStatus', input: 'readonly', locked: true },
+    { key: 'assistedOnboarding', input: 'checkbox', locked: true },
+    { key: 'agentId', input: 'ref', ref: 'employee', locked: true },
+    { key: 'aadhaarMaskedReference', input: 'readonly', locked: true },
+    { key: 'rejectionCount', input: 'readonly', locked: true },
+    { key: 'sellerReasonCategory', input: 'select', options: SELLER_REASON_CATEGORIES, locked: true },
+    { key: 'internalReason', input: 'textarea', staffOnly: true, locked: true },
+  ],
+  transitions: [
+    { action: 'owner_confirms', label: 'Owner confirms invitation (OTP)', from: ['OWNER_CONFIRMATION_PENDING'], to: 'KYC_PENDING', actors: ['SELLER'], prdRef: 'Seller Onboarding §17' },
+    { action: 'aadhaar_auth', label: 'Complete Aadhaar authentication', from: ['KYC_PENDING', 'KYC_HOLD'], to: 'KYC_SUBMITTED', actors: ['SELLER', 'FIELD_AGENT'], set: { aadhaarMaskedReference: { literal: 'XXXX-XXXX-4821' } }, prdRef: 'Seller Onboarding §17' },
+    { action: 'approve', label: 'Approve KYC', from: ['KYC_SUBMITTED'], to: 'KYC_APPROVED', actors: REVIEWERS, prdRef: 'TR: only ADMIN / VERIFICATION_TEAM approve; never automatic' },
+    { action: 'more_info', label: 'Request more info', from: ['KYC_SUBMITTED'], to: 'KYC_HOLD', actors: REVIEWERS, inputs: ['sellerReasonCategory', 'internalReason'], guards: [{ field: 'sellerReasonCategory', op: 'truthy', message: 'Pick the reason category the seller will see' }], prdRef: 'Seller Onboarding §17' },
+    { action: 'reject', label: 'Reject KYC', from: ['KYC_SUBMITTED'], to: 'KYC_REJECTED', actors: REVIEWERS, inputs: ['sellerReasonCategory', 'internalReason'], guards: [{ field: 'sellerReasonCategory', op: 'truthy', message: 'Pick the reason category the seller will see' }], set: { rejectionCount: { increment: 'rejectionCount' }, reapplyAllowedAt: { daysFromNow: 1 } }, tone: 'danger', prdRef: 'Seller Onboarding §17, PD-006' },
+    { action: 'reapply', label: 'Reapply', from: ['KYC_REJECTED'], to: 'KYC_SUBMITTED', actors: ['SELLER'], guards: [{ field: 'rejectionCount', op: 'lt', value: 3, message: 'After three rejections only an Admin can allow another attempt (PD-006)' }, { field: 'reapplyAllowedAt', op: 'past', message: 'You can reapply 24 hours after a rejection (PD-006)' }], prdRef: 'PD-006' },
+    { action: 'allow_attempt', label: 'Allow another attempt', from: ['KYC_REJECTED'], to: 'KYC_PENDING', actors: ['ADMIN'], guards: [{ field: 'rejectionCount', op: 'gte', value: 3, message: 'Needed only after three rejections' }], prdRef: 'PD-006' },
+    { action: 'suspend', label: 'Suspend (fraud / risk)', from: '*', to: 'SUSPENDED', actors: ['ADMIN'], inputs: ['internalReason'], guards: [{ field: 'internalReason', op: 'minLength', value: 20, message: 'A suspension needs a reason of at least 20 characters' }], tone: 'danger', prdRef: 'Seller Onboarding §17' },
+    { action: 'reinstate', label: 'Reinstate', from: ['SUSPENDED'], to: 'KYC_PENDING', actors: ['ADMIN'], prdRef: 'Seller Onboarding §17' },
+  ],
+  rules: [
+    { kind: 'guard', id: 'seller-assisted-agent', when: [{ field: 'assistedOnboarding', op: 'truthy' }], require: [{ field: 'agentId', op: 'truthy' }], message: 'Assisted onboarding must record the field agent (BR-002)', prdRef: 'BR-002' },
+    { kind: 'compute', id: 'seller-can-list', field: 'canSubmitListing', label: 'Can submit listings for review', cases: [{ when: [{ field: 'kycStatus', op: 'eq', value: 'KYC_APPROVED' }], value: { literal: true } }], otherwise: { literal: false }, prdRef: 'BR-001' },
+  ],
+  prd: ['seller-onboarding'],
+  idPrefix: 'sel',
+}
+
+export const sellers: Seller[] = [
+  { id: 'sel-001', accountId: 'acc-001', role: 'OWNER', kycStatus: 'KYC_APPROVED', assistedOnboarding: false, agentId: '', district: 'geo-khordha', address: 'Plot 12, Patia Road, Bhubaneswar', aadhaarMaskedReference: 'XXXX-XXXX-1180', rejectionCount: 0, reapplyAllowedAt: '', sellerReasonCategory: '', internalReason: '', createdAt: '2026-10-20T06:00:00.000Z' },
+  { id: 'sel-002', accountId: 'acc-004', role: 'REPRESENTATIVE', kycStatus: 'KYC_SUBMITTED', assistedOnboarding: true, agentId: 'emp-007', district: 'geo-puri', address: 'Near Panchayat office, Pipili, Puri', aadhaarMaskedReference: 'XXXX-XXXX-5532', rejectionCount: 0, reapplyAllowedAt: '', sellerReasonCategory: '', internalReason: '', createdAt: '2026-11-10T07:00:00.000Z' },
+  { id: 'sel-003', accountId: 'acc-007', role: 'OWNER', kycStatus: 'OWNER_CONFIRMATION_PENDING', assistedOnboarding: true, agentId: 'emp-007', district: 'geo-cuttack', address: 'Village road, Banki, Cuttack', aadhaarMaskedReference: '', rejectionCount: 0, reapplyAllowedAt: '', sellerReasonCategory: '', internalReason: '', createdAt: '2026-12-18T04:05:00.000Z' },
+]

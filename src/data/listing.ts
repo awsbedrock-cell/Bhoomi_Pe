@@ -1,0 +1,179 @@
+/**
+ * Listing — a land listing and its verification lifecycle
+ * (Land Listing Submission: Listing + state machine; Evaluate a Property (PDP); Listing Verification Status Tracking).
+ */
+import type { EntitySpec } from '../lib/validation'
+import type { EntityMeta } from '../lib/entity'
+
+export const LISTING_STATUSES = ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'PENDING_INFO', 'HOLD', 'INTERNAL_APPROVED', 'VERIFIED', 'REJECTED', 'PAUSED', 'ARCHIVED'] as const
+/** VERIFIED is the only state buyers ever see — there is no separate PUBLISHED state. */
+export const BUYER_VISIBLE_STATUSES = ['VERIFIED'] as const
+export const SUBMITTER_ROLES = ['SELLER', 'BROKER', 'DEVELOPER', 'FIELD_OPS'] as const
+export const LISTING_SOURCES = ['SELF_SERVE', 'AGENT_ASSISTED', 'INTERNAL_ENTRY'] as const
+/** TODO(real): the PRD leaves the property_type enum values open — these are working values. */
+export const PROPERTY_TYPES = ['AGRICULTURAL_LAND', 'RESIDENTIAL_PLOT', 'COMMERCIAL_PLOT', 'FARMHOUSE_LAND'] as const
+/** TODO(real): the PRD leaves the land_size_unit enum values open — these are the units used in Odisha. */
+export const LAND_SIZE_UNITS = ['ACRE', 'DECIMAL', 'GUNTHA', 'SQ_FT'] as const
+export const ROAD_TYPES = ['PAKKA', 'KACHA', 'HIGHWAY', 'NONE'] as const
+export const TRACKED_DOCUMENT_TYPES = ['ROR', 'ENCUMBRANCE_CERTIFICATE', 'TITLE_DEED', 'SURVEY_SKETCH', 'MUTATION_RECORD', 'KHATA', 'PATTA'] as const
+export const SELLER_STATUS_REASONS = ['DOCUMENT_MISSING', 'DOCUMENT_UNCLEAR', 'LOCATION_UNCLEAR', 'OWNERSHIP_QUESTION', 'BOUNDARY_ISSUE', 'PRICE_REVIEW', 'TRUST_OR_LEGAL_RISK', 'OTHER'] as const
+
+export type Listing = {
+  id: string
+  listingId: string
+  title: string
+  description: string
+  status: (typeof LISTING_STATUSES)[number]
+  sellerId: string
+  brokerId: string
+  submitterRole: (typeof SUBMITTER_ROLES)[number]
+  submittedByUserId: string
+  source: (typeof LISTING_SOURCES)[number]
+  propertyType: (typeof PROPERTY_TYPES)[number]
+  district: string
+  taluka: string
+  village: string
+  locationText: string
+  geoLat: number | null
+  geoLng: number | null
+  landSizeValue: number
+  landSizeUnit: (typeof LAND_SIZE_UNITS)[number]
+  askingPriceInr: number | null
+  priceVisible: boolean
+  roadAccess: boolean
+  roadType: (typeof ROAD_TYPES)[number]
+  landmark: string
+  plotRefs: string
+  declaredDocuments: (typeof TRACKED_DOCUMENT_TYPES)[number][]
+  duplicateFlag: boolean
+  highRisk: boolean
+  isAppeal: boolean
+  priceChangesLast30d: number
+  statusReasonCategory: (typeof SELLER_STATUS_REASONS)[number] | ''
+  decisionReason: string
+  secondReviewerId: string
+  mapX: number
+  mapY: number
+  submittedAt: string
+  verifiedAt: string
+  createdAt: string
+}
+
+export const listingSpec: EntitySpec = {
+  title: { label: 'Title', required: true, min: 5, max: 120 },
+  description: { label: 'Description', max: 2000 },
+  sellerId: { label: 'Seller', required: true },
+  submitterRole: { label: 'Submitter role', required: true, enum: SUBMITTER_ROLES },
+  source: { label: 'Source', required: true, enum: LISTING_SOURCES },
+  propertyType: { label: 'Property type', required: true, enum: PROPERTY_TYPES },
+  district: { label: 'District', required: true },
+  locationText: { label: 'Location', max: 300 },
+  geoLat: { label: 'Latitude', type: 'number', min: 6, max: 38 },
+  geoLng: { label: 'Longitude', type: 'number', min: 68, max: 98 },
+  landSizeValue: { label: 'Land size', required: true, type: 'number', min: 0.01 },
+  landSizeUnit: { label: 'Unit', required: true, enum: LAND_SIZE_UNITS },
+  askingPriceInr: { label: 'Asking price (INR)', type: 'number', min: 1 },
+  landmark: { label: 'Landmark', max: 200 },
+  plotRefs: { label: 'Plot / khata numbers', max: 300 },
+  decisionReason: { label: 'Decision reason', max: 2000 },
+  mapX: { label: 'Map X', type: 'number', min: 0, max: 100 },
+  mapY: { label: 'Map Y', type: 'number', min: 0, max: 100 },
+}
+
+const OWNER_SIDE = ['SELLER', 'BROKER', 'FIELD_AGENT'] as const
+const DECIDERS = ['ADMIN', 'VERIFICATION_LEAD'] as const
+
+export const listingMeta: EntityMeta = {
+  key: 'listing',
+  label: 'Listing',
+  labelPlural: 'Listings',
+  titleField: 'title',
+  statusField: 'status',
+  spec: listingSpec,
+  fields: [
+    { key: 'listingId', input: 'readonly', locked: true },
+    { key: 'title', input: 'text' },
+    { key: 'propertyType', input: 'select', options: PROPERTY_TYPES },
+    { key: 'district', input: 'ref', ref: 'geography', refFilter: { type: 'DISTRICT' } },
+    { key: 'taluka', input: 'ref', ref: 'geography', refFilter: { type: 'TALUKA' } },
+    { key: 'village', input: 'text' },
+    { key: 'locationText', input: 'text' },
+    { key: 'geoLat', input: 'number' },
+    { key: 'geoLng', input: 'number' },
+    { key: 'landSizeValue', input: 'number' },
+    { key: 'landSizeUnit', input: 'select', options: LAND_SIZE_UNITS },
+    { key: 'askingPriceInr', input: 'money' },
+    { key: 'priceVisible', input: 'checkbox' },
+    { key: 'roadAccess', input: 'checkbox' },
+    { key: 'roadType', input: 'select', options: ROAD_TYPES },
+    { key: 'landmark', input: 'text' },
+    { key: 'plotRefs', input: 'text' },
+    { key: 'declaredDocuments', input: 'multiselect', options: TRACKED_DOCUMENT_TYPES },
+    { key: 'description', input: 'textarea' },
+    { key: 'sellerId', input: 'ref', ref: 'seller', locked: true },
+    { key: 'brokerId', input: 'ref', ref: 'broker' },
+    { key: 'submitterRole', input: 'select', options: SUBMITTER_ROLES, locked: true },
+    { key: 'source', input: 'select', options: LISTING_SOURCES, locked: true },
+    { key: 'status', input: 'readonly', locked: true },
+    { key: 'statusReasonCategory', input: 'select', options: SELLER_STATUS_REASONS, locked: true },
+    { key: 'duplicateFlag', input: 'checkbox', staffOnly: true, locked: true },
+    { key: 'highRisk', input: 'checkbox', staffOnly: true },
+    { key: 'decisionReason', input: 'textarea', staffOnly: true, locked: true },
+    { key: 'secondReviewerId', input: 'ref', ref: 'employee', staffOnly: true, locked: true },
+    { key: 'mapX', input: 'number', staffOnly: true },
+    { key: 'mapY', input: 'number', staffOnly: true },
+  ],
+  transitions: [
+    { action: 'submit', label: 'Submit for review', from: ['DRAFT'], to: 'SUBMITTED', actors: OWNER_SIDE, guards: [
+      { field: 'propertyType', op: 'truthy', message: 'Choose the property type' },
+      { field: 'landSizeValue', op: 'gt', value: 0, message: 'Enter the land size' },
+      { field: 'locationText', op: 'anyOf', other: ['locationText', 'geoLat'], message: 'Give a location or drop a pin (at least one is required)' },
+    ], set: { submittedAt: { now: true }, listingId: { template: 'BPE-2026-{id}' } }, tone: 'primary', prdRef: 'Land Listing Submission §17, BR-001' },
+    { action: 'delete_draft', label: 'Delete draft', from: ['DRAFT'], to: 'ARCHIVED', actors: ['SELLER'], tone: 'danger', prdRef: 'Land Listing Submission §17' },
+    { action: 'withdraw', label: 'Withdraw listing', from: ['SUBMITTED', 'UNDER_REVIEW', 'PENDING_INFO', 'HOLD', 'INTERNAL_APPROVED', 'VERIFIED', 'REJECTED', 'PAUSED'], to: 'ARCHIVED', actors: ['SELLER', 'BROKER'], tone: 'danger', prdRef: 'Land Listing Submission §17 — removed from buyers at once, record kept' },
+    { action: 'appeal', label: 'Appeal rejection', from: ['REJECTED'], to: 'UNDER_REVIEW', actors: ['SELLER'], set: { isAppeal: { literal: true } }, prdRef: 'Land Listing Submission §17' },
+    { action: 'begin_review', label: 'Begin review', from: ['SUBMITTED'], to: 'UNDER_REVIEW', actors: ['ADMIN', 'VERIFICATION_LEAD', 'VERIFIER'], prdRef: 'Land Listing Submission §17' },
+    { action: 'verify', label: 'Approve & verify (go live)', from: ['UNDER_REVIEW'], to: 'VERIFIED', actors: DECIDERS, inputs: ['decisionReason', 'secondReviewerId'], guards: [{ field: 'decisionReason', op: 'minLength', value: 20, message: 'A verification decision needs a reason of at least 20 characters (VerificationDecision.reason)' }, { field: 'declaredDocuments', op: 'includes', value: 'ROR', message: 'Only the ROR is required for a listing to go live — it is missing (PD-006)' }], set: { verifiedAt: { now: true }, statusReasonCategory: { literal: '' } }, tone: 'primary', prdRef: 'Verification Decision; BR-002' },
+    { action: 'reject', label: 'Reject', from: ['UNDER_REVIEW', 'HOLD'], to: 'REJECTED', actors: DECIDERS, inputs: ['statusReasonCategory', 'decisionReason'], guards: [{ field: 'decisionReason', op: 'minLength', value: 20, message: 'A rejection needs a reason of at least 20 characters' }, { field: 'statusReasonCategory', op: 'truthy', message: 'Pick the reason category the seller will see' }], tone: 'danger', prdRef: 'Land Listing Submission §17' },
+    { action: 'request_info', label: 'Request more info', from: ['UNDER_REVIEW'], to: 'PENDING_INFO', actors: ['ADMIN', 'VERIFICATION_LEAD', 'VERIFIER'], inputs: ['statusReasonCategory'], guards: [{ field: 'statusReasonCategory', op: 'truthy', message: 'Pick what information is needed' }], prdRef: 'Land Listing Submission §17; Listing Status MoreInfoRequest' },
+    { action: 'provide_info', label: 'Send the requested information', from: ['PENDING_INFO'], to: 'SUBMITTED', actors: OWNER_SIDE, prdRef: 'Land Listing Submission §17' },
+    { action: 'hold', label: 'Place on hold (trust / legal risk)', from: ['UNDER_REVIEW', 'VERIFIED'], to: 'HOLD', actors: DECIDERS, inputs: ['decisionReason'], guards: [{ field: 'decisionReason', op: 'minLength', value: 20, message: 'A hold needs a reason of at least 20 characters' }], set: { statusReasonCategory: { literal: 'TRUST_OR_LEGAL_RISK' } }, tone: 'danger', prdRef: 'Verification Decision PD-004 — removed from buyers at once' },
+    { action: 'clear_hold', label: 'Clear risk (back to review)', from: ['HOLD'], to: 'UNDER_REVIEW', actors: ['ADMIN', 'VERIFICATION_LEAD', 'LEGAL_RISK'], prdRef: 'Land Listing Submission §17' },
+    { action: 'internal_approve', label: 'Approve for internal use only', from: ['UNDER_REVIEW'], to: 'INTERNAL_APPROVED', actors: DECIDERS, inputs: ['decisionReason'], guards: [{ field: 'decisionReason', op: 'minLength', value: 20, message: 'Give a reason of at least 20 characters' }], prdRef: 'Verification Decision Q-002' },
+    { action: 'make_public', label: 'Make public', from: ['INTERNAL_APPROVED'], to: 'VERIFIED', actors: DECIDERS, set: { verifiedAt: { now: true } }, prdRef: 'Land Listing Submission §17' },
+    { action: 'pause', label: 'Pause listing', from: ['VERIFIED'], to: 'PAUSED', actors: ['SELLER'], prdRef: 'State table: PAUSED by the seller' },
+    { action: 'resume', label: 'Resume (sends to review)', from: ['PAUSED'], to: 'SUBMITTED', actors: ['SELLER'], prdRef: 'State table: PAUSED' },
+  ],
+  rules: [
+    { kind: 'guard', id: 'lst-high-risk-second-reviewer', when: [{ field: 'status', op: 'eq', value: 'VERIFIED' }, { field: 'highRisk', op: 'truthy' }], require: [{ field: 'secondReviewerId', op: 'truthy' }], message: 'A high-risk listing needs a second reviewer before it is verified (VerificationDecision.second_reviewer_id)', prdRef: 'Verification Decision data model' },
+    { kind: 'guard', id: 'lst-price-change-limit', when: [{ field: 'status', op: 'eq', value: 'VERIFIED' }], require: [{ field: 'priceChangesLast30d', op: 'lte', value: 3 }], message: 'Up to three price changes in 30 days stay live; a further change goes to review (Listing Status PD-004)', prdRef: 'Listing Status PD-004' },
+    { kind: 'guard', id: 'lst-location', when: [{ field: 'status', op: 'neq', value: 'DRAFT' }], require: [{ field: 'locationText', op: 'anyOf', other: ['locationText', 'geoLat'] }], message: 'At least one of location text or geo pin is required', prdRef: 'Listing data model' },
+    { kind: 'compute', id: 'lst-price-display', field: 'priceDisplay', label: 'Price', cases: [{ when: [{ field: 'priceVisible', op: 'falsy' }], value: { literal: 'Price on Request' } }, { when: [{ field: 'askingPriceInr', op: 'falsy' }], value: { literal: 'Price on Request' } }], otherwise: { format: 'inr', field: 'askingPriceInr' }, prdRef: 'PDP EC-002' },
+    { kind: 'compute', id: 'lst-size-display', field: 'sizeDisplay', label: 'Size', cases: [], otherwise: { format: 'number', field: 'landSizeValue', suffixField: 'landSizeUnit' }, prdRef: 'PDP API size_display' },
+    { kind: 'compute', id: 'lst-buyer-visible', field: 'buyerVisible', label: 'Visible to buyers', cases: [{ when: [{ field: 'status', op: 'in', value: BUYER_VISIBLE_STATUSES }], value: { literal: true } }], otherwise: { literal: false }, prdRef: 'PDP BR-001' },
+    { kind: 'compute', id: 'lst-seller-status', field: 'sellerStatusLabel', label: 'Status (seller view)', cases: [
+      { when: [{ field: 'status', op: 'eq', value: 'DRAFT' }], value: { literal: 'Draft' } },
+      { when: [{ field: 'status', op: 'in', value: ['SUBMITTED', 'UNDER_REVIEW', 'INTERNAL_APPROVED'] }], value: { literal: 'Under review' } },
+      { when: [{ field: 'status', op: 'eq', value: 'PENDING_INFO' }], value: { literal: 'Action needed' } },
+      { when: [{ field: 'status', op: 'eq', value: 'HOLD' }], value: { literal: 'On hold' } },
+      { when: [{ field: 'status', op: 'eq', value: 'VERIFIED' }], value: { literal: 'Live' } },
+      { when: [{ field: 'status', op: 'eq', value: 'REJECTED' }], value: { literal: 'Not approved' } },
+      { when: [{ field: 'status', op: 'eq', value: 'PAUSED' }], value: { literal: 'Paused' } },
+    ], otherwise: { literal: 'Withdrawn' }, prdRef: 'Listing Status BR-001 (approved seller-facing taxonomy)' },
+  ],
+  prd: ['seller-listing-submission', 'seller-listing-status', 'buyer-pdp', 'admin-verification-decision'],
+  idPrefix: 'lst',
+}
+
+export const listings: Listing[] = [
+  { id: 'lst-001', listingId: 'BPE-2026-000001', title: '2.5 acre farmland near Jatni highway', description: 'Flat cultivable land with a borewell, two minutes from the Jatni–Khurda road. Paddy grown last season.', status: 'VERIFIED', sellerId: 'sel-001', brokerId: '', submitterRole: 'SELLER', submittedByUserId: 'acc-001', source: 'SELF_SERVE', propertyType: 'AGRICULTURAL_LAND', district: 'geo-khordha', taluka: 'geo-jatni', village: 'Bentapur', locationText: 'Bentapur, Jatni, Khordha', geoLat: 20.17, geoLng: 85.71, landSizeValue: 2.5, landSizeUnit: 'ACRE', askingPriceInr: 4200000, priceVisible: true, roadAccess: true, roadType: 'PAKKA', landmark: 'Bentapur Shiva temple', plotRefs: 'Khata 214, Plot 1187', declaredDocuments: ['ROR', 'ENCUMBRANCE_CERTIFICATE', 'MUTATION_RECORD'], duplicateFlag: false, highRisk: false, isAppeal: false, priceChangesLast30d: 1, statusReasonCategory: '', decisionReason: 'ROR matches owner KYC; boundary field-checked; no encumbrance found.', secondReviewerId: '', mapX: 48, mapY: 63, submittedAt: '2026-10-22T06:00:00.000Z', verifiedAt: '2026-11-04T09:00:00.000Z', createdAt: '2026-10-21T06:00:00.000Z' },
+  { id: 'lst-002', listingId: 'BPE-2026-000002', title: 'Residential plot in Patia, 40 decimal', description: 'Corner plot in a developing residential pocket, 30 ft road on two sides.', status: 'VERIFIED', sellerId: 'sel-001', brokerId: 'brk-001', submitterRole: 'BROKER', submittedByUserId: 'acc-003', source: 'SELF_SERVE', propertyType: 'RESIDENTIAL_PLOT', district: 'geo-khordha', taluka: 'geo-bhubaneswar', village: 'Patia', locationText: 'Patia, Bhubaneswar', geoLat: 20.35, geoLng: 85.82, landSizeValue: 40, landSizeUnit: 'DECIMAL', askingPriceInr: null, priceVisible: false, roadAccess: true, roadType: 'PAKKA', landmark: 'Near KIIT Square', plotRefs: 'Khata 77, Plot 412/2', declaredDocuments: ['ROR', 'TITLE_DEED', 'SURVEY_SKETCH'], duplicateFlag: false, highRisk: true, isAppeal: false, priceChangesLast30d: 0, statusReasonCategory: '', decisionReason: 'High-value urban plot; title chain checked by second reviewer.', secondReviewerId: 'emp-010', mapX: 59, mapY: 46, submittedAt: '2026-10-28T06:00:00.000Z', verifiedAt: '2026-11-12T09:00:00.000Z', createdAt: '2026-10-27T06:00:00.000Z' },
+  { id: 'lst-003', listingId: 'BPE-2026-000003', title: '1 acre mango orchard, Pipili', description: 'Grafted mango orchard, 60 trees, fenced on three sides.', status: 'VERIFIED', sellerId: 'sel-002', brokerId: '', submitterRole: 'SELLER', submittedByUserId: 'acc-004', source: 'AGENT_ASSISTED', propertyType: 'AGRICULTURAL_LAND', district: 'geo-puri', taluka: 'geo-pipili', village: 'Pipili', locationText: 'Pipili, Puri', geoLat: 20.11, geoLng: 85.83, landSizeValue: 1, landSizeUnit: 'ACRE', askingPriceInr: 1850000, priceVisible: true, roadAccess: true, roadType: 'KACHA', landmark: 'Pipili applique market', plotRefs: 'Khata 9, Plot 331', declaredDocuments: ['ROR', 'PATTA'], duplicateFlag: false, highRisk: false, isAppeal: false, priceChangesLast30d: 0, statusReasonCategory: '', decisionReason: 'Representative authority letter verified; ROR in owner name.', secondReviewerId: '', mapX: 62, mapY: 63, submittedAt: '2026-11-12T06:00:00.000Z', verifiedAt: '2026-11-26T09:00:00.000Z', createdAt: '2026-11-11T06:00:00.000Z' },
+  { id: 'lst-004', listingId: 'BPE-2026-000004', title: 'Commercial frontage on Cuttack–Banki road', description: 'Road-facing land suitable for a showroom or warehouse.', status: 'VERIFIED', sellerId: 'sel-001', brokerId: 'brk-003', submitterRole: 'BROKER', submittedByUserId: 'acc-003', source: 'SELF_SERVE', propertyType: 'COMMERCIAL_PLOT', district: 'geo-cuttack', taluka: 'geo-banki', village: 'Banki', locationText: 'Banki, Cuttack', geoLat: 20.37, geoLng: 85.53, landSizeValue: 12000, landSizeUnit: 'SQ_FT', askingPriceInr: 9600000, priceVisible: true, roadAccess: true, roadType: 'HIGHWAY', landmark: 'Banki bus stand', plotRefs: 'Khata 501, Plot 88', declaredDocuments: ['ROR', 'ENCUMBRANCE_CERTIFICATE'], duplicateFlag: false, highRisk: false, isAppeal: false, priceChangesLast30d: 2, statusReasonCategory: '', decisionReason: 'All declared documents reviewed; boundary from survey sketch.', secondReviewerId: '', mapX: 47, mapY: 42, submittedAt: '2026-11-15T06:00:00.000Z', verifiedAt: '2026-12-01T09:00:00.000Z', createdAt: '2026-11-14T06:00:00.000Z' },
+  { id: 'lst-005', listingId: 'BPE-2026-000005', title: 'Farmhouse land near Konark', description: 'Quiet coastal land with coconut trees, 4 km from the Sun Temple.', status: 'UNDER_REVIEW', sellerId: 'sel-002', brokerId: '', submitterRole: 'SELLER', submittedByUserId: 'acc-004', source: 'AGENT_ASSISTED', propertyType: 'FARMHOUSE_LAND', district: 'geo-puri', taluka: 'geo-konark', village: 'Konark', locationText: 'Konark, Puri', geoLat: 19.89, geoLng: 86.09, landSizeValue: 80, landSizeUnit: 'DECIMAL', askingPriceInr: 3100000, priceVisible: true, roadAccess: true, roadType: 'KACHA', landmark: 'Chandrabhaga beach road', plotRefs: 'Khata 63', declaredDocuments: ['ROR'], duplicateFlag: false, highRisk: false, isAppeal: false, priceChangesLast30d: 0, statusReasonCategory: '', decisionReason: '', secondReviewerId: '', mapX: 75, mapY: 70, submittedAt: '2026-12-10T06:00:00.000Z', verifiedAt: '', createdAt: '2026-12-09T06:00:00.000Z' },
+  { id: 'lst-006', listingId: 'BPE-2026-000006', title: '3 acre paddy land, Athagarh', description: 'Irrigated paddy land beside the canal.', status: 'PENDING_INFO', sellerId: 'sel-001', brokerId: '', submitterRole: 'SELLER', submittedByUserId: 'acc-001', source: 'SELF_SERVE', propertyType: 'AGRICULTURAL_LAND', district: 'geo-cuttack', taluka: 'geo-athagarh', village: 'Athagarh', locationText: 'Athagarh, Cuttack', geoLat: null, geoLng: null, landSizeValue: 3, landSizeUnit: 'ACRE', askingPriceInr: 3600000, priceVisible: true, roadAccess: false, roadType: 'NONE', landmark: '', plotRefs: 'Khata 120', declaredDocuments: ['ROR'], duplicateFlag: false, highRisk: false, isAppeal: false, priceChangesLast30d: 0, statusReasonCategory: 'DOCUMENT_UNCLEAR', decisionReason: '', secondReviewerId: '', mapX: 50, mapY: 30, submittedAt: '2026-12-05T06:00:00.000Z', verifiedAt: '', createdAt: '2026-12-04T06:00:00.000Z' },
+  { id: 'lst-007', listingId: 'BPE-2026-000007', title: 'Plot near Jatni railway station', description: 'Residential plot with clear access road.', status: 'HOLD', sellerId: 'sel-001', brokerId: 'brk-001', submitterRole: 'BROKER', submittedByUserId: 'acc-003', source: 'SELF_SERVE', propertyType: 'RESIDENTIAL_PLOT', district: 'geo-khordha', taluka: 'geo-jatni', village: 'Jatni', locationText: 'Jatni, Khordha', geoLat: 20.16, geoLng: 85.70, landSizeValue: 25, landSizeUnit: 'DECIMAL', askingPriceInr: 1500000, priceVisible: true, roadAccess: true, roadType: 'PAKKA', landmark: 'Jatni railway station', plotRefs: 'Khata 330', declaredDocuments: ['ROR', 'TITLE_DEED'], duplicateFlag: true, highRisk: true, isAppeal: false, priceChangesLast30d: 0, statusReasonCategory: 'TRUST_OR_LEGAL_RISK', decisionReason: 'Complaint C-000002 alleges a competing family claim on the same khata.', secondReviewerId: '', mapX: 51, mapY: 59, submittedAt: '2026-11-20T06:00:00.000Z', verifiedAt: '', createdAt: '2026-11-19T06:00:00.000Z' },
+  { id: 'lst-008', listingId: 'BPE-2026-000008', title: 'Agricultural land, Banki outskirts', description: 'Dry land, suitable for horticulture.', status: 'REJECTED', sellerId: 'sel-001', brokerId: '', submitterRole: 'SELLER', submittedByUserId: 'acc-001', source: 'SELF_SERVE', propertyType: 'AGRICULTURAL_LAND', district: 'geo-cuttack', taluka: 'geo-banki', village: 'Banki', locationText: 'Banki outskirts, Cuttack', geoLat: null, geoLng: null, landSizeValue: 1.2, landSizeUnit: 'ACRE', askingPriceInr: 900000, priceVisible: true, roadAccess: false, roadType: 'NONE', landmark: '', plotRefs: '', declaredDocuments: [], duplicateFlag: false, highRisk: false, isAppeal: false, priceChangesLast30d: 0, statusReasonCategory: 'OWNERSHIP_QUESTION', decisionReason: 'No ROR supplied and the seller is not the recorded owner.', secondReviewerId: '', mapX: 44, mapY: 44, submittedAt: '2026-11-01T06:00:00.000Z', verifiedAt: '', createdAt: '2026-10-31T06:00:00.000Z' },
+  { id: 'lst-009', listingId: '', title: 'Plot behind Pipili school', description: '', status: 'DRAFT', sellerId: 'sel-002', brokerId: '', submitterRole: 'SELLER', submittedByUserId: 'acc-004', source: 'SELF_SERVE', propertyType: 'RESIDENTIAL_PLOT', district: 'geo-puri', taluka: 'geo-pipili', village: '', locationText: '', geoLat: null, geoLng: null, landSizeValue: 10, landSizeUnit: 'DECIMAL', askingPriceInr: null, priceVisible: false, roadAccess: false, roadType: 'NONE', landmark: '', plotRefs: '', declaredDocuments: [], duplicateFlag: false, highRisk: false, isAppeal: false, priceChangesLast30d: 0, statusReasonCategory: '', decisionReason: '', secondReviewerId: '', mapX: 63, mapY: 61, submittedAt: '', verifiedAt: '', createdAt: '2026-12-15T06:00:00.000Z' },
+  { id: 'lst-010', listingId: 'BPE-2026-000010', title: 'Investment land near Bhubaneswar ring road', description: 'Land on the proposed ring road alignment.', status: 'SUBMITTED', sellerId: 'sel-001', brokerId: 'brk-003', submitterRole: 'BROKER', submittedByUserId: 'acc-003', source: 'SELF_SERVE', propertyType: 'AGRICULTURAL_LAND', district: 'geo-khordha', taluka: 'geo-bhubaneswar', village: '', locationText: 'Ring road, Bhubaneswar', geoLat: 20.29, geoLng: 85.76, landSizeValue: 1.8, landSizeUnit: 'ACRE', askingPriceInr: 7200000, priceVisible: true, roadAccess: true, roadType: 'PAKKA', landmark: '', plotRefs: 'Khata 902', declaredDocuments: ['ROR', 'KHATA'], duplicateFlag: false, highRisk: false, isAppeal: false, priceChangesLast30d: 0, statusReasonCategory: '', decisionReason: '', secondReviewerId: '', mapX: 54, mapY: 52, submittedAt: '2026-12-16T06:00:00.000Z', verifiedAt: '', createdAt: '2026-12-16T05:00:00.000Z' },
+]

@@ -1,0 +1,29 @@
+import { useSession } from '../../store/session'
+import { useRows } from '../../store/store'
+import { brand } from '../../config/brand'
+import { fill, humanize } from '../../lib/format'
+
+const HIGHLIGHT = ['LEAD', 'NEGOTIATION', 'DISPUTED'] as const
+import { S } from '../../strings/en'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { StatCard, StatGrid } from '../../components/ui/StatCard'
+import { EntityScreen } from '../../components/domain/EntityScreen'
+
+/** Read-only for brokers — every stage and commission move is staff-only (Deal Dashboard §17). */
+export default function Deals() {
+  const { persona, actor } = useSession()
+  const broker = useRows('broker').find((b) => b.accountId === persona.accountId)
+  const deals = useRows('deal').filter((d) => broker && d.brokerId === broker.id)
+  return (
+    <div>
+      <PageHeader title={S.broker.dealsTitle} subtitle={fill(S.broker.dealsSubtitle, { brand: brand.name })} />
+      <StatGrid>
+        <StatCard label={S.common.all} value={deals.length} />
+        {HIGHLIGHT.map((st) => (
+          <StatCard key={st} label={humanize(st)} value={deals.filter((d) => d.stage === st).length} />
+        ))}
+      </StatGrid>
+      <EntityScreen entity="deal" actor={actor} staffView={false} filter={(r) => Boolean(broker) && r.brokerId === broker?.id} columns={['listingId', 'brokerStageLabel', 'stage', 'commissionStatus', 'blockerCategory', 'updatedAt']} />
+    </div>
+  )
+}

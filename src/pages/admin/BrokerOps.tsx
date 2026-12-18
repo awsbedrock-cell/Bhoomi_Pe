@@ -1,0 +1,23 @@
+import { useSession } from '../../store/session'
+import { S } from '../../strings/en'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { TabbedEntityScreens } from '../../components/domain/TabbedEntityScreens'
+import { EntityScreen } from '../../components/domain/EntityScreen'
+
+export default function BrokerOps() {
+  const { actor } = useSession()
+  return (
+    <div>
+      <PageHeader title={S.admin.brokersTitle} subtitle={S.admin.brokersSubtitle} />
+      <TabbedEntityScreens
+        tabs={[
+          { id: 'c', label: S.admin.tabClaims, render: () => <EntityScreen entity="attributionClaim" actor={actor} staffView columns={['brokerId', 'type', 'propertyIdentifier', 'listingId', 'duplicateOfClaimId', 'status', 'submittedAt']} /> },
+          { id: 'd', label: S.admin.tabDisputes, render: () => <EntityScreen entity="attributionDispute" actor={actor} staffView canCreate createFields={['listingId', 'claimIds']} createFixed={{ triggerType: 'MANUAL', status: 'OPEN', createdByAdminId: '', outcome: '', winningClaimId: '', decisionReason: '', resolvedAt: '' }} columns={['listingId', 'claimIds', 'triggerType', 'status', 'outcome', 'createdAt']} /> },
+          { id: 'deals', label: S.admin.tabDeals, render: () => <EntityScreen entity="deal" actor={actor} staffView canEdit editFields={['status', 'blockerCategory', 'internalNotes']} columns={['listingId', 'brokerId', 'stage', 'status', 'commissionStatus', 'blockerCategory']} /> },
+          { id: 'rules', label: S.admin.tabRules, render: () => <EntityScreen entity="commissionRule" actor={actor} staffView canCreate canEdit createFixed={{ status: 'DRAFT', createdBy: '' }} columns={['name', 'scope', 'scopeValue', 'formula', 'termsVetted', 'status']} /> },
+          { id: 'pay', label: S.admin.tabPayouts, render: () => <EntityScreen entity="commissionPayout" actor={actor} staffView columns={['brokerId', 'dealId', 'ruleId', 'amountInr', 'status', 'paymentReference']} /> },
+        ]}
+      />
+    </div>
+  )
+}
