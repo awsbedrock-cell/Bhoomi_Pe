@@ -259,17 +259,22 @@ const ROUTES = {
   await ctx.close()
 }
 
-// 8b) login with Google (demo chooser) → dashboard → sign out
+// 8b) login with Google (direct, no chooser) → dashboard → sign out
 {
   const { ctx, page, errors } = await newPage()
   await go(page, '/login')
   await page.click('[data-testid=google-signin]')
-  await page.click('[data-testid=account-per-seller]')
   await page.waitForSelector('[data-testid=dashboard-greeting]', { timeout: 5000 }).catch(() => null)
   ;(await page.locator('main').innerText()).includes('Good to see you, Ramesh') ? pass('Google demo sign-in lands on seller dashboard') : fail('google sign-in', 'no dashboard')
   await page.screenshot({ path: `${SHOTS}/dashboard-seller.png`, fullPage: true })
   await page.click('header >> text=Sign out')
   ;(await page.locator('header').innerText()).includes('Sign in') ? pass('sign out returns to guest') : fail('sign out', 'still signed in')
+  await go(page, '/login')
+  ;(await page.locator('text=Choose an account').count()) === 0 ? pass('no account chooser list') : fail('google sign-in', 'chooser still shown')
+  await page.click('[data-testid=staff-signin]')
+  await page.waitForURL(/dashboard/, { timeout: 5000 }).catch(() => null)
+  ;(await page.locator('header').innerText()).includes('Sign out') ? pass('staff login signs in directly') : fail('staff login', 'not signed in')
+  await page.click('header >> text=Sign out')
   await go(page, '/login')
   await page.screenshot({ path: `${SHOTS}/login.png` })
   errors.length ? fail('login flow errors', errors.join(' | ')) : pass('login flow no errors')

@@ -55,7 +55,7 @@ function set(patch: Partial<Session>) {
   for (const l of listeners) l()
 }
 
-/** Sign in as a demo persona (used by the Google demo chooser and the persona switcher). */
+/** Sign in as a demo persona (used by the direct demo Google/staff login and the persona switcher). */
 export function signInPersona(personaId: string): void {
   set({ personaId, signedInAccountId: '' })
 }

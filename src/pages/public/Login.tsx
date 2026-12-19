@@ -1,24 +1,19 @@
-import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { brand } from '../../config/brand'
 import { imagery } from '../../config/imagery'
-import { personas } from '../../data/persona'
+import { auth } from '../../config/auth'
 import { useSession, signInPersona, takeReturnTo } from '../../store/session'
 import { fill } from '../../lib/format'
 import { S } from '../../strings/en'
 import { Button, ButtonLink } from '../../components/ui/Button'
-import { Modal } from '../../components/ui/Modal'
 
-/** Sign-in: Google (demo chooser until OAuth is configured), mobile OTP, or staff company login. */
+/** Sign-in: Google and staff login sign in directly (demo accounts until OAuth/SSO is configured), or mobile OTP. */
 export default function Login() {
   const navigate = useNavigate()
   const { isGuest, persona } = useSession()
-  const [chooser, setChooser] = useState(false)
-  const google = personas.filter((p) => p.email)
 
   const pick = (id: string) => {
     signInPersona(id)
-    setChooser(false)
     navigate(takeReturnTo() || '/dashboard')
   }
 
@@ -50,7 +45,7 @@ export default function Login() {
           ) : null}
 
           <div className="mt-s8 space-y-s3">
-            <Button variant="secondary" className="w-full py-3 text-base" onClick={() => setChooser(true)} data-testid="google-signin">
+            <Button variant="secondary" className="w-full py-3 text-base" onClick={() => pick(auth.demoGooglePersona)} data-testid="google-signin">
               <span className="flex h-6 w-6 items-center justify-center rounded-pill border border-border font-display text-sm text-primary" aria-hidden="true">
                 G
               </span>
@@ -64,7 +59,7 @@ export default function Login() {
             <ButtonLink to="/signup" variant="primary" className="w-full py-3 text-base">
               {S.auth.phone}
             </ButtonLink>
-            <button type="button" onClick={() => setChooser(true)} className="w-full text-center text-sm text-content-subtle underline-offset-4 hover:text-primary hover:underline">
+            <button type="button" onClick={() => pick(auth.demoStaffPersona)} data-testid="staff-signin" className="w-full text-center text-sm text-content-subtle underline-offset-4 hover:text-primary hover:underline">
               {S.auth.staff}
             </button>
           </div>
@@ -79,22 +74,6 @@ export default function Login() {
         </div>
       </div>
 
-      <Modal open={chooser} title={S.auth.chooserTitle} onClose={() => setChooser(false)}>
-        <p className="mb-s4 text-sm text-content-subtle">{S.auth.chooserBody}</p>
-        <ul className="divide-y divide-border overflow-hidden rounded-md border border-border">
-          {google.map((p) => (
-            <li key={p.id}>
-              <button type="button" onClick={() => pick(p.id)} className="flex w-full items-center gap-s3 px-s4 py-s3 text-left hover:bg-muted" data-testid={`account-${p.id}`}>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-pill bg-primary font-display text-sm text-on-primary">{p.label.charAt(0)}</span>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-content">{p.label}</span>
-                  <span className="block truncate text-xs text-content-subtle">{p.email}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Modal>
     </div>
   )
 }

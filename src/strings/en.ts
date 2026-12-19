@@ -269,8 +269,6 @@ export const S = {
     or: 'or',
     newHere: 'New to {brand}?',
     createAccount: 'Create an account',
-    chooserTitle: 'Choose an account',
-    chooserBody: 'Demo sign-in: Google sign-in connects once the OAuth client is configured. Pick an account to continue to its dashboard.',
     signedInAs: 'Signed in as {name}',
     signIn: 'Sign in',
     signOut: 'Sign out',

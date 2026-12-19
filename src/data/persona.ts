@@ -11,7 +11,7 @@ export type Persona = {
   id: string
   label: string
   role: ActorRole
-  /** Demo Google account email used by the "Continue with Google" chooser. */
+  /** Demo Google account email (shown for the persona; real Google sign-in will match on it). */
   email: string
   accountId: string
   sellerId: string

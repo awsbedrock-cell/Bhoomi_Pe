@@ -171,7 +171,7 @@ See `.env.example`. All keys are optional and empty until the business supplies 
 - `property_type` and `land_size_unit` enum values are open in the PRD — working values in `data/listing.ts`.
 - Package prices and commission percentages are not set in the PRDs — demo values in `data/servicePackage.ts`, `data/commissionRule.ts`.
 - Final employee permission matrix is open (User Onboarding DEP-004) — `config/access.ts` is the working matrix.
-- Sign-in: "Continue with Google" opens a demo account chooser until VITE_GOOGLE_CLIENT_ID and a token-verifying backend exist. Note PRD PD-009 specifies phone + OTP for customers and company SSO for staff; Google sign-in was added on request.
+- Sign-in: "Continue with Google" signs in directly as the demo seller (Ramesh Sahoo) and "Staff: sign in with company login" directly as the demo admin — no account list — until VITE_GOOGLE_CLIENT_ID and a token-verifying backend exist. Note PRD PD-009 specifies phone + OTP for customers and company SSO for staff; Google sign-in was added on request. Other roles: Menu → Demo persona.
 - Imagery: home, sign-in and dashboard photos are from Unsplash (Unsplash License, free for commercial use; each one picked to match the text beside it and the rural Indian audience, credits and places in `src/config/imagery.ts`). The map base and listing photos are USDA NAIP aerial photographs (public domain) used as labelled stand-ins. TODO(real): replace with BhoomiPe’s own photography of Odisha land, owners and team, and each plot’s own photos.
 - Map tiles: the plot map is schematic until a map provider is chosen; boundary display rules are already enforced.
 - Hindi and Odia strings: copy is English-only; add `strings/hi.ts` and `strings/od.ts` with the same shape.
