@@ -43,8 +43,16 @@ export default function Login() {
     setErr('')
     loadGis().then(() => {
       const g = (globalThis as { google?: any }).google
+      const fallback = () => {
+        const host = document.getElementById('gis-btn')
+        if (!host) { setErr(S.auth.signInFailed); return }
+        host.innerHTML = ''
+        g.accounts.id.renderButton(host,
+          { theme: 'outline', size: 'large', width: 360 })
+      }
       g.accounts.id.initialize({
         client_id: cid,
+        use_fedcm_for_prompt: true,
         callback: (r: { credential?: string }) => {
           const cred = String(r?.credential || '')
           if (!cred) { setErr(S.auth.signInFailed); return }
@@ -52,7 +60,11 @@ export default function Login() {
             .catch(() => setErr(S.auth.signInFailed))
         },
       })
-      g.accounts.id.prompt()
+      g.accounts.id.prompt((n: any) => {
+        if ((n.isNotDisplayed && n.isNotDisplayed())
+            || (n.isSkippedMoment && n.isSkippedMoment()))
+          fallback()
+      })
     }).catch(() => setErr(S.auth.signInFailed))
   }
   const pick = (id: string) => {
@@ -98,12 +110,14 @@ export default function Login() {
                 <p className="text-center text-xs text-content-subtle">{S.auth.platformOr}</p>
               </div>
             ) : null}
-            <Button variant="secondary" className="w-full py-3 text-base" onClick={startGoogle} data-testid="google-signin">
-              <span className="flex h-6 w-6 items-center justify-center rounded-pill border border-border font-display text-sm text-primary" aria-hidden="true">
-                G
-              </span>
-              {S.auth.google}
-            </Button>
+            <div id="gis-btn" className="w-full">
+              <Button variant="secondary" className="w-full py-3 text-base" onClick={startGoogle} data-testid="google-signin">
+                <span className="flex h-6 w-6 items-center justify-center rounded-pill border border-border font-display text-sm text-primary" aria-hidden="true">
+                  G
+                </span>
+                {S.auth.google}
+              </Button>
+            </div>
             <div className="flex items-center gap-s3 text-xs text-content-subtle">
               <span className="h-px flex-1 bg-border" />
               {S.auth.or}
