@@ -143,7 +143,7 @@ export default function Dashboard() {
                   <li key={l.id}>
                     <Link to={`/seller/listings/${l.id}`} className="flex items-center gap-s4 py-s3 hover:bg-muted/50">
                       <span className="h-12 w-16 shrink-0 overflow-hidden rounded-md bg-map-land">
-                        <img src={String(cover(l.id)?.thumbSrc ?? imagery.pillars[mine.indexOf(l) % imagery.pillars.length])} alt="" className={`h-full w-full object-cover ${cover(l.id) ? '' : 'opacity-60 grayscale-[40%]'}`} />
+                        <img src={String(cover(l.id)?.thumbSrc ?? imagery.listingFallback[mine.indexOf(l) % imagery.listingFallback.length])} alt="" className={`h-full w-full object-cover ${cover(l.id) ? '' : 'opacity-60 grayscale-[40%]'}`} />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-display text-base text-content">{String(l.title)}</span>

@@ -130,7 +130,7 @@ export const S = {
     stats: { live: 'Verified listings', districts: 'Districts covered', checks: 'Checks before going live', people: 'Decisions made by people' },
     checksValue: '5',
     peopleValue: '100%',
-    imageCredit: 'Sample aerial imagery · USDA NAIP (public domain)',
+    imageCredit: 'Photo: Unsplash',
     featured: 'Recently verified',
     featuredHint: 'Only listings in the Verified state are ever shown to buyers.',
     pillarsTitle: 'How {brand} protects you',

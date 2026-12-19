@@ -172,7 +172,7 @@ See `.env.example`. All keys are optional and empty until the business supplies 
 - Package prices and commission percentages are not set in the PRDs — demo values in `data/servicePackage.ts`, `data/commissionRule.ts`.
 - Final employee permission matrix is open (User Onboarding DEP-004) — `config/access.ts` is the working matrix.
 - Sign-in: "Continue with Google" opens a demo account chooser until VITE_GOOGLE_CLIENT_ID and a token-verifying backend exist. Note PRD PD-009 specifies phone + OTP for customers and company SSO for staff; Google sign-in was added on request.
-- Imagery: hero, map base and listing photos are real USDA NAIP aerial photographs (public domain, US) used as labelled stand-ins — replace with licensed Odisha photography and each plot’s own photos.
+- Imagery: home, sign-in and dashboard photos are from Unsplash (Unsplash License, free for commercial use; each one picked to match the text beside it, credits in `src/config/imagery.ts`). The map base and listing photos are USDA NAIP aerial photographs (public domain) used as labelled stand-ins. TODO(real): replace with BhoomiPe’s own photography of Odisha land, owners and team, and each plot’s own photos.
 - Map tiles: the plot map is schematic until a map provider is chosen; boundary display rules are already enforced.
 - Hindi and Odia strings: copy is English-only; add `strings/hi.ts` and `strings/od.ts` with the same shape.
 - Skill flag: the canonical `lib/validation.ts` phone validator strips a leading `91` even from a bare 10-digit number,
