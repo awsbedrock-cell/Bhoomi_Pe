@@ -15,7 +15,7 @@ export default function Boundary() {
     <div>
       <PageHeader title={S.admin.boundaryTitle} subtitle={S.admin.boundarySubtitle} />
       <Section>
-        <PlotMap listings={listings} height="h-72" linkPins={false} />
+        <PlotMap listings={listings} height="h-72" linkPins={false} aspect={4} />
       </Section>
       <TabbedEntityScreens
         tabs={[

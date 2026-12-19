@@ -145,7 +145,7 @@ export default function Search() {
       {results.length === 0 ? (
         <InterestCapture query={q} actor={actor} sessionId={guestSessionId} />
       ) : view === 'map' ? (
-        <PlotMap listings={results} height="h-[28rem]" />
+        <PlotMap listings={results} height="h-[28rem]" aspect={2.7} />
       ) : (
         <div className="grid gap-s6 sm:grid-cols-2 xl:grid-cols-3">
           {results.map((l) => (

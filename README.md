@@ -12,7 +12,7 @@ field validations + declarative business rules) in `src/data/`.
 
 ## Sample data
 
-561 sample rows across 56 record types, all in `src/data` (one file per record type): 32 listings (22 live) across Khordha, Cuttack and Puri, 24 accounts, 9 sellers, 6 brokers, 25 buyer leads, site visits, deals, payments, complaints, monitoring reports and more. `npm run check:data` checks every row against its record rules and that every reference points to a real record.
+580 sample rows across 56 record types, all in `src/data` (one file per record type). They follow the PRDs' audience — rural and peri-urban land across India: 32 listings (22 live) in 8 demo districts of Odisha, Karnataka, Andhra Pradesh, Telangana and Tamil Nadu, each with its local land unit (decimal, guntha, cent, acre), plot-number style (khata / survey / S.F. number) and listing language (Odia, Kannada, Telugu, Tamil) so share cards pick the right language; low-digital owners (some field-agent assisted), local brokers, buyers, visits, deals, payments, complaints and monitoring. `npm run check:data` checks every row against its record rules and that every reference points to a real record.
 
 ## Run
 
@@ -112,7 +112,7 @@ auto-set fields) and `rules` (`guard` / `set` / `compute`), each with the PRD re
 | `fieldCheckTask` | Field check task | 2 | 3 | 0 | admin-boundary-validation |
 | `fieldReport` | Field report | 4 | 2 | 2 | admin-remote-monitoring-ops, buyer-monitoring-reports |
 | `financingNeed` | Financing need | 5 | 3 | 2 | buyer-financing-capture |
-| `geography` | Geography | 11 | 0 | 1 | buyer-search |
+| `geography` | Geography | 30 | 0 | 1 | buyer-search |
 | `interestLead` | Search interest | 2 | 0 | 1 | buyer-search |
 | `knowledgeArticle` | Knowledge article | 3 | 2 | 0 | admin-complaints |
 | `leadFollowUp` | Follow-up | 2 | 0 | 2 | admin-crm-lead |
@@ -167,12 +167,12 @@ See `.env.example`. All keys are optional and empty until the business supplies 
 
 ## Open items (TODO(real))
 
-- Phase 1 district / taluka list not yet shared (Search & Browse Q-001) — demo Odisha geography in `data/geography.ts`.
+- Phase 1 district / taluka list not yet shared (Search & Browse Q-001) — `data/geography.ts` holds demo states and districts matching the PRD languages (sign-up English, Hindi, Odia; share cards also Kannada, Telugu, Tamil). Replace with the real list.
 - `property_type` and `land_size_unit` enum values are open in the PRD — working values in `data/listing.ts`.
 - Package prices and commission percentages are not set in the PRDs — demo values in `data/servicePackage.ts`, `data/commissionRule.ts`.
 - Final employee permission matrix is open (User Onboarding DEP-004) — `config/access.ts` is the working matrix.
 - Sign-in: "Continue with Google" opens a demo account chooser until VITE_GOOGLE_CLIENT_ID and a token-verifying backend exist. Note PRD PD-009 specifies phone + OTP for customers and company SSO for staff; Google sign-in was added on request.
-- Imagery: home, sign-in and dashboard photos are from Unsplash (Unsplash License, free for commercial use; each one picked to match the text beside it, credits in `src/config/imagery.ts`). The map base and listing photos are USDA NAIP aerial photographs (public domain) used as labelled stand-ins. TODO(real): replace with BhoomiPe’s own photography of Odisha land, owners and team, and each plot’s own photos.
+- Imagery: home, sign-in and dashboard photos are from Unsplash (Unsplash License, free for commercial use; each one picked to match the text beside it and the rural Indian audience, credits and places in `src/config/imagery.ts`). The map base and listing photos are USDA NAIP aerial photographs (public domain) used as labelled stand-ins. TODO(real): replace with BhoomiPe’s own photography of Odisha land, owners and team, and each plot’s own photos.
 - Map tiles: the plot map is schematic until a map provider is chosen; boundary display rules are already enforced.
 - Hindi and Odia strings: copy is English-only; add `strings/hi.ts` and `strings/od.ts` with the same shape.
 - Skill flag: the canonical `lib/validation.ts` phone validator strips a leading `91` even from a bare 10-digit number,

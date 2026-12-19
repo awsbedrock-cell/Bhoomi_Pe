@@ -505,6 +505,7 @@ export const S = {
     messageClaimWarn: 'This message makes a claim that needs review before it can be sent: {claims}.',
     messageHeld: 'Your message is held for review because it makes a claim beyond the approved facts. We will tell you once it is reviewed. Send without the message, or change it.',
     cardVerified: { EN: 'Verified on {brand}', HI: '{brand} पर सत्यापित', OD: '{brand}ରେ ଯାଞ୍ଚିତ', KN: '{brand}ನಲ್ಲಿ ಪರಿಶೀಲಿಸಲಾಗಿದೆ', TE: '{brand}లో ధృవీకరించబడింది', TA: '{brand}-இல் சரிபார்க்கப்பட்டது' },
+    cardLanguageAuto: 'Listing’s own language',
     contactName: 'Send to (name, optional)',
     contactMobile: 'Contact mobile (optional)',
     contactHint: 'Used only to warn you before sending the same listing twice.',

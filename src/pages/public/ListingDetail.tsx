@@ -304,7 +304,7 @@ export default function ListingDetail() {
 
           <Card>
             <CardHeader title={S.pdp.boundaryTitle} action={<StatusBadge value={bd.buyerBoundaryState ?? 'PENDING'} label={String(bd.confidenceLabel ?? S.pdp.boundaryPending)} />} />
-            <PlotMap listings={[listing]} focusId={listing.id} linkPins={false} />
+            <PlotMap listings={[listing]} focusId={listing.id} linkPins={false} aspect={2.4} />
             <p className="mt-s3 text-sm text-content-subtle" data-testid="map-text">
               {fill(S.pdp.mapFallback, { location: `${String(listing.locationText)}, ${refTitle('geography', listing.district)}`, landmark: listing.landmark ? ` · ${String(listing.landmark)}` : '', road: listing.roadAccess ? fill(S.pdp.roadSuffix, { type: humanize(listing.roadType) }) : '' })}
             </p>

@@ -21,7 +21,7 @@ export default function ShareCards() {
   const { persona, actor } = useSession()
   const broker = useRows('broker').find((b) => b.accountId === persona.accountId)
   const live = useRows('listing').filter((l) => l.status === 'VERIFIED')
-  const [lang, setLang] = useState('EN')
+  const [lang, setLang] = useState('AUTO')
   const [copiedId, setCopiedId] = useState('')
   const [contactName, setContactName] = useState('')
   const [message, setMessage] = useState('')
@@ -44,7 +44,7 @@ export default function ShareCards() {
       <div className="mb-s4 grid gap-s3 sm:grid-cols-3">
         <TextField id="share-contact-name" label={S.broker.contactName} value={contactName} onChange={setContactName} />
         <TextField id="share-contact-mobile" label={S.broker.contactMobile} value={contactMobile} onChange={setContactMobile} hint={S.broker.contactHint} />
-        <SelectField id="card-lang" label={S.broker.cardLanguage} value={lang} onChange={setLang} options={brand.cardLanguages.map((l) => l.code)} labels={Object.fromEntries(brand.cardLanguages.map((l) => [l.code, l.label]))} allowEmpty={false} />
+        <SelectField id="card-lang" label={S.broker.cardLanguage} value={lang} onChange={setLang} options={['AUTO', ...brand.cardLanguages.map((l) => l.code)]} labels={{ AUTO: S.broker.cardLanguageAuto, ...Object.fromEntries(brand.cardLanguages.map((l) => [l.code, l.label])) }} allowEmpty={false} />
         <div className="sm:col-span-3">
           <TextArea id="share-message" label={S.broker.messageLabel} value={message} onChange={(v) => setMessage(v.slice(0, MESSAGE_MAX))} hint={fill(S.broker.messageHint, { left: MESSAGE_MAX - message.length })} />
           {messageClaims(message).length ? (
@@ -63,7 +63,9 @@ export default function ShareCards() {
         {live.map((l) => {
           const d = derived('listing', l)
           const hasBoundary = boundaries.some((b) => b.listingId === l.id && b.displayApproved)
-          const verified = fill(S.broker.cardVerified[lang as keyof typeof S.broker.cardVerified] ?? S.broker.cardVerified.EN, { brand: brand.name })
+          // Card uses the listing's language where available, English otherwise (Marketing Assets PD-009).
+          const cardLang = lang !== 'AUTO' ? lang : brand.cardLanguages.some((c) => c.code === l.language) ? String(l.language) : 'EN'
+          const verified = fill(S.broker.cardVerified[cardLang as keyof typeof S.broker.cardVerified] ?? S.broker.cardVerified.EN, { brand: brand.name })
           const text = `${message.trim() ? `${message.trim()}\n\n` : ''}${String(l.title)} · ${String(d.sizeDisplay)} · ${String(d.priceDisplay)} · ✓ ${verified}${hasBoundary ? ` · ${S.broker.boundaryIncluded}` : ''} — ${link(l.id)}`
           const again = sharedBefore(String(broker.id), l.id, contactMobile)
           return (
@@ -85,7 +87,7 @@ export default function ShareCards() {
                     size="sm"
                     variant={c === 'WHATSAPP' ? 'primary' : 'secondary'}
                     onClick={() => {
-                      const res = recordBrokerShare(broker, l.id, c, lang, actor, { name: contactName, mobile: contactMobile }, message)
+                      const res = recordBrokerShare(broker, l.id, c, cardLang, actor, { name: contactName, mobile: contactMobile }, message)
                       if (res.ok && res.record.messageStatus === 'HELD_FOR_REVIEW') {
                         setHeld(S.broker.messageHeld)
                         return

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { toLatLng } from '../../config/mapFrame'
+import { pinToPlace } from '../../config/mapFrame'
 import { useSession } from '../../store/session'
 import { useRecord, useRows } from '../../store/store'
 import { saveListingEdit } from '../../store/workflows'
@@ -14,7 +14,7 @@ import { EntityForm } from '../../components/entity/EntityForm'
 import { PinPicker } from '../../components/listing/PinPicker'
 import { SelectField } from '../../components/ui/Field'
 
-const SELLER_FIELDS = ['submitterRole', 'title', 'propertyType', 'district', 'taluka', 'village', 'locationText', 'geoLat', 'geoLng', 'landSizeValue', 'landSizeUnit', 'askingPriceInr', 'priceVisible', 'roadAccess', 'roadType', 'landmark', 'plotRefs', 'declaredDocuments', 'description', 'termsAccepted'] as const
+const SELLER_FIELDS = ['submitterRole', 'title', 'propertyType', 'district', 'taluka', 'village', 'locationText', 'geoLat', 'geoLng', 'landSizeValue', 'landSizeUnit', 'language', 'askingPriceInr', 'priceVisible', 'roadAccess', 'roadType', 'landmark', 'plotRefs', 'declaredDocuments', 'description', 'termsAccepted'] as const
 /** Details common to plots of one project; plot number, pin, direction and size are entered fresh (Land Listing Submission US-005). */
 const COPYABLE = ['submitterRole', 'propertyType', 'district', 'taluka', 'village', 'locationText', 'roadAccess', 'roadType', 'landmark', 'landSizeUnit', 'description', 'declaredDocuments'] as const
 const copied = (src: Record<string, unknown> | undefined) => (src ? Object.fromEntries(COPYABLE.map((k) => [k, src[k]])) : {})
@@ -27,18 +27,21 @@ export default function ListingForm() {
   const navigate = useNavigate()
   const seller = useRows('seller').find((s) => s.accountId === persona.accountId)
   const existing = useRecord('listing', id)
+  const geos = useRows('geography')
   const mineAll = useRows('listing').filter((l) => seller && l.sellerId === seller.id && l.id !== id)
   const [copyFrom, setCopyFrom] = useState('')
-  const [pin, setPin] = useState<{ x: number; y: number } | null>(existing && existing.geoLat != null ? { x: Number(existing.mapX), y: Number(existing.mapY) } : null)
+  const [pin, setPin] = useState<{ x: number; y: number } | null>(null)
 
   if (!seller) return <EmptyState title={S.seller.noProfile} action={<ButtonLink to="/seller">{S.seller.createProfile}</ButtonLink>} />
   if (id && (!existing || existing.sellerId !== seller.id)) return <EmptyState title={S.pdp.notFound} />
   if (existing && !EDITABLE_STATES.includes(String(existing.status))) return <EmptyState title={S.seller.formTitleEdit} body={S.seller.notEditable} />
 
-  const pinFields = pin ? { mapX: pin.x, mapY: pin.y, geoLat: toLatLng(pin.x, pin.y).lat, geoLng: toLatLng(pin.x, pin.y).lng } : {}
+  const centreGeo = geos.find((g) => g.id === (existing?.district ?? seller.district)) ?? geos.find((g) => g.type === 'DISTRICT')
+  const centre = { lat: Number(centreGeo?.lat ?? 20), lng: Number(centreGeo?.lng ?? 85), mapX: Number(centreGeo?.mapX ?? 50), mapY: Number(centreGeo?.mapY ?? 50) }
+  const pinFields = pin ? pinToPlace(pin.x, pin.y, centre) : {}
   const base = existing
     ? pinFields
-    : { sellerId: seller.id, submittedByUserId: persona.accountId, source: 'SELF_SERVE', status: 'DRAFT', listingId: '', brokerId: '', duplicateFlag: false, highRisk: false, isAppeal: false, priceChangesLast30d: 0, statusReasonCategory: '', decisionReason: '', secondReviewerId: '', mapX: 50, mapY: 50, submittedAt: '', verifiedAt: '', ...pinFields }
+    : { sellerId: seller.id, submittedByUserId: persona.accountId, source: 'SELF_SERVE', status: 'DRAFT', listingId: '', brokerId: '', duplicateFlag: false, highRisk: false, isAppeal: false, priceChangesLast30d: 0, statusReasonCategory: '', decisionReason: '', secondReviewerId: '', mapX: centre.mapX, mapY: centre.mapY, submittedAt: '', verifiedAt: '', ...pinFields }
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -59,7 +62,7 @@ export default function ListingForm() {
           entity="listing"
           actor={actor}
           initial={existing}
-          defaults={{ submitterRole: 'OWNER', priceVisible: true, ...copied(mineAll.find((l) => l.id === copyFrom)) }}
+          defaults={{ submitterRole: 'OWNER', priceVisible: true, language: 'EN', ...copied(mineAll.find((l) => l.id === copyFrom)) }}
           only={SELLER_FIELDS}
           staffView={false}
           fixed={base}

@@ -1,6 +1,7 @@
 /** TrustContent — walkthroughs, boundary reels and local-language clips; Draft → Under Review → Approved → Published (Trust Content). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import { LISTING_LANGUAGES } from './listing'
 
 export const TRUST_STATUSES = ['DRAFT', 'UNDER_REVIEW', 'APPROVED', 'PUBLISHED', 'REJECTED', 'EDIT_REQUIRED', 'REMOVED'] as const
 export const TRUST_CONTENT_TYPES = ['WALKTHROUGH_VIDEO', 'BOUNDARY_REEL', 'LOCAL_LANGUAGE_CLIP', 'PHOTO_GALLERY'] as const
@@ -27,7 +28,8 @@ export const trustContentSpec: EntitySpec = {
   listingId: { label: 'Listing' },
   contentType: { label: 'Content type', required: true, enum: TRUST_CONTENT_TYPES },
   title: { label: 'Title', required: true, min: 4, max: 120 },
-  language: { label: 'Language', required: true, enum: ['EN', 'HI', 'OD'] },
+  /** Trust-content languages are open (Q-003); listings are in more regions than sign-up covers, so the listing languages are allowed (Marketing Assets PD-009). */
+  language: { label: 'Language', required: true, enum: LISTING_LANGUAGES },
   durationSeconds: { label: 'Duration (s)', type: 'number', min: 0, max: 600 },
   mediaUrl: { label: 'Media file link', max: 500 },
   reviewNote: { label: 'Review note', max: 1000 },
@@ -47,7 +49,7 @@ export const trustContentMeta: EntityMeta = {
     { key: 'geographyId', input: 'ref', ref: 'geography' },
     { key: 'contentType', input: 'select', options: TRUST_CONTENT_TYPES },
     { key: 'title', input: 'text' },
-    { key: 'language', input: 'select', options: ['EN', 'HI', 'OD'] },
+    { key: 'language', input: 'select', options: LISTING_LANGUAGES },
     { key: 'durationSeconds', input: 'number' },
     { key: 'mediaUrl', input: 'text' },
     { key: 'status', input: 'readonly', locked: true },
@@ -79,18 +81,18 @@ export const trustContents: TrustContent[] = [
   { id: 'tc-003', listingId: 'lst-003', geographyId: '', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Owner explains the orchard (Odia)', language: 'OD', durationSeconds: 60, mediaUrl: '', status: 'UNDER_REVIEW', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-27T06:00:00.000Z' },
   { id: 'tc-004', listingId: 'lst-002', geographyId: '', contentType: 'PHOTO_GALLERY', title: 'Patia plot — road and frontage', language: 'EN', durationSeconds: 0, mediaUrl: '', status: 'APPROVED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-13T06:00:00.000Z' },
   { id: 'tc-005', listingId: '', geographyId: 'geo-puri', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Puri district: roads, water and land records explained (Odia)', language: 'OD', durationSeconds: 120, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-20T06:00:00.000Z' },
-  { id: 'tc-006', listingId: 'lst-011', geographyId: '', contentType: 'WALKTHROUGH_VIDEO', title: 'Walk around the land — Jatni', language: 'EN', durationSeconds: 90, mediaUrl: '', status: 'UNDER_REVIEW', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-18T06:00:00.000Z' },
-  { id: 'tc-007', listingId: 'lst-012', geographyId: '', contentType: 'BOUNDARY_REEL', title: 'Boundary stones, all corners — Patia', language: 'EN', durationSeconds: 40, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-19T06:00:00.000Z' },
-  { id: 'tc-008', listingId: 'lst-013', geographyId: '', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Owner explains the land (Odia) — Chandaka', language: 'OD', durationSeconds: 60, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-20T06:00:00.000Z' },
-  { id: 'tc-009', listingId: 'lst-014', geographyId: '', contentType: 'PHOTO_GALLERY', title: 'Road, frontage and surroundings — Bentapur', language: 'EN', durationSeconds: 0, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-21T06:00:00.000Z' },
-  { id: 'tc-010', listingId: 'lst-015', geographyId: '', contentType: 'WALKTHROUGH_VIDEO', title: 'Walk around the land — Khandagiri', language: 'EN', durationSeconds: 90, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-22T06:00:00.000Z' },
-  { id: 'tc-011', listingId: 'lst-016', geographyId: '', contentType: 'BOUNDARY_REEL', title: 'Boundary stones, all corners — Banki', language: 'EN', durationSeconds: 40, mediaUrl: '', status: 'UNDER_REVIEW', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-23T06:00:00.000Z' },
-  { id: 'tc-012', listingId: 'lst-017', geographyId: '', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Owner explains the land (Odia) — Athagarh', language: 'OD', durationSeconds: 60, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-24T06:00:00.000Z' },
-  { id: 'tc-013', listingId: 'lst-018', geographyId: '', contentType: 'PHOTO_GALLERY', title: 'Road, frontage and surroundings — Baideswar', language: 'EN', durationSeconds: 0, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-25T06:00:00.000Z' },
-  { id: 'tc-014', listingId: 'lst-019', geographyId: '', contentType: 'WALKTHROUGH_VIDEO', title: 'Walk around the land — Pipili', language: 'EN', durationSeconds: 90, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-26T06:00:00.000Z' },
-  { id: 'tc-015', listingId: 'lst-020', geographyId: '', contentType: 'BOUNDARY_REEL', title: 'Boundary stones, all corners — Konark', language: 'EN', durationSeconds: 40, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-27T06:00:00.000Z' },
-  { id: 'tc-016', listingId: 'lst-021', geographyId: '', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Owner explains the land (Odia) — Chandrabhaga', language: 'OD', durationSeconds: 60, mediaUrl: '', status: 'UNDER_REVIEW', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-28T06:00:00.000Z' },
+  { id: 'tc-006', listingId: 'lst-011', geographyId: '', contentType: 'WALKTHROUGH_VIDEO', title: 'Walk around the land — Hullahalli', language: 'EN', durationSeconds: 90, mediaUrl: '', status: 'UNDER_REVIEW', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-18T06:00:00.000Z' },
+  { id: 'tc-007', listingId: 'lst-012', geographyId: '', contentType: 'BOUNDARY_REEL', title: 'Boundary stones, all corners — Bilikere', language: 'EN', durationSeconds: 40, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-19T06:00:00.000Z' },
+  { id: 'tc-008', listingId: 'lst-013', geographyId: '', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Owner explains the land (Kannada) — Nittur', language: 'KN', durationSeconds: 60, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-20T06:00:00.000Z' },
+  { id: 'tc-009', listingId: 'lst-014', geographyId: '', contentType: 'PHOTO_GALLERY', title: 'Road, frontage and surroundings — Kaza', language: 'EN', durationSeconds: 0, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-21T06:00:00.000Z' },
+  { id: 'tc-010', listingId: 'lst-015', geographyId: '', contentType: 'WALKTHROUGH_VIDEO', title: 'Walk around the land — Kolakaluru', language: 'EN', durationSeconds: 90, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-22T06:00:00.000Z' },
+  { id: 'tc-011', listingId: 'lst-016', geographyId: '', contentType: 'BOUNDARY_REEL', title: 'Boundary stones, all corners — Kothur', language: 'EN', durationSeconds: 40, mediaUrl: '', status: 'UNDER_REVIEW', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-23T06:00:00.000Z' },
+  { id: 'tc-012', listingId: 'lst-017', geographyId: '', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Owner explains the land (Telugu) — Mudimyal', language: 'TE', durationSeconds: 60, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-24T06:00:00.000Z' },
+  { id: 'tc-013', listingId: 'lst-018', geographyId: '', contentType: 'PHOTO_GALLERY', title: 'Road, frontage and surroundings — Kinathukadavu', language: 'EN', durationSeconds: 0, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-25T06:00:00.000Z' },
+  { id: 'tc-014', listingId: 'lst-019', geographyId: '', contentType: 'WALKTHROUGH_VIDEO', title: 'Walk around the land — Karamadai', language: 'EN', durationSeconds: 90, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-26T06:00:00.000Z' },
+  { id: 'tc-015', listingId: 'lst-020', geographyId: '', contentType: 'BOUNDARY_REEL', title: 'Boundary stones, all corners — Jatni', language: 'EN', durationSeconds: 40, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-27T06:00:00.000Z' },
+  { id: 'tc-016', listingId: 'lst-021', geographyId: '', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Owner explains the land (Odia) — Athagarh', language: 'OD', durationSeconds: 60, mediaUrl: '', status: 'UNDER_REVIEW', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-28T06:00:00.000Z' },
   { id: 'tc-017', listingId: 'lst-022', geographyId: '', contentType: 'PHOTO_GALLERY', title: 'Road, frontage and surroundings — Satyabadi', language: 'EN', durationSeconds: 0, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-29T06:00:00.000Z' },
   { id: 'tc-018', listingId: '', geographyId: 'geo-khordha', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Khordha district: roads, water and land records explained', language: 'OD', durationSeconds: 110, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-23T06:00:00.000Z' },
-  { id: 'tc-019', listingId: '', geographyId: 'geo-cuttack', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Cuttack district: what to check before buying land', language: 'OD', durationSeconds: 110, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-22T06:00:00.000Z' },
+  { id: 'tc-019', listingId: '', geographyId: 'geo-mysuru', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Mysuru district: RTC, survey numbers and what to check before buying', language: 'KN', durationSeconds: 110, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-22T06:00:00.000Z' },
 ]
