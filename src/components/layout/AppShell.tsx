@@ -88,6 +88,9 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
   const items = nav.filter((i) => i.roles.includes(session.persona.role))
   const top = items.filter((i) => TOP_PATHS.includes(i.path))
   const fullBleed = location.pathname === '/'
+  const account = useRecord('account', session.persona.accountId)
+  const showTerms = !!account && account.status === 'ACTIVE' && !!account.termsVersion && account.termsVersion !== TERMS_VERSION
+  const overlayHeader = fullBleed && !showTerms
 
   useEffect(() => setDarkMode(session.dark), [session.dark])
   useEffect(() => {
@@ -100,7 +103,8 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-s4 focus:top-s4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-s3 focus:py-s2 focus:text-on-primary">
         {S.app.skipToContent}
       </a>
-      <header className={`${fullBleed ? 'absolute inset-x-0 top-0 bg-gradient-to-b from-overlay/70 to-transparent' : 'sticky top-0 border-b border-accent/30 bg-ink'} z-40 text-on-ink`}>
+      <TermsBanner />
+      <header className={`${overlayHeader ? 'absolute inset-x-0 top-0 bg-gradient-to-b from-overlay/70 to-transparent' : 'sticky top-0 border-b border-accent/30 bg-ink'} z-40 text-on-ink`}>
         <div className="mx-auto flex max-w-7xl items-center gap-s4 px-s4 py-s4 sm:px-s6">
           <Brand />
           <span className="hidden rounded-pill border border-accent/60 px-s2 py-0.5 text-xs font-medium text-accent sm:inline">{brand.phase}</span>
@@ -195,7 +199,6 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
         </div>
       ) : null}
 
-      <TermsBanner />
       <main id="main" className={fullBleed ? '' : 'mx-auto min-w-0 max-w-7xl px-s4 py-s8 sm:px-s6'}>
         {children}
       </main>

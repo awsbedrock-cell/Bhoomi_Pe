@@ -42,7 +42,8 @@ export default function Login() {
     if (!liveMode || !cid) { setChooser(true); return }
     setErr('')
     loadGis().then(() => {
-      const g = (globalThis as { google?: any }).google
+      const g = (globalThis as { google?: { accounts: { id: { initialize: (o: object) => void; prompt: (cb?: (n: { isNotDisplayed?: () => boolean; isSkippedMoment?: () => boolean }) => void) => void; renderButton: (el: HTMLElement, o: object) => void } } } }).google
+      if (!g) { setErr(S.auth.signInFailed); return }
       const fallback = () => {
         const host = document.getElementById('gis-btn')
         if (!host) { setErr(S.auth.signInFailed); return }
