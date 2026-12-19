@@ -66,13 +66,70 @@ export async function platformSignIn(email: string, password: string): Promise<L
 export async function platformOauth(credential: string): Promise<LiveUser> {
   const r = await fetch(liveApi() + '/api/login/oauth', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ credential }),
+    body: JSON.stringify({ provider: 'google', credential }),
   })
   if (!r.ok) throw new Error('Google sign-in rejected (' + r.status + ')')
   const j = await r.json()
   persist.set('live_token', j.token)
   persist.set('live_user', j.user)
   return j.user as LiveUser
+}
+
+/** Loads Google's GIS client once — the id_token it returns is verified
+ * server-side at /api/login/oauth (origin + audience enforced). */
+let gisPromise: Promise<void> | null = null
+export function loadGis(): Promise<void> {
+  if (gisPromise) return gisPromise
+  gisPromise = new Promise((resolve, reject) => {
+    const doc = globalThis.document
+    if (!doc) return reject(new Error('no document'))
+    const s = doc.createElement('script')
+    s.src = 'https://accounts.google.com/gsi/client'
+    s.async = true
+    s.onload = () => resolve()
+    s.onerror = () => { gisPromise = null; reject(new Error('gis load failed')) }
+    doc.head.appendChild(s)
+  })
+  return gisPromise
+}
+
+/** Mobile OTP — server-generated code delivered by the configured
+ * provider (MSG91 SMS in production). request() enforces resend
+ * cooldown + hourly caps server-side; verify() mints the same JWT as
+ * the other login paths and provisions a first-time user. */
+export async function requestOtp(mobile: string): Promise<{ sent: boolean; mobile: string; cooldown_seconds: number; dev_otp?: string }> {
+  const r = await fetch(liveApi() + '/api/login/otp/request', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ mobile }),
+  })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.detail || 'OTP send failed (' + r.status + ')')
+  return j
+}
+
+export async function verifyOtp(mobile: string, otp: string, name?: string): Promise<LiveUser & { created?: boolean; mobile?: string }> {
+  const r = await fetch(liveApi() + '/api/login/otp/verify', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ mobile, otp, name }),
+  })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.detail || 'OTP verify failed (' + r.status + ')')
+  persist.set('live_token', j.token)
+  persist.set('live_user', j.user)
+  return j.user as LiveUser & { created?: boolean; mobile?: string }
+}
+
+/** The storefront account row a verified platform user maps to —
+ * by email or verified mobile, resolved AFTER hydrateLive(). */
+export function liveAccountId(u: LiveUser & { mobile?: string }): string {
+  const st = persist.get<State | null>(DB_KEY, null) ?? {}
+  const rows = st['account'] ?? []
+  const email = (u.email || '').toLowerCase()
+  const mob = String(u.mobile ?? '').replace(/\D/g, '').slice(-10)
+  const hit = rows.find((r) =>
+    String(r.email ?? '').toLowerCase() === email ||
+    (mob && String(r.mobile ?? '') === mob))
+  return hit ? String(hit.id) : ''
 }
 
 export function signOutLive(): void {

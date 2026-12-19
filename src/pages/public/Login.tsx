@@ -4,7 +4,7 @@ import { brand } from '../../config/brand'
 import { imagery } from '../../config/imagery'
 import { personas } from '../../data/persona'
 import { useSession, signInPersona, signInLive, takeReturnTo } from '../../store/session'
-import { liveMode, platformSignIn, hydrateLive } from '../../platform/live'
+import { liveMode, liveCfg, platformSignIn, platformOauth, loadGis, hydrateLive, liveAccountId } from '../../platform/live'
 import { fill } from '../../lib/format'
 import { S } from '../../strings/en'
 import { Button, ButtonLink } from '../../components/ui/Button'
@@ -20,11 +20,39 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [err, setErr] = useState('')
+  const [staff, setStaff] = useState(liveMode)
+  const [busy, setBusy] = useState(false)
+  const signedIn = (u: { email: string; role?: string; mobile?: string }) => {
+    void hydrateLive().then(() => {
+      signInLive(liveAccountId(u), u.role || 'BUYER')
+      navigate(takeReturnTo() || '/dashboard')
+    })
+  }
   const platformDone = () => {
     setErr('')
-    platformSignIn(email.trim(), pw).then((u) => {
-      signInLive('', u.role || 'BUYER')
-      void hydrateLive().then(() => navigate(takeReturnTo() || '/dashboard'))
+    setBusy(true)
+    platformSignIn(email.trim(), pw)
+      .then(signedIn)
+      .catch(() => setErr(S.auth.signInFailed))
+      .finally(() => setBusy(false))
+  }
+  /** Real Google sign-in when a client id is configured (live); the persona chooser remains the demo path. */
+  const startGoogle = () => {
+    const cid = liveCfg()?.googleClientId
+    if (!liveMode || !cid) { setChooser(true); return }
+    setErr('')
+    loadGis().then(() => {
+      const g = (globalThis as { google?: any }).google
+      g.accounts.id.initialize({
+        client_id: cid,
+        callback: (r: { credential?: string }) => {
+          const cred = String(r?.credential || '')
+          if (!cred) { setErr(S.auth.signInFailed); return }
+          platformOauth(cred).then(signedIn)
+            .catch(() => setErr(S.auth.signInFailed))
+        },
+      })
+      g.accounts.id.prompt()
     }).catch(() => setErr(S.auth.signInFailed))
   }
   const pick = (id: string) => {
@@ -61,16 +89,16 @@ export default function Login() {
           ) : null}
 
           <div className="mt-s8 space-y-s3">
-            {liveMode ? (
+            {liveMode && staff ? (
               <div className="space-y-s3">
                 <input type="email" value={email} placeholder={S.auth.platformEmail} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-md border border-border bg-surface px-s4 py-3 text-sm text-content" data-testid="platform-email" />
                 <input type="password" value={pw} placeholder={S.auth.platformPassword} onChange={(e) => setPw(e.target.value)} className="w-full rounded-md border border-border bg-surface px-s4 py-3 text-sm text-content" data-testid="platform-password" />
                 {err ? <p className="text-xs text-bad">{err}</p> : null}
-                <Button variant="primary" className="w-full py-3 text-base" onClick={platformDone} data-testid="platform-signin">{S.auth.platformSignIn}</Button>
+                <Button variant="primary" className="w-full py-3 text-base" onClick={platformDone} disabled={busy} data-testid="platform-signin">{S.auth.platformSignIn}</Button>
                 <p className="text-center text-xs text-content-subtle">{S.auth.platformOr}</p>
               </div>
             ) : null}
-            <Button variant="secondary" className="w-full py-3 text-base" onClick={() => setChooser(true)} data-testid="google-signin">
+            <Button variant="secondary" className="w-full py-3 text-base" onClick={startGoogle} data-testid="google-signin">
               <span className="flex h-6 w-6 items-center justify-center rounded-pill border border-border font-display text-sm text-primary" aria-hidden="true">
                 G
               </span>
@@ -84,7 +112,7 @@ export default function Login() {
             <ButtonLink to="/signup" variant="primary" className="w-full py-3 text-base">
               {S.auth.phone}
             </ButtonLink>
-            <button type="button" onClick={() => setChooser(true)} className="w-full text-center text-sm text-content-subtle underline-offset-4 hover:text-primary hover:underline">
+            <button type="button" onClick={() => (liveMode ? setStaff(true) : setChooser(true))} className="w-full text-center text-sm text-content-subtle underline-offset-4 hover:text-primary hover:underline">
               {S.auth.staff}
             </button>
           </div>
