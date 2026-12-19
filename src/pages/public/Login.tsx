@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { brand } from '../../config/brand'
 import { imagery } from '../../config/imagery'
 import { personas } from '../../data/persona'
-import { useSession, signInPersona, takeReturnTo } from '../../store/session'
+import { useSession, signInPersona, signInLive, takeReturnTo } from '../../store/session'
+import { liveMode, platformSignIn, hydrateLive } from '../../platform/live'
 import { fill } from '../../lib/format'
 import { S } from '../../strings/en'
 import { Button, ButtonLink } from '../../components/ui/Button'
@@ -16,6 +17,16 @@ export default function Login() {
   const [chooser, setChooser] = useState(false)
   const google = personas.filter((p) => p.email)
 
+  const [email, setEmail] = useState('')
+  const [pw, setPw] = useState('')
+  const [err, setErr] = useState('')
+  const platformDone = () => {
+    setErr('')
+    platformSignIn(email.trim(), pw).then((u) => {
+      signInLive('', u.role || 'BUYER')
+      void hydrateLive().then(() => navigate(takeReturnTo() || '/dashboard'))
+    }).catch(() => setErr(S.auth.signInFailed))
+  }
   const pick = (id: string) => {
     signInPersona(id)
     setChooser(false)
@@ -50,6 +61,15 @@ export default function Login() {
           ) : null}
 
           <div className="mt-s8 space-y-s3">
+            {liveMode ? (
+              <div className="space-y-s3">
+                <input type="email" value={email} placeholder={S.auth.platformEmail} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-md border border-border bg-surface px-s4 py-3 text-sm text-content" data-testid="platform-email" />
+                <input type="password" value={pw} placeholder={S.auth.platformPassword} onChange={(e) => setPw(e.target.value)} className="w-full rounded-md border border-border bg-surface px-s4 py-3 text-sm text-content" data-testid="platform-password" />
+                {err ? <p className="text-xs text-bad">{err}</p> : null}
+                <Button variant="primary" className="w-full py-3 text-base" onClick={platformDone} data-testid="platform-signin">{S.auth.platformSignIn}</Button>
+                <p className="text-center text-xs text-content-subtle">{S.auth.platformOr}</p>
+              </div>
+            ) : null}
             <Button variant="secondary" className="w-full py-3 text-base" onClick={() => setChooser(true)} data-testid="google-signin">
               <span className="flex h-6 w-6 items-center justify-center rounded-pill border border-border font-display text-sm text-primary" aria-hidden="true">
                 G

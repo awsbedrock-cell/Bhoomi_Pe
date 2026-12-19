@@ -6,6 +6,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import { persist } from '../lib/persist'
+import { mirrorCommit } from '../platform/live'
 import { validateRecord } from '../lib/validation'
 import { allHold, applyTransition, availableTransitions, checkRelated, computeAll, relatedRows, resolveValues, runSaveRules, type Effect } from '../lib/rules'
 import type { EntityRecord } from '../lib/entity'
@@ -37,8 +38,10 @@ let state: State = load()
 const listeners = new Set<() => void>()
 
 function commit(next: State) {
+  const prev = state
   state = next
   persist.set(DB_KEY, state)
+  mirrorCommit(prev, next)
   for (const l of listeners) l()
 }
 

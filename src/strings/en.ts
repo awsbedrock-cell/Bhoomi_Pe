@@ -279,6 +279,11 @@ export const S = {
     quoteBy: 'The {brand} promise',
     terms: 'By continuing you accept the terms of use and privacy policy.',
     demoPersona: 'Demo persona',
+    platformEmail: 'Work email',
+    platformPassword: 'Password',
+    platformSignIn: 'Sign in',
+    signInFailed: 'Sign-in failed — check email and password',
+    platformOr: 'or use a demo persona',
   },
   dashboard: {
     greeting: 'Good to see you, {name}',

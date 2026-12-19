@@ -60,6 +60,12 @@ export function signInPersona(personaId: string): void {
   set({ personaId, signedInAccountId: '' })
 }
 
+/** Platform sign-in: engine role -> the demo persona of that role; accountId resolved by the caller from hydrated rows. */
+export function signInLive(accountId: string, role: string): void {
+  const p = personas.find((x) => x.role === role) ?? personas[1]
+  set({ personaId: p.id, signedInAccountId: accountId })
+}
+
 /** Where a guest was when sign-in interrupted an action; they go back there first (User Onboarding PD-018, US-008). */
 export function setReturnTo(path: string): void {
   persist.set('returnTo', path)
