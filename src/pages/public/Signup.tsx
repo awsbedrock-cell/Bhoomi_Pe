@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { brand } from '../../config/brand'
 import { OTP_RULES, SELL_INTENTS } from '../../data/account'
+import { persist } from '../../lib/persist'
+import { takeReturnTo } from '../../store/session'
 import { personas } from '../../data/persona'
 import { db } from '../../store/store'
 import { useSession } from '../../store/session'
@@ -28,6 +30,9 @@ export default function Signup() {
   const [mobile, setMobile] = useState('')
   const [otp, setOtp] = useState('')
   const [wrong, setWrong] = useState(0)
+  const [sends, setSends] = useState(1)
+  const [calls, setCalls] = useState(0)
+  const [notice, setNotice] = useState('')
   const [name, setName] = useState('')
   const [intent, setIntent] = useState('')
   const [sellIntent, setSellIntent] = useState('')
@@ -35,6 +40,7 @@ export default function Signup() {
   const [error, setError] = useState('')
   const [welcome, setWelcome] = useState('')
   const [journey, setJourney] = useState('')
+  const [returnTo] = useState(() => persist.get<string>('returnTo', ''))
 
   const locked = wrong >= OTP_RULES.maxWrongTries
   const go = (s: Step) => {
@@ -140,6 +146,8 @@ export default function Signup() {
           >
             <Alert tone="info">{fill(S.signup.otpSent, { mobile, minutes: OTP_RULES.validityMinutes })}</Alert>
             <p className="text-xs text-content-subtle">{S.signup.otpDemoHint}</p>
+            {notice ? <Alert tone="success">{notice}</Alert> : null}
+            {sends >= OTP_RULES.maxSendsPerHour ? <p className="text-xs text-warning">{S.signup.sendLimit}</p> : null}
             {locked ? <Alert tone="warning">{fill(S.signup.otpLocked, { minutes: OTP_RULES.lockMinutes })}</Alert> : null}
             <TextField id="signup-otp" label={S.signup.stepOtp} inputMode="numeric" value={otp} onChange={setOtp} disabled={locked} required />
             <div className="flex flex-wrap justify-between gap-s2">
@@ -147,9 +155,28 @@ export default function Signup() {
                 {S.common.back}
               </Button>
               <div className="flex gap-s2">
-                <Button variant="secondary" onClick={() => setError('')}>
-                  {S.signup.verificationCall}
+                <Button
+                  variant="ghost"
+                  disabled={sends >= OTP_RULES.maxSendsPerHour}
+                  onClick={() => {
+                    setSends((n) => n + 1)
+                    setNotice(fill(S.signup.resent, { mobile }))
+                  }}
+                >
+                  {S.signup.resend}
                 </Button>
+                {sends > 1 ? (
+                  <Button
+                    variant="secondary"
+                    disabled={calls >= OTP_RULES.maxCallsPerHour}
+                    onClick={() => {
+                      setCalls((n) => n + 1)
+                      setNotice(fill(S.signup.calling, { mobile, language: brand.languages.find((l) => l.code === language)?.label ?? language, left: OTP_RULES.maxCallsPerHour - calls - 1 }))
+                    }}
+                  >
+                    {S.signup.verificationCall}
+                  </Button>
+                ) : null}
                 <Button type="submit" disabled={locked}>
                   {S.signup.verify}
                 </Button>
@@ -213,6 +240,11 @@ export default function Signup() {
           <div className="space-y-s4">
             <Alert tone="success">{welcome || S.signup.done}</Alert>
             <div className="flex flex-wrap gap-s2">
+              {returnTo ? (
+                <ButtonLink to={returnTo} onClick={() => takeReturnTo()}>
+                  {S.signup.continueAction}
+                </ButtonLink>
+              ) : null}
               {journey === 'SELLER' ? <ButtonLink to="/seller">{S.signup.goSeller}</ButtonLink> : null}
               {journey === 'BROKER' ? <ButtonLink to="/broker">{S.signup.goBroker}</ButtonLink> : null}
               <ButtonLink to="/search" variant={journey === 'BUYER' ? 'primary' : 'secondary'}>

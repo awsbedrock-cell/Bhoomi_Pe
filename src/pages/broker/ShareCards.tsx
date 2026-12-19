@@ -3,16 +3,18 @@ import { SHARE_CHANNELS } from '../../data/brokerShareEvent'
 import { brand } from '../../config/brand'
 import { useSession } from '../../store/session'
 import { derived, useRows } from '../../store/store'
-import { recordBrokerShare, sharedBefore } from '../../store/workflows'
+import { messageClaims, recordBrokerShare, sharedBefore } from '../../store/workflows'
+import { MESSAGE_MAX } from '../../data/brokerShareEvent'
 import { copyText, currentOrigin, openExternal } from '../../lib/dom'
 import { humanize } from '../../lib/format'
+import { fill } from '../../lib/format'
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card, CardHeader } from '../../components/ui/Card'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
-import { SelectField, TextField } from '../../components/ui/Field'
+import { SelectField, TextArea, TextField } from '../../components/ui/Field'
 import { EntityScreen } from '../../components/domain/EntityScreen'
 
 export default function ShareCards() {
@@ -22,6 +24,8 @@ export default function ShareCards() {
   const [lang, setLang] = useState('EN')
   const [copiedId, setCopiedId] = useState('')
   const [contactName, setContactName] = useState('')
+  const [message, setMessage] = useState('')
+  const [held, setHeld] = useState('')
   const [contactMobile, setContactMobile] = useState('')
   const boundaries = useRows('boundaryGeometry')
   useRows('brokerShareEvent') // re-render after a share so the reshare warning is current
@@ -40,17 +44,31 @@ export default function ShareCards() {
       <div className="mb-s4 grid gap-s3 sm:grid-cols-3">
         <TextField id="share-contact-name" label={S.broker.contactName} value={contactName} onChange={setContactName} />
         <TextField id="share-contact-mobile" label={S.broker.contactMobile} value={contactMobile} onChange={setContactMobile} hint={S.broker.contactHint} />
-        <SelectField id="card-lang" label={S.broker.cardLanguage} value={lang} onChange={setLang} options={brand.languages.map((l) => l.code)} labels={Object.fromEntries(brand.languages.map((l) => [l.code, l.label]))} allowEmpty={false} />
+        <SelectField id="card-lang" label={S.broker.cardLanguage} value={lang} onChange={setLang} options={brand.cardLanguages.map((l) => l.code)} labels={Object.fromEntries(brand.cardLanguages.map((l) => [l.code, l.label]))} allowEmpty={false} />
+        <div className="sm:col-span-3">
+          <TextArea id="share-message" label={S.broker.messageLabel} value={message} onChange={(v) => setMessage(v.slice(0, MESSAGE_MAX))} hint={fill(S.broker.messageHint, { left: MESSAGE_MAX - message.length })} />
+          {messageClaims(message).length ? (
+            <div className="mt-s2">
+              <Alert tone="warning">{fill(S.broker.messageClaimWarn, { claims: messageClaims(message).join(', ') })}</Alert>
+            </div>
+          ) : null}
+        </div>
       </div>
+      {held ? (
+        <div className="mb-s4">
+          <Alert tone="info">{held}</Alert>
+        </div>
+      ) : null}
       <div className="mb-s8 grid gap-s4 md:grid-cols-2 xl:grid-cols-3">
         {live.map((l) => {
           const d = derived('listing', l)
           const hasBoundary = boundaries.some((b) => b.listingId === l.id && b.displayApproved)
-          const text = `${String(l.title)} · ${String(d.sizeDisplay)} · ${String(d.priceDisplay)}${hasBoundary ? ` · ${S.broker.boundaryIncluded}` : ''} — ${link(l.id)}`
+          const verified = fill(S.broker.cardVerified[lang as keyof typeof S.broker.cardVerified] ?? S.broker.cardVerified.EN, { brand: brand.name })
+          const text = `${message.trim() ? `${message.trim()}\n\n` : ''}${String(l.title)} · ${String(d.sizeDisplay)} · ${String(d.priceDisplay)} · ✓ ${verified}${hasBoundary ? ` · ${S.broker.boundaryIncluded}` : ''} — ${link(l.id)}`
           const again = sharedBefore(String(broker.id), l.id, contactMobile)
           return (
             <Card key={l.id}>
-              <CardHeader title={String(l.title)} subtitle={String(l.locationText)} action={<Badge tone="success">{S.search.verifiedBadge}</Badge>} />
+              <CardHeader title={String(l.title)} subtitle={String(l.locationText)} action={<Badge tone="success">{verified}</Badge>} />
               <p className="text-sm text-content">
                 {humanize(l.propertyType)} · {String(d.sizeDisplay)} · {String(d.priceDisplay)}
               </p>
@@ -67,7 +85,12 @@ export default function ShareCards() {
                     size="sm"
                     variant={c === 'WHATSAPP' ? 'primary' : 'secondary'}
                     onClick={() => {
-                      recordBrokerShare(broker, l.id, c, lang, actor, { name: contactName, mobile: contactMobile })
+                      const res = recordBrokerShare(broker, l.id, c, lang, actor, { name: contactName, mobile: contactMobile }, message)
+                      if (res.ok && res.record.messageStatus === 'HELD_FOR_REVIEW') {
+                        setHeld(S.broker.messageHeld)
+                        return
+                      }
+                      setHeld('')
                       if (c === 'WHATSAPP') openExternal(`https://wa.me/?text=${encodeURIComponent(text)}`)
                       else copyText(link(l.id)).then((ok) => setCopiedId(ok ? l.id : ''))
                     }}
@@ -81,7 +104,7 @@ export default function ShareCards() {
         })}
       </div>
       <h2 className="mb-s3 text-lg font-semibold text-content">{S.broker.shareHistory}</h2>
-      <EntityScreen entity="brokerShareEvent" actor={actor} staffView={false} filter={(r) => r.brokerId === broker.id} columns={['listingId', 'contactName', 'channel', 'cardLanguage', 'includesBoundary', 'refAttached', 'clicks', 'createdAt']} />
+      <EntityScreen entity="brokerShareEvent" actor={actor} staffView={false} filter={(r) => r.brokerId === broker.id} columns={['listingId', 'contactName', 'channel', 'cardLanguage', 'messageStatus', 'includesBoundary', 'refAttached', 'clicks', 'createdAt']} />
     </div>
   )
 }

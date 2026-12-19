@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import { brand } from '../../config/brand'
+import { completionScore } from '../../config/completion'
 import { LOGIN_REQUIRED_ACTIONS, PHASE1_ACTION_TYPES } from '../../data/buyerLead'
-import { COMPLAINT_TYPES } from '../../data/complaint'
+import { REPORT_REASONS } from '../../data/complaint'
 import { TRACKED_DOCUMENT_TYPES } from '../../data/listing'
 import { AVAILABILITY } from '../../data/listingDocument'
 import { db, derived, useRows } from '../../store/store'
-import { useSession } from '../../store/session'
-import { notifyMeForDocument, reportListingIssue, submitHubRequest, toggleSave } from '../../store/workflows'
+import { setReturnTo, useSession } from '../../store/session'
+import { notifyMeForDocument, recordShareClick, reportListingIssue, submitHubRequest, toggleSave } from '../../store/workflows'
 import { copyText, currentOrigin, openExternal } from '../../lib/dom'
 import { date, fill, humanize } from '../../lib/format'
 import type { EntityRecord } from '../../lib/entity'
@@ -34,8 +35,9 @@ function shareUrl(listingId: string) {
 function RequestHub({ listing, docs }: { listing: EntityRecord; docs: EntityRecord[] }) {
   const { actor, isGuest, persona } = useSession()
   const account = db.get('account', persona.accountId)
-  const [action, setAction] = useState<string | null>(null)
-  const [form, setForm] = useState({ name: String(account?.name ?? ''), mobile: String(account?.mobile ?? ''), budget: '', timeline: '', question: '', consent: false, docId: '' })
+  const initialAction = new URLSearchParams(useLocation().search).get('action')
+  const [action, setAction] = useState<string | null>(initialAction && (PHASE1_ACTION_TYPES as readonly string[]).includes(initialAction) ? initialAction : null)
+  const [form, setForm] = useState({ name: String(account?.name ?? ''), mobile: String(account?.mobile ?? ''), budget: '', timeline: '', question: '', consent: false, docId: '', visitSlotAt: '' })
   const [errors, setErrors] = useState<string[]>([])
   const [doneId, setDoneId] = useState('')
   const needsLogin = action != null && isGuest && (LOGIN_REQUIRED_ACTIONS as readonly string[]).includes(action)
@@ -50,7 +52,7 @@ function RequestHub({ listing, docs }: { listing: EntityRecord; docs: EntityReco
 
   const submit = () => {
     const res = submitHubRequest(
-      { actionType: String(action), listingId: listing.id, buyerAccountId: persona.accountId, name: form.name, mobile: form.mobile, budget: form.budget ? Number(form.budget) : null, timeline: form.timeline, question: form.question, consent: form.consent, docId: form.docId },
+      { actionType: String(action), listingId: listing.id, buyerAccountId: persona.accountId, name: form.name, mobile: form.mobile, budget: form.budget ? Number(form.budget) : null, timeline: form.timeline, question: form.question, consent: form.consent, docId: form.docId, visitSlotAt: form.visitSlotAt },
       actor,
     )
     if (res.ok) setDoneId(res.record.id)
@@ -69,7 +71,7 @@ function RequestHub({ listing, docs }: { listing: EntityRecord; docs: EntityReco
       </div>
       <Modal open={action != null} title={fill(S.pdp.hubFormTitle, { action: action ? S.pdp.actionLabels[action] : '' })} onClose={() => setAction(null)}>
         {needsLogin ? (
-          <EmptyState title={S.pdp.loginNeeded} body={S.common.signInRequiredBody} action={<ButtonLink to="/signup">{S.common.goToSignIn}</ButtonLink>} />
+          <EmptyState title={S.pdp.loginNeeded} body={S.common.signInRequiredBody} action={<ButtonLink to="/signup" onClick={() => setReturnTo(`/listings/${listing.id}?action=${String(action)}`)}>{S.common.goToSignIn}</ButtonLink>} />
         ) : doneId ? (
           <div className="space-y-s3">
             <Alert tone="success" title={fill(S.pdp.hubThanks, { id: doneId })}>
@@ -90,6 +92,9 @@ function RequestHub({ listing, docs }: { listing: EntityRecord; docs: EntityReco
             <TextField id="hub-mobile" label={S.search.mobileLabel} type="tel" inputMode="tel" value={form.mobile} onChange={(v) => setForm({ ...form, mobile: v })} required />
             {action === 'DOCUMENT_ACCESS' ? (
               <SelectField id="hub-doc" label={S.pdp.documentsTitle} value={form.docId} onChange={(v) => setForm({ ...form, docId: v })} options={requestableDocs.map((d) => d.id)} labels={Object.fromEntries(requestableDocs.map((d) => [d.id, humanize(d.documentType)]))} required />
+            ) : null}
+            {action === 'SITE_VISIT' ? (
+              <TextField id="hub-slot" label={S.pdp.visitSlot} hint={S.pdp.visitSlotHint} type="datetime-local" value={form.visitSlotAt} onChange={(v) => setForm({ ...form, visitSlotAt: v })} required />
             ) : null}
             {action === 'FINANCING' || action === 'BOOKING' || action === 'CALLBACK' ? (
               <div className="grid gap-s4 sm:grid-cols-2">
@@ -175,7 +180,7 @@ function SaveShareReport({ listing }: { listing: EntityRecord }) {
 
       <Modal open={reporting} title={S.pdp.reportTitle} onClose={() => setReporting(false)}>
         {isGuest ? (
-          <EmptyState title={S.common.signInRequired} body={S.pdp.reportBody} action={<ButtonLink to="/signup">{S.common.goToSignIn}</ButtonLink>} />
+          <EmptyState title={S.common.signInRequired} body={S.pdp.reportBody} action={<ButtonLink to="/signup" onClick={() => setReturnTo(`/listings/${listing.id}`)}>{S.common.goToSignIn}</ButtonLink>} />
         ) : ticket ? (
           <Alert tone="success">{fill(S.pdp.reportThanks, { ticket })}</Alert>
         ) : (
@@ -191,7 +196,7 @@ function SaveShareReport({ listing }: { listing: EntityRecord }) {
           >
             <p className="text-sm text-content-subtle">{S.pdp.reportBody}</p>
             <ErrorList title={S.common.errorsTitle} errors={rErrors} />
-            <SelectField id="report-type" label={S.pdp.reportType} value={rType} onChange={setRType} options={COMPLAINT_TYPES} required />
+            <SelectField id="report-type" label={S.pdp.reportType} value={rType} onChange={setRType} options={REPORT_REASONS} required />
             <TextArea id="report-text" label={S.pdp.reportDetails} value={rText} onChange={setRText} required />
             <div className="flex justify-end">
               <Button type="submit">{S.common.submit}</Button>
@@ -213,6 +218,10 @@ export default function ListingDetail() {
   const listing = listings.find((l) => l.id === id)
   const live = listings.filter((l) => l.status === 'VERIFIED' && l.id !== id)
   const { persona } = useSession()
+  const ref = new URLSearchParams(useLocation().search).get('ref')
+  useEffect(() => {
+    if (id && ref) recordShareClick(ref, id)
+  }, [id, ref])
   useEffect(() => {
     if (id) db.track(listing ? 'pdp_viewed' : 'pdp_load_failed', { entityId: id, status: listing?.status ?? 'NOT_FOUND' }, persona.role)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- log once per page open, not on every listing edit
@@ -289,6 +298,7 @@ export default function ListingDetail() {
                 { key: 'road', label: S.pdp.road, value: listing.roadAccess ? humanize(listing.roadType) : S.common.no },
                 { key: 'landmark', label: S.pdp.landmark, value: String(listing.landmark || '—') },
                 { key: 'id', label: S.pdp.listingId, value: String(listing.listingId) },
+                { key: 'comp', label: S.pdp.completeness, value: completionScore(listing, docs.filter((x) => x.listingId === listing.id && x.reviewStatus !== 'REJECTED').map((x) => String(x.documentType))).band },
               ]}
             />
           </Card>

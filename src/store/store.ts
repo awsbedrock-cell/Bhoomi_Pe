@@ -81,6 +81,19 @@ function validate(key: string, record: EntityRecord): { record: EntityRecord; fi
   return { record: ruled.record, fieldErrors, errors: ruled.errors }
 }
 
+const CONFLICT_MESSAGE = 'This record belongs to your own customer account. Another employee must handle it — the attempt was recorded.'
+
+/** PD-011: is this staff member's linked customer account the owner of the record? */
+function ownsRecord(actor: Actor, record: EntityRecord): boolean {
+  if (!actor.id?.startsWith('emp-')) return false
+  const linked = String((state.employee ?? []).find((e) => e.id === actor.id)?.linkedAccountId ?? '')
+  if (!linked) return false
+  const direct = ['buyerId', 'ownerUserId', 'complainantAccountId', 'submittedByUserId', 'accountId'].some((f) => record[f] === linked)
+  const viaSeller = record.sellerId ? (state.seller ?? []).some((x) => x.id === record.sellerId && x.accountId === linked) : false
+  const viaBroker = record.brokerId ? (state.broker ?? []).some((x) => x.id === record.brokerId && x.accountId === linked) : false
+  return direct || viaSeller || viaBroker
+}
+
 /** Applies a transition's declared effects (create / update other records) inside the same commit. */
 function applyEffects(start: State, effects: readonly Effect[] | undefined, source: EntityRecord, actor: Actor): State {
   let next = start
@@ -132,6 +145,10 @@ export const db = {
   update(key: EntityKey, id: string, patch: Record<string, unknown>, actor: Actor): WriteResult {
     const current = db.get(key, id)
     if (!current) return { ok: false, fieldErrors: {}, errors: ['Record not found'] }
+    const meta = metaOf(key)
+    const roe = meta.reviewOnEdit
+    const changed = roe ? roe.fields.some((f) => f in patch && JSON.stringify(patch[f]) !== JSON.stringify(current[f])) : false
+    if (roe && meta.statusField && changed && roe.from.includes(String(current[meta.statusField]))) patch = { ...patch, [meta.statusField]: roe.to }
     const v = validate(key, { ...current, ...patch, id })
     if (Object.keys(v.fieldErrors).length || v.errors.length) return { ok: false, fieldErrors: v.fieldErrors, errors: v.errors }
     commit(withAudit({ ...state, [key]: state[key].map((r) => (r.id === id ? v.record : r)) }, audit(actor, `${key}.update`, key, id, 'ALLOWED', Object.keys(patch).join(', '))))
@@ -153,9 +170,15 @@ export const db = {
       commit(withAudit(state, audit(actor, `${key}.${action}`, key, id, 'BLOCKED', 'Role has no permission for this action in this state', from)))
       return { ok: false, fieldErrors: {}, errors: ['You do not have permission to do this — the attempt was recorded.'] }
     }
-    const moved = applyTransition(current, t, meta.statusField, inputs)
+    if (ownsRecord(actor, current)) {
+      commit(withAudit(state, audit(actor, `${key}.${action}`, key, id, 'BLOCKED', 'Staff cannot act on their own records (User Onboarding PD-011)', from)))
+      return { ok: false, fieldErrors: {}, errors: [CONFLICT_MESSAGE] }
+    }
+    // `_actor*` keys let guards and set-rules see who is acting (e.g. appeal reviewer ≠ decider); they are never stored.
+    const moved = applyTransition(current, t, meta.statusField, { ...inputs, _actorId: actor.id ?? '', _actorRole: actor.role })
     if (moved.errors.length) return { ok: false, fieldErrors: {}, errors: moved.errors }
-    const v = validate(key, moved.record)
+    const clean = Object.fromEntries(Object.entries(moved.record).filter(([k]) => !k.startsWith('_'))) as EntityRecord
+    const v = validate(key, clean)
     if (Object.keys(v.fieldErrors).length || v.errors.length) return { ok: false, fieldErrors: v.fieldErrors, errors: v.errors }
     const relatedErrors = checkRelated(t.related, v.record, (e) => state[e] ?? [])
     if (relatedErrors.length) return { ok: false, fieldErrors: {}, errors: relatedErrors }

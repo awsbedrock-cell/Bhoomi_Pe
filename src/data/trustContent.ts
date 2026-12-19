@@ -14,6 +14,8 @@ export type TrustContent = {
   title: string
   language: string
   durationSeconds: number
+  /** Stored file location after upload. TODO(real): signed upload to storage + CDN URL (FR-004, FR-006). */
+  mediaUrl: string
   status: (typeof TRUST_STATUSES)[number]
   sourceFlagged: boolean
   reviewNote: string
@@ -27,6 +29,7 @@ export const trustContentSpec: EntitySpec = {
   title: { label: 'Title', required: true, min: 4, max: 120 },
   language: { label: 'Language', required: true, enum: ['EN', 'HI', 'OD'] },
   durationSeconds: { label: 'Duration (s)', type: 'number', min: 0, max: 600 },
+  mediaUrl: { label: 'Media file link', max: 500 },
   reviewNote: { label: 'Review note', max: 1000 },
 }
 
@@ -46,6 +49,7 @@ export const trustContentMeta: EntityMeta = {
     { key: 'title', input: 'text' },
     { key: 'language', input: 'select', options: ['EN', 'HI', 'OD'] },
     { key: 'durationSeconds', input: 'number' },
+    { key: 'mediaUrl', input: 'text' },
     { key: 'status', input: 'readonly', locked: true },
     { key: 'sourceFlagged', input: 'checkbox', staffOnly: true, locked: true },
     { key: 'reviewNote', input: 'textarea', staffOnly: true, locked: true },
@@ -59,7 +63,9 @@ export const trustContentMeta: EntityMeta = {
     { action: 'publish', label: 'Publish to listing', from: ['APPROVED'], to: 'PUBLISHED', actors: REVIEW, tone: 'primary', prdRef: 'Trust Content §17' },
     { action: 'remove', label: 'Remove from listing', from: ['PUBLISHED'], to: 'REMOVED', actors: REVIEW, inputs: ['reviewNote'], guards: [{ field: 'reviewNote', op: 'minLength', value: 10, message: 'Give a reason (at least 10 characters)' }], set: { sourceFlagged: { literal: true } }, tone: 'danger', prdRef: 'Trust Content FR-009' },
   ],
+  reviewOnEdit: { fields: ['listingId', 'geographyId', 'title', 'language', 'mediaUrl', 'contentType'], from: ['APPROVED', 'PUBLISHED', 'REJECTED', 'EDIT_REQUIRED'], to: 'UNDER_REVIEW' },
   rules: [
+    { kind: 'guard', id: 'tc-link-one', when: [{ field: 'listingId', op: 'truthy' }], require: [{ field: 'geographyId', op: 'falsy' }], message: 'Link the content to a listing or to an area — not both', prdRef: 'Trust Content BR-003' },
     { kind: 'guard', id: 'tc-link', require: [{ field: 'listingId', op: 'anyOf', other: ['listingId', 'geographyId'] }], message: 'Link the content to a listing or to an area', prdRef: 'Trust Content FR-003, FR-007' },
     { kind: 'compute', id: 'tc-buyer-visible', field: 'buyerVisible', label: 'Shown on property page', cases: [{ when: [{ field: 'status', op: 'eq', value: 'PUBLISHED' }], value: { literal: true } }], otherwise: { literal: false }, prdRef: 'Trust Content: only PUBLISHED reaches buyers' },
   ],
@@ -68,9 +74,9 @@ export const trustContentMeta: EntityMeta = {
 }
 
 export const trustContents: TrustContent[] = [
-  { id: 'tc-001', listingId: 'lst-001', geographyId: '', contentType: 'WALKTHROUGH_VIDEO', title: 'Walk around the Bentapur farmland', language: 'OD', durationSeconds: 95, status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-02T06:00:00.000Z' },
-  { id: 'tc-002', listingId: 'lst-001', geographyId: '', contentType: 'BOUNDARY_REEL', title: 'Boundary stones, all four corners', language: 'OD', durationSeconds: 40, status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-02T06:10:00.000Z' },
-  { id: 'tc-003', listingId: 'lst-003', geographyId: '', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Owner explains the orchard (Odia)', language: 'OD', durationSeconds: 60, status: 'UNDER_REVIEW', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-27T06:00:00.000Z' },
-  { id: 'tc-004', listingId: 'lst-002', geographyId: '', contentType: 'PHOTO_GALLERY', title: 'Patia plot — road and frontage', language: 'EN', durationSeconds: 0, status: 'APPROVED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-13T06:00:00.000Z' },
-  { id: 'tc-005', listingId: '', geographyId: 'geo-puri', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Puri district: roads, water and land records explained (Odia)', language: 'OD', durationSeconds: 120, status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-20T06:00:00.000Z' },
+  { id: 'tc-001', listingId: 'lst-001', geographyId: '', contentType: 'WALKTHROUGH_VIDEO', title: 'Walk around the Bentapur farmland', language: 'OD', durationSeconds: 95, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-02T06:00:00.000Z' },
+  { id: 'tc-002', listingId: 'lst-001', geographyId: '', contentType: 'BOUNDARY_REEL', title: 'Boundary stones, all four corners', language: 'OD', durationSeconds: 40, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-02T06:10:00.000Z' },
+  { id: 'tc-003', listingId: 'lst-003', geographyId: '', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Owner explains the orchard (Odia)', language: 'OD', durationSeconds: 60, mediaUrl: '', status: 'UNDER_REVIEW', sourceFlagged: false, reviewNote: '', createdBy: 'emp-007', createdAt: '2026-11-27T06:00:00.000Z' },
+  { id: 'tc-004', listingId: 'lst-002', geographyId: '', contentType: 'PHOTO_GALLERY', title: 'Patia plot — road and frontage', language: 'EN', durationSeconds: 0, mediaUrl: '', status: 'APPROVED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-13T06:00:00.000Z' },
+  { id: 'tc-005', listingId: '', geographyId: 'geo-puri', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Puri district: roads, water and land records explained (Odia)', language: 'OD', durationSeconds: 120, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-20T06:00:00.000Z' },
 ]

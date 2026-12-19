@@ -66,7 +66,13 @@ export const employeeMeta: EntityMeta = {
     { action: 'approve_agent', label: 'Approve field agent access', from: ['PENDING_APPROVAL'], to: 'ACTIVE', actors: ['ADMIN'], inputs: ['approvedBy'], guards: [{ field: 'approvedBy', op: 'truthy', message: 'Record the approving Admin' }], prdRef: 'User Onboarding FR-008, PD-014 (Admin-approved agent role)' },
     { action: 'reject_agent', label: 'Reject request', from: ['PENDING_APPROVAL'], to: 'REJECTED', actors: ['ADMIN'], tone: 'danger', prdRef: 'User Onboarding FR-008' },
     { action: 'reject_admin', label: 'Reject Admin request', from: ['PENDING_ADMIN_APPROVAL'], to: 'REJECTED', actors: ['ADMIN'], tone: 'danger', prdRef: 'PD-019' },
-    { action: 'deactivate', label: 'Deactivate access', from: ['ACTIVE'], to: 'DEACTIVATED', actors: ['ADMIN'], inputs: ['deactivationReason'], guards: [{ field: 'deactivationReason', op: 'minLength', value: 10, message: 'Give a reason of at least 10 characters' }], tone: 'danger', prdRef: 'PD-006, PD-021' },
+    { action: 'deactivate', label: 'Deactivate access', from: ['ACTIVE'], to: 'DEACTIVATED', actors: ['ADMIN'], inputs: ['deactivationReason'], guards: [{ field: 'deactivationReason', op: 'minLength', value: 10, message: 'Give a reason of at least 10 characters' }], effects: [
+      { kind: 'update', entity: 'complaint', foreignKey: 'ownerId', localKey: 'id', where: [{ field: 'status', op: 'notIn', value: ['CLOSED'] }], values: { ownerId: { field: 'teamLeadId' } } },
+      { kind: 'update', entity: 'siteVisit', foreignKey: 'coordinatorUserId', localKey: 'id', where: [{ field: 'status', op: 'notIn', value: ['COMPLETED', 'CANCELLED', 'NO_SHOW'] }], values: { coordinatorUserId: { field: 'teamLeadId' } } },
+      { kind: 'update', entity: 'fieldCheckTask', foreignKey: 'assignedTo', localKey: 'id', where: [{ field: 'status', op: 'notIn', value: ['DONE', 'CANCELLED'] }], values: { assignedTo: { field: 'teamLeadId' } } },
+      { kind: 'update', entity: 'monitoringFieldTask', foreignKey: 'assignedTo', localKey: 'id', where: [{ field: 'status', op: 'notIn', value: ['DONE', 'COMPLETED', 'CANCELLED'] }], values: { assignedTo: { field: 'teamLeadId' } } },
+      { kind: 'create', entity: 'notification', when: [{ field: 'teamLeadId', op: 'truthy' }], values: { recipientRole: { literal: 'ADMIN' }, title: { template: 'Open work of {name} moved to their team lead' }, body: { field: 'deactivationReason' }, link: { literal: '/admin/access' }, read: { literal: false } } },
+    ], tone: 'danger', prdRef: 'PD-006 (immediate), PD-021 (open work goes to the team lead)' },
     { action: 'reactivate', label: 'Reactivate', from: ['DEACTIVATED'], to: 'ACTIVE', actors: ['ADMIN'], prdRef: 'Account states' },
   ],
   rules: [

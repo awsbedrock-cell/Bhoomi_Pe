@@ -6,7 +6,7 @@ export const EVENT_TYPES = [
   'search_query_submitted', 'search_no_result', 'listing_impression', 'listing_card_tapped', 'pdp_viewed', 'map_boundary_viewed',
   'trust_content_played', 'listing_saved', 'listing_unsaved', 'buyer_share_generated', 'share_card_generated', 'deal_dashboard_opened',
   'seller_demand_opened', 'monitoring_overview_opened', 'lead_submitted', 'guest_saves_promoted', 'share_link_copied',
-  'map_pin_clicked', 'pdp_load_failed', 'save_failed', 'monitoring_recheck_requested',
+  'map_pin_clicked', 'share_link_opened', 'pdp_load_failed', 'save_failed', 'monitoring_recheck_requested',
 ] as const
 
 export type AnalyticsEvent = {

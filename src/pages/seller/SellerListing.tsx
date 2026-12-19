@@ -11,6 +11,8 @@ import { Button } from '../../components/ui/Button'
 import { TextField } from '../../components/ui/Field'
 import { addListingPhoto } from '../../store/workflows'
 import { readImageAsDataUrl } from '../../lib/dom'
+import { DealPrices } from '../../components/domain/AgreedPrice'
+import { completionScore } from '../../config/completion'
 import { StatusBadge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { ButtonLink } from '../../components/ui/Button'
@@ -81,10 +83,12 @@ export default function SellerListing() {
   const { id } = useParams()
   const { persona, actor } = useSession()
   const seller = useRows('seller').find((s) => s.accountId === persona.accountId)
+  const uploaded = useRows('listingDocument').filter((x) => x.listingId === id && x.reviewStatus !== 'REJECTED').map((x) => String(x.documentType))
   const listing = useRecord('listing', id)
   const requests = useRows('moreInfoRequest').filter((m) => m.listingId === id && m.status === 'OPEN')
   if (!seller || !listing || listing.sellerId !== seller.id) return <EmptyState title={S.pdp.notFound} />
   const d = derived('listing', listing)
+  const score = completionScore(listing, uploaded)
   const canSubmit = Boolean(derived('seller', seller).canSubmitListing)
 
   return (
@@ -116,10 +120,22 @@ export default function SellerListing() {
               <Alert tone={d.completeness === 'Complete' ? 'success' : 'warning'} title={S.seller.completeness}>
                 {d.completeness === 'Complete' ? S.seller.complete : String(d.completeness)}
               </Alert>
+              <div className="rounded-md border border-border p-s4" data-testid="completion-score">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium text-content">{S.seller.scoreTitle}</span>
+                  <span className="font-display text-2xl text-primary">{score.percent}%</span>
+                </div>
+                <progress className="mt-s2 h-2 w-full overflow-hidden rounded-pill accent-primary" value={score.percent} max={100} aria-label={S.seller.scoreTitle} />
+                {score.missing.length ? (
+                  <p className="mt-s2 text-xs text-content-subtle">{fill(S.seller.scoreRaise, { items: score.missing.slice(0, 3).map((m) => `${m.label} (+${m.points})`).join(', ') })}</p>
+                ) : null}
+                <p className="mt-s1 text-xs text-content-subtle">{S.seller.scoreNote}</p>
+              </div>
               {!canSubmit ? <Alert tone="info">{S.seller.kycToGoLive}</Alert> : null}
             </div>
             <TransitionActions entity="listing" record={listing} actor={actor} />
           </Card>
+          <DealPrices listingIds={[listing.id]} />
           <ListingPhotos listingId={listing.id} />
           <Card>
             <CardHeader title={S.seller.moreInfoTitle} />

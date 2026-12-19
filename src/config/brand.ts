@@ -23,4 +23,13 @@ export const brand = {
     { code: 'HI', label: 'हिन्दी' },
     { code: 'OD', label: 'ଓଡ଼ିଆ' },
   ],
+  /** Share cards reach buyers in more regions than sign-up covers (Marketing Assets PD-009). */
+  cardLanguages: [
+    { code: 'EN', label: 'English' },
+    { code: 'HI', label: 'हिन्दी' },
+    { code: 'OD', label: 'ଓଡ଼ିଆ' },
+    { code: 'KN', label: 'ಕನ್ನಡ' },
+    { code: 'TE', label: 'తెలుగు' },
+    { code: 'TA', label: 'தமிழ்' },
+  ],
 } as const

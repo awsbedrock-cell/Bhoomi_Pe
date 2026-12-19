@@ -4,6 +4,7 @@ import { db, useRecord } from '../../store/store'
 import { useSession } from '../../store/session'
 import { validateField } from '../../lib/validation'
 import { fill, humanize } from '../../lib/format'
+import { requestDeletion } from '../../store/workflows'
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card, CardHeader } from '../../components/ui/Card'
@@ -86,6 +87,24 @@ export default function Account() {
                 {S.common.confirm}
               </Button>
             </form>
+          </Card>
+          <Card>
+            <CardHeader title={S.account.deleteTitle} subtitle={S.account.deleteBody} />
+            {account.deletionRequestedAt ? (
+              <Alert tone="info">{S.account.deleteRequested}</Alert>
+            ) : (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => {
+                  const res = requestDeletion(account.id, actor)
+                  setErr(res.ok ? '' : res.errors.join(' '))
+                  if (res.ok) setMsg(S.account.deleteRequested)
+                }}
+              >
+                {S.account.deleteAction}
+              </Button>
+            )}
           </Card>
         </div>
       </div>

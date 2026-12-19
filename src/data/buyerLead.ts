@@ -30,6 +30,11 @@ export type BuyerLead = {
   status: (typeof LEAD_STATUSES)[number]
   intentLevel: (typeof INTENT_LEVELS)[number]
   routedBrokerId: string
+  triedBrokerIds: string[]
+  routingReason: string
+  brokerRespondBy: string
+  brokerRespondedAt: string
+  visitSlotAt: string
   outOfArea: boolean
   repeatCount: number
   adminNote: string
@@ -69,6 +74,10 @@ export const buyerLeadMeta: EntityMeta = {
     { key: 'status', input: 'readonly', locked: true },
     { key: 'intentLevel', input: 'select', options: INTENT_LEVELS, staffOnly: true },
     { key: 'routedBrokerId', input: 'ref', ref: 'broker', staffOnly: true },
+    { key: 'routingReason', input: 'readonly', staffOnly: true, locked: true },
+    { key: 'brokerRespondBy', input: 'datetime', staffOnly: true, locked: true },
+    { key: 'brokerRespondedAt', input: 'datetime', staffOnly: true, locked: true },
+    { key: 'visitSlotAt', input: 'datetime', locked: true },
     { key: 'outOfArea', input: 'checkbox', staffOnly: true },
     { key: 'repeatCount', input: 'readonly', staffOnly: true, locked: true },
     { key: 'adminNote', input: 'textarea', staffOnly: true },
@@ -83,6 +92,11 @@ export const buyerLeadMeta: EntityMeta = {
   rules: [
     { kind: 'guard', id: 'lead-consent', require: [{ field: 'consent', op: 'eq', value: true }], message: 'Consent to be contacted is required for every request (BuyerLead.consent is always true)', prdRef: 'Request Hub data model' },
     { kind: 'guard', id: 'lead-admin-note', when: [{ field: 'source', op: 'eq', value: 'ADMIN_MANUAL' }], require: [{ field: 'adminNote', op: 'minLength', value: 5 }], message: 'Admin-created leads need an admin note', prdRef: 'BuyerLead.admin_note' },
+    { kind: 'compute', id: 'lead-response', field: 'responseStatus', label: 'Broker response', cases: [
+      { when: [{ field: 'routedBrokerId', op: 'falsy' }], value: { literal: 'Not routed' } },
+      { when: [{ field: 'brokerRespondedAt', op: 'truthy' }], value: { literal: 'Responded' } },
+      { when: [{ field: 'brokerRespondBy', op: 'past' }], value: { literal: 'Missed' } },
+    ], otherwise: { literal: 'Waiting for the broker' }, prdRef: 'Lead Routing PD-005, PD-007' },
     { kind: 'compute', id: 'lead-mobile-display', field: 'mobileDisplay', label: 'Mobile', cases: [], otherwise: { format: 'last4', field: 'mobile' }, prdRef: 'BuyerLead.mobile_display (last 4 digits only)' },
   ],
   prd: ['buyer-request-hub', 'admin-crm-lead'],
@@ -90,11 +104,11 @@ export const buyerLeadMeta: EntityMeta = {
 }
 
 export const buyerLeads: BuyerLead[] = [
-  { id: 'led-001', buyerAccountId: 'acc-002', name: 'Priya Mohanty', mobile: '9861023456', actionType: 'SITE_VISIT', listingId: 'lst-001', source: 'APP_PDP', budget: 4500000, timeline: 'Within 3 months', question: 'Is the borewell working?', consent: true, status: 'ROUTED', intentLevel: 'SERIOUS', routedBrokerId: '', outOfArea: false, repeatCount: 0, adminNote: '', createdAt: '2026-12-02T10:00:00.000Z' },
-  { id: 'led-002', buyerAccountId: 'acc-005', name: 'Amit Agarwal', mobile: '9938056789', actionType: 'BOOKING', listingId: 'lst-002', source: 'APP_PDP', budget: 8000000, timeline: 'Immediate', question: '', consent: true, status: 'ROUTED', intentLevel: 'BOOKING_STAGE', routedBrokerId: 'brk-001', outOfArea: false, repeatCount: 0, adminNote: '', createdAt: '2026-11-25T08:00:00.000Z' },
-  { id: 'led-003', buyerAccountId: 'acc-002', name: 'Priya Mohanty', mobile: '9861023456', actionType: 'DOCUMENT_ACCESS', listingId: 'lst-001', source: 'APP_PDP', budget: null, timeline: '', question: 'Need the EC for my lawyer', consent: true, status: 'ROUTED', intentLevel: 'SERIOUS', routedBrokerId: '', outOfArea: false, repeatCount: 0, adminNote: '', createdAt: '2026-12-03T10:00:00.000Z' },
-  { id: 'led-004', buyerAccountId: '', name: 'Suresh Pattnaik', mobile: '9437123987', actionType: 'CALLBACK', listingId: 'lst-003', source: 'WHATSAPP_OFFLINE', budget: 2000000, timeline: '6 months', question: 'Can I visit on a Sunday?', consent: true, status: 'ROUTED', intentLevel: 'INTERESTED', routedBrokerId: '', outOfArea: false, repeatCount: 0, adminNote: 'Called the helpline from a WhatsApp forward', createdAt: '2026-12-10T12:00:00.000Z' },
-  { id: 'led-005', buyerAccountId: 'acc-005', name: 'Amit Agarwal', mobile: '9938056789', actionType: 'FINANCING', listingId: 'lst-002', source: 'APP_PDP', budget: 8000000, timeline: 'Immediate', question: 'Need a loan for 60%', consent: true, status: 'ROUTED', intentLevel: 'BOOKING_STAGE', routedBrokerId: '', outOfArea: false, repeatCount: 0, adminNote: '', createdAt: '2026-11-26T08:00:00.000Z' },
-  { id: 'led-006', buyerAccountId: '', name: 'Unknown caller', mobile: '9000000001', actionType: 'CALLBACK', listingId: 'lst-004', source: 'APP_SEARCH', budget: null, timeline: '', question: 'call me call me call me', consent: true, status: 'SPAM_SUSPECTED', intentLevel: 'CASUAL', routedBrokerId: '', outOfArea: false, repeatCount: 0, adminNote: '', createdAt: '2026-12-12T02:00:00.000Z' },
-  { id: 'led-007', buyerAccountId: 'acc-002', name: 'Priya Mohanty', mobile: '9861023456', actionType: 'BOOKING', listingId: 'lst-001', source: 'APP_PDP', budget: 4500000, timeline: 'Within 3 months', question: '', consent: true, status: 'ROUTED', intentLevel: 'BOOKING_STAGE', routedBrokerId: '', outOfArea: false, repeatCount: 0, adminNote: '', createdAt: '2026-12-14T10:00:00.000Z' },
+  { id: 'led-001', buyerAccountId: 'acc-002', name: 'Priya Mohanty', mobile: '9861023456', actionType: 'SITE_VISIT', listingId: 'lst-001', source: 'APP_PDP', budget: 4500000, timeline: 'Within 3 months', question: 'Is the borewell working?', consent: true, status: 'ROUTED', intentLevel: 'SERIOUS', routedBrokerId: '', triedBrokerIds: [], routingReason: '', brokerRespondBy: '', brokerRespondedAt: '', visitSlotAt: '', outOfArea: false, repeatCount: 0, adminNote: '', createdAt: '2026-12-02T10:00:00.000Z' },
+  { id: 'led-002', buyerAccountId: 'acc-005', name: 'Amit Agarwal', mobile: '9938056789', actionType: 'BOOKING', listingId: 'lst-002', source: 'APP_PDP', budget: 8000000, timeline: 'Immediate', question: '', consent: true, status: 'ROUTED', intentLevel: 'BOOKING_STAGE', routedBrokerId: 'brk-001', triedBrokerIds: ['brk-001'], routingReason: '', brokerRespondBy: '', brokerRespondedAt: '2026-12-01T06:00:00.000Z', visitSlotAt: '', outOfArea: false, repeatCount: 0, adminNote: '', createdAt: '2026-11-25T08:00:00.000Z' },
+  { id: 'led-003', buyerAccountId: 'acc-002', name: 'Priya Mohanty', mobile: '9861023456', actionType: 'DOCUMENT_ACCESS', listingId: 'lst-001', source: 'APP_PDP', budget: null, timeline: '', question: 'Need the EC for my lawyer', consent: true, status: 'ROUTED', intentLevel: 'SERIOUS', routedBrokerId: '', triedBrokerIds: [], routingReason: '', brokerRespondBy: '', brokerRespondedAt: '', visitSlotAt: '', outOfArea: false, repeatCount: 0, adminNote: '', createdAt: '2026-12-03T10:00:00.000Z' },
+  { id: 'led-004', buyerAccountId: '', name: 'Suresh Pattnaik', mobile: '9437123987', actionType: 'CALLBACK', listingId: 'lst-003', source: 'WHATSAPP_OFFLINE', budget: 2000000, timeline: '6 months', question: 'Can I visit on a Sunday?', consent: true, status: 'ROUTED', intentLevel: 'INTERESTED', routedBrokerId: '', triedBrokerIds: [], routingReason: '', brokerRespondBy: '', brokerRespondedAt: '', visitSlotAt: '', outOfArea: false, repeatCount: 0, adminNote: 'Called the helpline from a WhatsApp forward', createdAt: '2026-12-10T12:00:00.000Z' },
+  { id: 'led-005', buyerAccountId: 'acc-005', name: 'Amit Agarwal', mobile: '9938056789', actionType: 'FINANCING', listingId: 'lst-002', source: 'APP_PDP', budget: 8000000, timeline: 'Immediate', question: 'Need a loan for 60%', consent: true, status: 'ROUTED', intentLevel: 'BOOKING_STAGE', routedBrokerId: '', triedBrokerIds: [], routingReason: '', brokerRespondBy: '', brokerRespondedAt: '', visitSlotAt: '', outOfArea: false, repeatCount: 0, adminNote: '', createdAt: '2026-11-26T08:00:00.000Z' },
+  { id: 'led-006', buyerAccountId: '', name: 'Unknown caller', mobile: '9000000001', actionType: 'CALLBACK', listingId: 'lst-004', source: 'APP_SEARCH', budget: null, timeline: '', question: 'call me call me call me', consent: true, status: 'SPAM_SUSPECTED', intentLevel: 'CASUAL', routedBrokerId: '', triedBrokerIds: [], routingReason: '', brokerRespondBy: '', brokerRespondedAt: '', visitSlotAt: '', outOfArea: false, repeatCount: 0, adminNote: '', createdAt: '2026-12-12T02:00:00.000Z' },
+  { id: 'led-007', buyerAccountId: 'acc-002', name: 'Priya Mohanty', mobile: '9861023456', actionType: 'BOOKING', listingId: 'lst-001', source: 'APP_PDP', budget: 4500000, timeline: 'Within 3 months', question: '', consent: true, status: 'ROUTED', intentLevel: 'BOOKING_STAGE', routedBrokerId: '', triedBrokerIds: [], routingReason: '', brokerRespondBy: '', brokerRespondedAt: '', visitSlotAt: '', outOfArea: false, repeatCount: 0, adminNote: '', createdAt: '2026-12-14T10:00:00.000Z' },
 ]

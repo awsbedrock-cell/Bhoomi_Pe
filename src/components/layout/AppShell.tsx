@@ -3,7 +3,9 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { brand } from '../../config/brand'
 import { personas } from '../../data/persona'
 import { signOut, useSession } from '../../store/session'
-import { db } from '../../store/store'
+import { db, useRecord } from '../../store/store'
+import { TERMS_VERSION } from '../../data/account'
+import { acceptTerms } from '../../store/workflows'
 import { scrollToTop, setDarkMode } from '../../lib/dom'
 import { fill } from '../../lib/format'
 import { S } from '../../strings/en'
@@ -60,6 +62,23 @@ function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => 
 
 /** Links shown in the top bar (right side); everything else lives in the menu drawer. */
 const TOP_PATHS = ['/', '/search', '/roadmap', '/dashboard']
+
+/** New terms version: the person accepts it at their next sign-in (User Onboarding PD-025). */
+function TermsBanner() {
+  const { persona, actor } = useSession()
+  const account = useRecord('account', persona.accountId)
+  if (!account || account.status !== 'ACTIVE' || !account.termsVersion || account.termsVersion === TERMS_VERSION) return null
+  return (
+    <div className="border-b border-accent/40 bg-accent-soft px-s4 py-s3 text-sm text-content" role="status" data-testid="terms-banner">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-s3">
+        <span>{S.common.termsChanged}</span>
+        <Button size="sm" onClick={() => acceptTerms(account.id, actor)}>
+          {S.common.acceptTerms}
+        </Button>
+      </div>
+    </div>
+  )
+}
 
 export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNode }) {
   const session = useSession()
@@ -176,6 +195,7 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
         </div>
       ) : null}
 
+      <TermsBanner />
       <main id="main" className={fullBleed ? '' : 'mx-auto min-w-0 max-w-7xl px-s4 py-s8 sm:px-s6'}>
         {children}
       </main>

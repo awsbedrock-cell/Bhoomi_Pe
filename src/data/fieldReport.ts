@@ -22,6 +22,7 @@ export type FieldReport = {
   reviewedBy: string
   rejectReason: string
   submittedAt: string
+  mediaRetainUntil: string
 }
 
 export const fieldReportSpec: EntitySpec = {
@@ -42,6 +43,7 @@ export const fieldReportMeta: EntityMeta = {
   statusField: 'adminStatus',
   spec: fieldReportSpec,
   fields: [
+    { key: 'mediaRetainUntil', input: 'date', locked: true, staffOnly: true },
     { key: 'listingId', input: 'ref', ref: 'listing' },
     { key: 'subscriptionId', input: 'ref', ref: 'monitoringSubscription' },
     { key: 'reportKind', input: 'select', options: REPORT_KINDS },
@@ -60,6 +62,7 @@ export const fieldReportMeta: EntityMeta = {
     { action: 'reject', label: 'Reject', from: ['PENDING'], to: 'REJECTED', actors: ['ADMIN'], inputs: ['rejectReason'], guards: [{ field: 'rejectReason', op: 'minLength', value: 5, message: 'Give a reason' }], tone: 'danger', prdRef: 'FieldReport.admin_status' },
   ],
   rules: [
+    { kind: 'set', id: 'fr-retention', when: [{ field: 'visitDate', op: 'truthy' }], set: { mediaRetainUntil: { daysAfter: 'visitDate', days: 1095 } }, prdRef: 'Remote Monitoring PD-005 — report media kept 3 years from the report date, even if the plan ends sooner' },
     { kind: 'compute', id: 'fr-owner-visible', field: 'ownerVisible', label: 'Shown to owner', cases: [{ when: [{ field: 'adminStatus', op: 'eq', value: 'APPROVED' }], value: { literal: true } }], otherwise: { literal: false }, prdRef: 'Monitoring Reports: only approved reports' },
   ],
   prd: ['admin-remote-monitoring-ops', 'buyer-monitoring-reports'],
@@ -67,6 +70,6 @@ export const fieldReportMeta: EntityMeta = {
 }
 
 export const fieldReports: FieldReport[] = [
-  { id: 'frp-001', listingId: 'lst-001', subscriptionId: 'mon-001', reportKind: 'SETUP_WALK', reportedBy: 'emp-007', visitDate: '2026-11-16', statusFlags: ['OK'], geoCheck: 'WITHIN_TOLERANCE', fieldNotes: 'All four boundary stones present.', summary: 'Setup walk done. All four boundary stones are in place and the land is unoccupied.', adminStatus: 'APPROVED', reviewedBy: 'emp-001', rejectReason: '', submittedAt: '2026-11-16T09:00:00.000Z' },
-  { id: 'frp-002', listingId: 'lst-001', subscriptionId: 'mon-001', reportKind: 'ROUTINE', reportedBy: 'emp-007', visitDate: '2026-12-15', statusFlags: ['NEEDS_ATTENTION'], geoCheck: 'WITHIN_TOLERANCE', fieldNotes: 'Fresh cattle shed poles near the west edge — may be a neighbour.', summary: '', adminStatus: 'PENDING', reviewedBy: '', rejectReason: '', submittedAt: '2026-12-15T09:00:00.000Z' },
+  { id: 'frp-001', listingId: 'lst-001', subscriptionId: 'mon-001', reportKind: 'SETUP_WALK', reportedBy: 'emp-007', visitDate: '2026-11-16', statusFlags: ['OK'], geoCheck: 'WITHIN_TOLERANCE', fieldNotes: 'All four boundary stones present.', summary: 'Setup walk done. All four boundary stones are in place and the land is unoccupied.', adminStatus: 'APPROVED', reviewedBy: 'emp-001', rejectReason: '', submittedAt: '2026-11-16T09:00:00.000Z', mediaRetainUntil: '2029-11-15T00:00:00.000Z' },
+  { id: 'frp-002', listingId: 'lst-001', subscriptionId: 'mon-001', reportKind: 'ROUTINE', reportedBy: 'emp-007', visitDate: '2026-12-15', statusFlags: ['NEEDS_ATTENTION'], geoCheck: 'WITHIN_TOLERANCE', fieldNotes: 'Fresh cattle shed poles near the west edge — may be a neighbour.', summary: '', adminStatus: 'PENDING', reviewedBy: '', rejectReason: '', submittedAt: '2026-12-15T09:00:00.000Z', mediaRetainUntil: '2029-12-14T00:00:00.000Z' },
 ]

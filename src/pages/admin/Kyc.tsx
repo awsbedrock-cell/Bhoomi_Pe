@@ -12,7 +12,7 @@ export default function Kyc() {
       <PageHeader title={S.admin.kycTitle} subtitle={S.admin.kycSubtitle} />
       <TabbedEntityScreens
         tabs={[
-          { id: 'sellers', label: S.admin.tabSellers, render: () => <EntityScreen entity="seller" actor={actor} staffView columns={['accountId', 'role', 'district', 'kycStatus', 'assistedOnboarding', 'agentId', 'rejectionCount']} /> },
+          { id: 'sellers', label: S.admin.tabSellers, render: () => <EntityScreen entity="seller" actor={actor} staffView columns={['accountId', 'role', 'district', 'kycStatus', 'kycWaiting', 'assistedOnboarding', 'agentId', 'rejectionCount']} /> },
           { id: 'brokers', label: S.admin.tabBrokers, render: () => <EntityScreen entity="broker" actor={actor} staffView canCreate createLabel={S.admin.addBroker} createWith={(data) => registerBroker(data, actor)} createFields={['name', 'mobileNumber', 'operatingDistrict', 'languages', 'pincodes']} createFixed={{ accountId: '', status: 'KYC_PENDING', previousStatus: '', isVerified: false, isPayoutEligible: false, responseTimeHours: 0, closureRatePercent: 0, rating: 0, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '' }} columns={['name', 'operatingDistrict', 'status', 'isVerified', 'routingScore']} /> },
 
         ]}

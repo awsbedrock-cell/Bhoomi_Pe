@@ -4,13 +4,14 @@
 import { useSyncExternalStore } from 'react'
 import { persist } from '../lib/persist'
 import { personas, type Persona } from '../data/persona'
+import { SESSION_HOURS } from '../data/account'
 import { db, type Actor } from './store'
 import { promoteGuestSaves } from './workflows'
 
 const findBy = (key: 'seller' | 'broker', accountId: string) => db.all(key).find((r) => r.accountId === accountId)?.id ?? ''
 
 /** `signedInAccountId` is set when someone signs up or signs in through the flow instead of picking a demo persona. */
-export type Session = { personaId: string; dark: boolean; guestSessionId: string; signedInAccountId: string }
+export type Session = { personaId: string; dark: boolean; guestSessionId: string; signedInAccountId: string; signedInAt: string }
 
 const KEY = 'session'
 const initial: Session = persist.get<Session>(KEY, {
@@ -18,14 +19,35 @@ const initial: Session = persist.get<Session>(KEY, {
   dark: false,
   guestSessionId: `gs-${Date.now().toString(36)}`,
   signedInAccountId: '',
+  signedInAt: '',
 })
 
-let session: Session = initial
+const CUSTOMER_ROLES = ['GUEST', 'BUYER', 'SELLER', 'BROKER']
+
+/**
+ * On load: a session past its length (30 days customers, 12 hours staff) or of a suspended / deleted account
+ * starts signed out (User Onboarding PD-028, PD-020).
+ */
+function expired(s: Session): boolean {
+  const p = personas.find((x) => x.id === s.personaId)
+  if (!p || p.role === 'GUEST') return false
+  const hours = CUSTOMER_ROLES.includes(p.role) ? SESSION_HOURS.customer : SESSION_HOURS.staff
+  const since = Date.parse(s.signedInAt)
+  const tooOld = !Number.isNaN(since) && Date.now() - since > hours * 3_600_000
+  const accountId = s.signedInAccountId || p.accountId
+  const blocked = accountId ? ['SUSPENDED', 'DELETED'].includes(String(db.get('account', accountId)?.status ?? '')) : false
+  const employee = p.employeeId ? db.get('employee', p.employeeId) : undefined
+  const deactivated = employee ? employee.status === 'DEACTIVATED' : false
+  return tooOld || blocked || deactivated
+}
+
+let session: Session = expired(initial) ? { ...initial, personaId: 'per-guest', signedInAccountId: '', signedInAt: '' } : initial
 const listeners = new Set<() => void>()
 
 function set(patch: Partial<Session>) {
   const wasGuest = session.personaId === 'per-guest' && !session.signedInAccountId
-  session = { ...session, ...patch }
+  const signingIn = ('personaId' in patch && patch.personaId !== 'per-guest') || Boolean(patch.signedInAccountId)
+  session = { ...session, ...patch, ...(signingIn ? { signedInAt: new Date().toISOString() } : 'personaId' in patch ? { signedInAt: '' } : {}) }
   const p = personas.find((x) => x.id === session.personaId)
   const accountId = session.signedInAccountId || p?.accountId || ''
   if (wasGuest && accountId) promoteGuestSaves(session.guestSessionId, accountId, { role: p?.role ?? 'BUYER', label: p?.label ?? '', id: accountId })
@@ -36,6 +58,16 @@ function set(patch: Partial<Session>) {
 /** Sign in as a demo persona (used by the Google demo chooser and the persona switcher). */
 export function signInPersona(personaId: string): void {
   set({ personaId, signedInAccountId: '' })
+}
+
+/** Where a guest was when sign-in interrupted an action; they go back there first (User Onboarding PD-018, US-008). */
+export function setReturnTo(path: string): void {
+  persist.set('returnTo', path)
+}
+export function takeReturnTo(): string {
+  const p = persist.get<string>('returnTo', '')
+  persist.remove('returnTo')
+  return p
 }
 
 export function signOut(): void {

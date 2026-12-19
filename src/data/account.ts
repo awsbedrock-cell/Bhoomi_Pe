@@ -9,7 +9,11 @@ export const SIGN_IN_METHODS = ['PHONE_OTP', 'GOOGLE'] as const
 export const ACCOUNT_STATUSES = ['INVITATION_PENDING', 'ACTIVE', 'SUSPENDED', 'DELETED'] as const
 
 /** OTP rules shared by every external sign-in (PD-015, PD-026). */
-export const OTP_RULES = { length: 6, validityMinutes: 10, maxWrongTries: 5, lockMinutes: 15 } as const
+export const OTP_RULES = { length: 6, validityMinutes: 10, maxWrongTries: 5, lockMinutes: 15, maxSendsPerHour: 5, maxCallsPerHour: 3 } as const
+/** Current terms & privacy version; a person accepts the new version at their next sign-in after a change (User Onboarding PD-025). TODO(real): Legal publishes versions. */
+export const TERMS_VERSION = 'v2'
+/** Session length: 30 days for customers, 12 hours for staff, one device at a time (PD-028). */
+export const SESSION_HOURS = { customer: 30 * 24, staff: 12 } as const
 
 export type Account = {
   id: string
@@ -23,6 +27,7 @@ export type Account = {
   status: (typeof ACCOUNT_STATUSES)[number]
   nameLocked: boolean
   termsVersion: string
+  deletionRequestedAt: string
   assistedBy: string
   suspendedReason: string
   recoveryReason: string
@@ -56,12 +61,14 @@ export const accountMeta: EntityMeta = {
     { key: 'status', input: 'readonly', locked: true },
     { key: 'nameLocked', input: 'checkbox', locked: true },
     { key: 'termsVersion', input: 'readonly', locked: true },
+    { key: 'deletionRequestedAt', input: 'datetime', locked: true },
     { key: 'assistedBy', input: 'ref', ref: 'employee', locked: true },
     { key: 'suspendedReason', input: 'textarea', staffOnly: true, locked: true },
     { key: 'recoveryReason', input: 'textarea', staffOnly: true, locked: true },
   ],
   transitions: [
     { action: 'confirm_invitation', label: 'Confirm invitation with OTP', from: ['INVITATION_PENDING'], to: 'ACTIVE', actors: ['BUYER', 'SELLER', 'BROKER', 'SYSTEM'], prdRef: 'PD-015' },
+    { action: 'process_deletion', label: 'Delete account (keep legal records)', from: ['ACTIVE', 'SUSPENDED'], to: 'DELETED', actors: ['ADMIN', 'LEGAL_RISK'], guards: [{ field: 'deletionRequestedAt', op: 'truthy', message: 'Only a deletion the person asked for can be processed' }], tone: 'danger', prdRef: 'User Onboarding PD-020 — deal, KYC and payment records are kept for the period Legal sets; everything else is removed' },
     { action: 'suspend', label: 'Suspend account', from: ['ACTIVE'], to: 'SUSPENDED', actors: ['ADMIN', 'LEGAL_RISK'], inputs: ['suspendedReason'], guards: [{ field: 'suspendedReason', op: 'minLength', value: 20, message: 'A suspension needs a reason of at least 20 characters' }], tone: 'danger', prdRef: 'PD-020' },
     { action: 'restore', label: 'Restore account', from: ['SUSPENDED'], to: 'ACTIVE', actors: ['ADMIN', 'LEGAL_RISK'], prdRef: 'PD-020' },
     { action: 'recover', label: 'Recover account to a new number', from: ['ACTIVE'], to: 'ACTIVE', actors: ['SUPPORT', 'ADMIN'], inputs: ['mobile', 'recoveryReason'], guards: [{ field: 'recoveryReason', op: 'minLength', value: 20, message: 'Record how the person proved who they are (at least 20 characters)' }], prdRef: 'User Onboarding FR-009, PD-016 (support-assisted recovery)' },
@@ -76,12 +83,12 @@ export const accountMeta: EntityMeta = {
 }
 
 export const accounts: Account[] = [
-  { id: 'acc-001', name: 'Ramesh Sahoo', mobile: '9437012345', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'OWN_LAND', status: 'ACTIVE', nameLocked: true, termsVersion: 'v1', assistedBy: '', suspendedReason: '', recoveryReason: '', createdAt: '2026-10-20T05:30:00.000Z' },
-  { id: 'acc-002', name: 'Priya Mohanty', mobile: '9861023456', language: 'EN', email: 'priya.mohanty@gmail.com', journeys: ['BUYER'], signInMethods: ['PHONE_OTP', 'GOOGLE'], sellIntent: '', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: '', recoveryReason: '', createdAt: '2026-11-02T09:10:00.000Z' },
-  { id: 'acc-003', name: 'Sanjay Behera', mobile: '7008034567', language: 'OD', email: '', journeys: ['BROKER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'AS_BROKER', status: 'ACTIVE', nameLocked: true, termsVersion: 'v1', assistedBy: '', suspendedReason: '', recoveryReason: '', createdAt: '2026-10-25T11:00:00.000Z' },
-  { id: 'acc-004', name: 'Lakshmi Das', mobile: '8249045678', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'ON_BEHALF_OF_OWNER', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: 'emp-007', suspendedReason: '', recoveryReason: '', createdAt: '2026-11-10T06:45:00.000Z' },
-  { id: 'acc-005', name: 'Amit Agarwal', mobile: '9938056789', language: 'HI', email: 'amit.agarwal@mail.in', journeys: ['BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: '', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: '', recoveryReason: '', createdAt: '2026-11-21T14:20:00.000Z' },
-  { id: 'acc-006', name: 'Deepak Nayak', mobile: '9776067890', language: 'OD', email: '', journeys: ['BROKER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'AS_BROKER', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: '', recoveryReason: '', createdAt: '2026-12-01T08:00:00.000Z' },
-  { id: 'acc-007', name: 'Sunita Patra', mobile: '9040078901', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'OWN_LAND', status: 'INVITATION_PENDING', nameLocked: false, termsVersion: '', assistedBy: 'emp-007', suspendedReason: '', recoveryReason: '', createdAt: '2026-12-18T04:00:00.000Z' },
-  { id: 'acc-008', name: 'Rakesh Jena', mobile: '8895089012', language: 'EN', email: '', journeys: ['BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: '', status: 'SUSPENDED', nameLocked: false, termsVersion: 'v1', assistedBy: '', suspendedReason: 'Repeated fake site visit requests reported by three owners', recoveryReason: '', createdAt: '2026-11-05T10:30:00.000Z' },
+  { id: 'acc-001', name: 'Ramesh Sahoo', mobile: '9437012345', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'OWN_LAND', status: 'ACTIVE', nameLocked: true, termsVersion: 'v1', deletionRequestedAt: '', assistedBy: '', suspendedReason: '', recoveryReason: '', createdAt: '2026-10-20T05:30:00.000Z' },
+  { id: 'acc-002', name: 'Priya Mohanty', mobile: '9861023456', language: 'EN', email: 'priya.mohanty@gmail.com', journeys: ['BUYER'], signInMethods: ['PHONE_OTP', 'GOOGLE'], sellIntent: '', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', deletionRequestedAt: '', assistedBy: '', suspendedReason: '', recoveryReason: '', createdAt: '2026-11-02T09:10:00.000Z' },
+  { id: 'acc-003', name: 'Sanjay Behera', mobile: '7008034567', language: 'OD', email: '', journeys: ['BROKER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'AS_BROKER', status: 'ACTIVE', nameLocked: true, termsVersion: 'v1', deletionRequestedAt: '', assistedBy: '', suspendedReason: '', recoveryReason: '', createdAt: '2026-10-25T11:00:00.000Z' },
+  { id: 'acc-004', name: 'Lakshmi Das', mobile: '8249045678', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'ON_BEHALF_OF_OWNER', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', deletionRequestedAt: '', assistedBy: 'emp-007', suspendedReason: '', recoveryReason: '', createdAt: '2026-11-10T06:45:00.000Z' },
+  { id: 'acc-005', name: 'Amit Agarwal', mobile: '9938056789', language: 'HI', email: 'amit.agarwal@mail.in', journeys: ['BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: '', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', deletionRequestedAt: '', assistedBy: '', suspendedReason: '', recoveryReason: '', createdAt: '2026-11-21T14:20:00.000Z' },
+  { id: 'acc-006', name: 'Deepak Nayak', mobile: '9776067890', language: 'OD', email: '', journeys: ['BROKER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'AS_BROKER', status: 'ACTIVE', nameLocked: false, termsVersion: 'v1', deletionRequestedAt: '', assistedBy: '', suspendedReason: '', recoveryReason: '', createdAt: '2026-12-01T08:00:00.000Z' },
+  { id: 'acc-007', name: 'Sunita Patra', mobile: '9040078901', language: 'OD', email: '', journeys: ['SELLER', 'BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: 'OWN_LAND', status: 'INVITATION_PENDING', nameLocked: false, termsVersion: '', deletionRequestedAt: '', assistedBy: 'emp-007', suspendedReason: '', recoveryReason: '', createdAt: '2026-12-18T04:00:00.000Z' },
+  { id: 'acc-008', name: 'Rakesh Jena', mobile: '8895089012', language: 'EN', email: '', journeys: ['BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: '', status: 'SUSPENDED', nameLocked: false, termsVersion: 'v1', deletionRequestedAt: '', assistedBy: '', suspendedReason: 'Repeated fake site visit requests reported by three owners', recoveryReason: '', createdAt: '2026-11-05T10:30:00.000Z' },
 ]

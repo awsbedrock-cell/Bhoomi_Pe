@@ -25,6 +25,13 @@ export type TransactionMilestone = {
   visitGate: (typeof GATE_RESULTS)[number]
   paymentGate: (typeof GATE_RESULTS)[number]
   estimatedNextContact: string
+  agreedPriceInr: number | null
+  agreedOn: string
+  agreedPriceRecordedBy: string
+  priceDisputed: boolean
+  priceDisputeNote: string
+  ownerKycStatus: 'NOT_CAPTURED' | 'CAPTURED'
+  ownerKycRef: string
   createdAt: string
   updatedAt: string
 }
@@ -36,6 +43,10 @@ export const transactionMilestoneSpec: EntitySpec = {
   nextAction: { label: 'Next action', max: 500 },
   nextActionOwner: { label: 'Next action owner', max: 100 },
   dropReason: { label: 'Drop reason', enum: DROP_REASONS },
+  agreedPriceInr: { label: 'Agreed price (INR)', type: 'number', min: 1 },
+  agreedOn: { label: 'Agreed on', type: 'date' },
+  priceDisputeNote: { label: 'What is wrong with the price?', max: 500 },
+  ownerKycRef: { label: 'Owner KYC reference (masked)', max: 40 },
 }
 
 const STAFF = ['SUPPORT', 'ADMIN'] as const
@@ -70,18 +81,29 @@ export const transactionMilestoneMeta: EntityMeta = {
     { key: 'estimatedNextContact', input: 'datetime' },
     { key: 'dropReason', input: 'select', options: DROP_REASONS, locked: true },
     { key: 'blockers', input: 'multiselect', options: BLOCKER_TYPES, staffOnly: true },
+    { key: 'agreedPriceInr', input: 'money', staffOnly: true, locked: true },
+    { key: 'agreedOn', input: 'date', staffOnly: true, locked: true },
+    { key: 'agreedPriceRecordedBy', input: 'text', staffOnly: true, locked: true },
+    { key: 'priceDisputed', input: 'checkbox', staffOnly: true, locked: true },
+    { key: 'priceDisputeNote', input: 'textarea', staffOnly: true, locked: true },
+    { key: 'ownerKycStatus', input: 'readonly', staffOnly: true, locked: true },
+    { key: 'ownerKycRef', input: 'text', staffOnly: true, locked: true },
   ],
   transitions: [
     { action: 'visit_done', label: 'Site visit done', from: ['INTERESTED'], to: 'SITE_VISIT_DONE', actors: STAFF, inputs: stepInputs, guards: stepGuards, set: stamp, prdRef: 'Milestone §17' },
     { action: 'negotiate', label: 'Start negotiation', from: ['INTERESTED', 'SITE_VISIT_DONE', 'BOOKING_INITIATED'], to: 'NEGOTIATION', actors: STAFF, inputs: stepInputs, guards: stepGuards, set: stamp, prdRef: 'Milestone §17 (step-back from booking allowed)' },
     { action: 'initiate_booking', label: 'Initiate booking', from: ['NEGOTIATION'], to: 'BOOKING_INITIATED', actors: STAFF, inputs: stepInputs, guards: [
       ...stepGuards,
+      { field: 'agreedPriceInr', op: 'truthy', message: 'Record the agreed price first — the listing’s broker or owner records it after negotiating offline (PD-006)' },
+      { field: 'priceDisputed', op: 'falsy', message: 'The buyer disputed the recorded price. Support must check it before the deal moves on (PD-006)' },
     ], related: [
       { entity: 'listingDocument', foreignKey: 'listingId', localKey: 'listingId', where: [{ field: 'documentType', op: 'eq', value: 'ROR' }, { field: 'reviewStatus', op: 'eq', value: 'APPROVED' }], expect: 'some', message: 'Document gate FAIL: the ROR is missing or not approved (BR-003)' },
       { entity: 'listingDocument', foreignKey: 'listingId', localKey: 'listingId', where: [{ field: 'reviewStatus', op: 'eq', value: 'REJECTED' }], expect: 'none', message: 'Document gate FAIL: a document for this listing was rejected (BR-003)' },
       { entity: 'attributionDispute', foreignKey: 'listingId', localKey: 'listingId', where: [{ field: 'status', op: 'in', value: ['OPEN', 'PENDING', 'ESCALATED'] }], expect: 'none', message: 'Dispute gate FAIL: there is an active attribution dispute (BR-003)' },
     ], set: { ...stamp, documentGate: { literal: 'PASS' }, disputeGate: { literal: 'PASS' } }, tone: 'primary', prdRef: 'Milestone FR-003, BR-003 automated gate checks' },
-    { action: 'agreement', label: 'Sale agreement signed', from: ['BOOKING_INITIATED'], to: 'AGREEMENT', actors: STAFF, inputs: stepInputs, guards: [...stepGuards, { field: 'paymentGate', op: 'eq', value: 'PASS', message: 'Payment gate BLOCKED: no active payment process for this listing (PD-001, BR-002) — no admin override' }], set: stamp, prdRef: 'Milestone PD-001' },
+    { action: 'agreement', label: 'Sale agreement signed', from: ['BOOKING_INITIATED'], to: 'AGREEMENT', actors: STAFF, inputs: stepInputs, guards: [...stepGuards, { field: 'paymentGate', op: 'eq', value: 'PASS', message: 'Payment gate BLOCKED: no active payment process for this listing (PD-001, BR-002) — no admin override' }, { field: 'ownerKycStatus', op: 'eq', value: 'CAPTURED', message: 'Record the owner’s KYC for this deal before the agreement (PD-005)' }], set: stamp, prdRef: 'Milestone PD-001' },
+    { action: 'capture_owner_kyc', label: 'Record owner KYC for this deal', from: ['BOOKING_INITIATED', 'AGREEMENT'], to: { field: 'stage' }, actors: ['ADMIN', 'FINANCE', 'LEGAL_RISK'], inputs: ['ownerKycRef'], guards: [{ field: 'ownerKycRef', op: 'minLength', value: 4, message: 'Enter the masked KYC reference (e.g. XXXX-XXXX-1180)' }], set: { ownerKycStatus: { literal: 'CAPTURED' }, ...stamp }, prdRef: 'Milestone PD-005 — owner KYC is taken again at booking, kept with the deal, never shown to buyer or broker' },
+    { action: 'resolve_price_dispute', label: 'Price checked — clear the dispute', from: ['NEGOTIATION', 'BOOKING_INITIATED'], to: { field: 'stage' }, actors: STAFF, inputs: ['note'], guards: [{ field: 'note', op: 'minLength', value: 10, message: 'Note what was checked (10+ characters)' }], set: { priceDisputed: { literal: false }, ...stamp }, prdRef: 'Milestone PD-006 (support checks a disputed price)' },
     { action: 'registered', label: 'Registration done', from: ['AGREEMENT'], to: 'REGISTERED', actors: STAFF, inputs: stepInputs, guards: stepGuards, set: stamp, prdRef: 'Milestone §17' },
     { action: 'close', label: 'Close deal', from: ['REGISTERED'], to: 'CLOSED', actors: STAFF, inputs: stepInputs, guards: stepGuards, set: stamp, prdRef: 'Milestone §17' },
     { action: 'report_outside_payment', label: 'Record payment made outside BhoomiPe', from: ['INTERESTED', 'SITE_VISIT_DONE', 'NEGOTIATION', 'BOOKING_INITIATED', 'AGREEMENT'], to: { field: 'stage' }, actors: ['SUPPORT', 'ADMIN'], inputs: ['note'], guards: [{ field: 'note', op: 'minLength', value: 10, message: 'Describe who was paid, how much and when' }], effects: [
@@ -108,6 +130,6 @@ export const transactionMilestoneMeta: EntityMeta = {
 }
 
 export const transactionMilestones: TransactionMilestone[] = [
-  { id: 'mil-001', leadId: 'led-002', listingId: 'lst-002', buyerId: 'acc-005', brokerAttributionId: 'clm-002', stage: 'NEGOTIATION', stale: false, note: 'Buyer offered 10% below the expected price; owner considering.', nextAction: 'Call owner with counter-offer', nextActionOwner: 'Rohit (Support)', dropReason: '', blockers: ['PRICE_GAP', 'BUYER_FINANCING'], documentGate: 'PASS', disputeGate: 'PASS', visitGate: 'PASS', paymentGate: 'BLOCKED', estimatedNextContact: '2026-12-20T06:00:00.000Z', createdAt: '2026-11-25T08:01:00.000Z', updatedAt: '2026-12-10T06:00:00.000Z' },
-  { id: 'mil-002', leadId: 'led-007', listingId: 'lst-001', buyerId: 'acc-002', brokerAttributionId: '', stage: 'SITE_VISIT_DONE', stale: false, note: 'Visit completed on 6 Dec; buyer wants the EC before negotiating.', nextAction: 'Deliver EC via document request', nextActionOwner: 'Rohit (Support)', dropReason: '', blockers: [], documentGate: 'WARN', disputeGate: 'PASS', visitGate: 'PASS', paymentGate: 'BLOCKED', estimatedNextContact: '2026-12-19T06:00:00.000Z', createdAt: '2026-12-14T10:01:00.000Z', updatedAt: '2026-12-14T10:30:00.000Z' },
+  { id: 'mil-001', leadId: 'led-002', listingId: 'lst-002', buyerId: 'acc-005', brokerAttributionId: 'clm-002', stage: 'NEGOTIATION', stale: false, note: 'Buyer offered 10% below the expected price; owner considering.', nextAction: 'Call owner with counter-offer', nextActionOwner: 'Rohit (Support)', dropReason: '', blockers: ['PRICE_GAP', 'BUYER_FINANCING'], documentGate: 'PASS', disputeGate: 'PASS', visitGate: 'PASS', paymentGate: 'BLOCKED', estimatedNextContact: '2026-12-20T06:00:00.000Z', agreedPriceInr: null, agreedOn: '', agreedPriceRecordedBy: '', priceDisputed: false, priceDisputeNote: '', ownerKycStatus: 'NOT_CAPTURED', ownerKycRef: '', createdAt: '2026-11-25T08:01:00.000Z', updatedAt: '2026-12-10T06:00:00.000Z' },
+  { id: 'mil-002', leadId: 'led-007', listingId: 'lst-001', buyerId: 'acc-002', brokerAttributionId: '', stage: 'SITE_VISIT_DONE', stale: false, note: 'Visit completed on 6 Dec; buyer wants the EC before negotiating.', nextAction: 'Deliver EC via document request', nextActionOwner: 'Rohit (Support)', dropReason: '', blockers: [], documentGate: 'WARN', disputeGate: 'PASS', visitGate: 'PASS', paymentGate: 'BLOCKED', estimatedNextContact: '2026-12-19T06:00:00.000Z', agreedPriceInr: null, agreedOn: '', agreedPriceRecordedBy: '', priceDisputed: false, priceDisputeNote: '', ownerKycStatus: 'NOT_CAPTURED', ownerKycRef: '', createdAt: '2026-12-14T10:01:00.000Z', updatedAt: '2026-12-14T10:30:00.000Z' },
 ]

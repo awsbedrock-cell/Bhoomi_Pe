@@ -12,8 +12,12 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { ButtonLink } from '../../components/ui/Button'
 import { EntityForm } from '../../components/domain/EntityForm'
 import { PinPicker } from '../../components/domain/PinPicker'
+import { SelectField } from '../../components/ui/Field'
 
 const SELLER_FIELDS = ['submitterRole', 'title', 'propertyType', 'district', 'taluka', 'village', 'locationText', 'geoLat', 'geoLng', 'landSizeValue', 'landSizeUnit', 'askingPriceInr', 'priceVisible', 'roadAccess', 'roadType', 'landmark', 'plotRefs', 'declaredDocuments', 'description', 'termsAccepted'] as const
+/** Details common to plots of one project; plot number, pin, direction and size are entered fresh (Land Listing Submission US-005). */
+const COPYABLE = ['submitterRole', 'propertyType', 'district', 'taluka', 'village', 'locationText', 'roadAccess', 'roadType', 'landmark', 'landSizeUnit', 'description', 'declaredDocuments'] as const
+const copied = (src: Record<string, unknown> | undefined) => (src ? Object.fromEntries(COPYABLE.map((k) => [k, src[k]])) : {})
 const EDITABLE_STATES = ['DRAFT', 'SUBMITTED', 'PENDING_INFO', 'VERIFIED', 'PAUSED']
 
 /** Create or edit a listing as the signed-in seller (Land Listing Submission). New listings start as DRAFT. */
@@ -23,6 +27,8 @@ export default function ListingForm() {
   const navigate = useNavigate()
   const seller = useRows('seller').find((s) => s.accountId === persona.accountId)
   const existing = useRecord('listing', id)
+  const mineAll = useRows('listing').filter((l) => seller && l.sellerId === seller.id && l.id !== id)
+  const [copyFrom, setCopyFrom] = useState('')
   const [pin, setPin] = useState<{ x: number; y: number } | null>(existing && existing.geoLat != null ? { x: Number(existing.mapX), y: Number(existing.mapY) } : null)
 
   if (!seller) return <EmptyState title={S.seller.noProfile} action={<ButtonLink to="/seller">{S.seller.createProfile}</ButtonLink>} />
@@ -42,13 +48,18 @@ export default function ListingForm() {
         {existing?.status === 'VERIFIED' ? <Alert tone="warning">{S.seller.liveEditHint}</Alert> : null}
       </div>
       <Card className="space-y-s6">
+        {!existing && mineAll.length ? (
+          <div className="rounded-md border border-border p-s4">
+            <SelectField id="copy-from" label={S.seller.copyFrom} hint={S.seller.copyFromHint} value={copyFrom} onChange={setCopyFrom} options={mineAll.map((l) => l.id)} labels={Object.fromEntries(mineAll.map((l) => [l.id, String(l.title)]))} />
+          </div>
+        ) : null}
         <PinPicker x={pin?.x ?? null} y={pin?.y ?? null} onPick={(x, y) => setPin({ x, y })} />
         <EntityForm
-          key={pin ? `${pin.x}-${pin.y}` : 'nopin'}
+          key={`${pin ? `${pin.x}-${pin.y}` : 'nopin'}-${copyFrom}`}
           entity="listing"
           actor={actor}
           initial={existing}
-          defaults={{ submitterRole: 'OWNER', priceVisible: true }}
+          defaults={{ submitterRole: 'OWNER', priceVisible: true, ...copied(mineAll.find((l) => l.id === copyFrom)) }}
           only={SELLER_FIELDS}
           staffView={false}
           fixed={base}

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { brand } from '../../config/brand'
 import { imagery } from '../../config/imagery'
 import { personas } from '../../data/persona'
-import { useSession, signInPersona } from '../../store/session'
+import { useSession, signInPersona, takeReturnTo } from '../../store/session'
 import { fill } from '../../lib/format'
 import { S } from '../../strings/en'
 import { Button, ButtonLink } from '../../components/ui/Button'
@@ -19,7 +19,7 @@ export default function Login() {
   const pick = (id: string) => {
     signInPersona(id)
     setChooser(false)
-    navigate('/dashboard')
+    navigate(takeReturnTo() || '/dashboard')
   }
 
   return (

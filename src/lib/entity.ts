@@ -40,6 +40,8 @@ export interface EntityMeta {
   prd: readonly string[]
   /** Prefix for ids created in the browser. */
   idPrefix: string
+  /** Editing any of `fields` while the record is in one of `from` sends it back to `to` for review (e.g. Trust Content BR-004). */
+  reviewOnEdit?: { fields: readonly string[]; from: readonly string[]; to: string }
 }
 
 export interface EntityRecord {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSession } from '../../store/session'
 import { db, derived, useRows } from '../../store/store'
 import { requestMonitoring, requestRecheck } from '../../store/workflows'
-import { date, humanize } from '../../lib/format'
+import { date, fill, humanize } from '../../lib/format'
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card, CardHeader } from '../../components/ui/Card'
@@ -123,6 +123,7 @@ export default function Monitoring() {
                         ))}
                       </div>
                       <p className="mt-s1 text-sm text-content">{String(r.summary)}</p>
+                      {r.mediaRetainUntil ? <p className="mt-s1 text-xs text-content-subtle">{fill(S.buyer.retainedUntil, { date: date(r.mediaRetainUntil) })}</p> : null}
                     </li>
                   ))}
                 </ul>

@@ -11,6 +11,7 @@ import { Stepper, type Step } from '../../components/ui/Stepper'
 import { StatusBadge } from '../../components/ui/Badge'
 import { KeyValueList } from '../../components/ui/KeyValueList'
 import { refTitle } from '../../components/domain/labels'
+import { BuyerPrice } from '../../components/domain/AgreedPrice'
 
 const PATH = MILESTONE_STAGES.filter((s) => s !== 'DROPPED')
 const GATES = ['documentGate', 'disputeGate', 'visitGate', 'paymentGate'] as const
@@ -42,6 +43,7 @@ export default function Bookings() {
                   <KeyValueList items={GATES.map((g) => ({ key: g, label: S.buyer.gateLabels[g], value: <StatusBadge value={m[g]} /> }))} />
                 </div>
               </div>
+              <BuyerPrice m={m} />
             </Card>
           )
         })}

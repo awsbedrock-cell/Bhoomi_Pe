@@ -10,6 +10,7 @@ import { Button } from '../../components/ui/Button'
 import { SelectField, TextArea, TextField } from '../../components/ui/Field'
 import { Alert, ErrorList } from '../../components/ui/Alert'
 import { EntityScreen } from '../../components/domain/EntityScreen'
+import { Modal } from '../../components/ui/Modal'
 import { refTitle } from '../../components/domain/labels'
 
 /** Buyer asks to reschedule or cancel a visit in the app; Support follows up by call (Site Visit FR-007). */
@@ -57,6 +58,52 @@ function VisitChange({ me }: { me: string }) {
   )
 }
 
+/** Approved documents open view-only, watermarked with the buyer, until access expires (Document Access PD-003, PD-006, BR-005). */
+function DocViewer({ me }: { me: string }) {
+  const { persona } = useSession()
+  const [open, setOpen] = useState('')
+  const approved = useRows('documentAccessRequest').filter((r) => r.buyerId === me && r.status === 'APPROVED')
+  const req = approved.find((r) => r.id === open)
+  const doc = req ? db.get('listingDocument', String(req.docId)) : undefined
+  const expired = req ? Boolean(req.expiresAt) && Date.parse(String(req.expiresAt)) < Date.now() : false
+  if (!approved.length) return null
+  return (
+    <Card className="mb-s4">
+      <CardHeader title={S.buyer.docViewerTitle} subtitle={S.buyer.docViewerHint} />
+      <ul className="divide-y divide-border">
+        {approved.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center justify-between gap-s2 py-s2 text-sm">
+            <span>
+              {refTitle('listingDocument', r.docId)} · {refTitle('listing', r.listingId)}
+              <span className="block text-xs text-content-subtle">{r.expiresAt ? `${S.buyer.docUntil} ${dateTime(r.expiresAt)}` : ''}</span>
+            </span>
+            <Button size="sm" variant="secondary" onClick={() => setOpen(r.id)}>
+              {S.buyer.docView}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <Modal open={Boolean(req)} title={doc ? `${refTitle('listingDocument', doc.id)} — ${S.buyer.docViewOnly}` : ''} onClose={() => setOpen('')}>
+        {expired ? (
+          <Alert tone="warning">{S.buyer.docExpired}</Alert>
+        ) : (
+          <div className="relative select-none overflow-hidden rounded-md border border-border bg-surface p-s6" onContextMenu={(e) => e.preventDefault()} data-testid="doc-viewer">
+            <div className="space-y-s2 text-sm text-content">
+              <p className="font-display text-lg">{doc ? refTitle('listingDocument', doc.id) : ''}</p>
+              <p className="text-content-subtle">{S.buyer.docPlaceholder}</p>
+              <div className="h-40 rounded-md bg-muted" />
+            </div>
+            <div className="pointer-events-none absolute inset-0 flex rotate-[-24deg] items-center justify-center text-center font-semibold uppercase tracking-widest text-content/15">
+              {`${persona.label} · ${String(req?.watermarkRef ?? '')} · ${dateTime(new Date().toISOString())}`}
+            </div>
+          </div>
+        )}
+        <p className="mt-s3 text-xs text-content-subtle">{S.buyer.docNoDownload}</p>
+      </Modal>
+    </Card>
+  )
+}
+
 export default function Requests() {
   const { persona, actor } = useSession()
   const [tab, setTab] = useState('leads')
@@ -66,6 +113,7 @@ export default function Requests() {
       <PageHeader title={S.buyer.requestsTitle} subtitle={S.buyer.requestsSubtitle} />
       <Tabs items={[{ id: 'leads', label: S.buyer.tabLeads }, { id: 'docs', label: S.buyer.tabDocuments }, { id: 'pay', label: S.buyer.tabPayments }, { id: 'visits', label: S.buyer.tabVisits }]} active={tab} onChange={setTab} />
       {tab === 'leads' ? <EntityScreen entity="buyerLead" actor={actor} staffView={false} filter={(r) => r.buyerAccountId === me} columns={['actionType', 'listingId', 'status', 'createdAt']} statusTabs={false} /> : null}
+      {tab === 'docs' ? <DocViewer me={me} /> : null}
       {tab === 'docs' ? <EntityScreen entity="documentAccessRequest" actor={actor} staffView={false} filter={(r) => r.buyerId === me} columns={['docId', 'listingId', 'status', 'requestedAt', 'expiresAt']} statusTabs={false} /> : null}
       {tab === 'pay' ? (
         <EntityScreen

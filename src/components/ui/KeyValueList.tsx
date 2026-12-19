@@ -7,7 +7,7 @@ export function KeyValueList({ items, columns = 2 }: { items: KeyValue[]; column
     <dl className={`grid gap-x-s6 gap-y-s3 ${columns === 2 ? 'sm:grid-cols-2' : ''}`}>
       {items.map((i) => (
         <div key={i.key} className="min-w-0">
-          <dt className="flex items-center gap-s2 text-xs font-medium uppercase tracking-wide text-content-subtle">
+          <dt className="flex flex-wrap items-center gap-x-s2 gap-y-1 text-xs font-medium uppercase tracking-wide text-content-subtle">
             {i.label}
             {i.note}
           </dt>

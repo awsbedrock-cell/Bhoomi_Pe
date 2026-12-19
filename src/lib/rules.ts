@@ -19,6 +19,8 @@ export type Op =
   | 'anyOf'
   | 'includes' | 'excludes'
   | 'olderThanDays'
+  /** Empty, or a date within the last N days. */
+  | 'notOlderThanDays'
 
 export interface Condition {
   field: string
@@ -37,6 +39,8 @@ export type ValueExpr =
   | { template: string }
   | { format: 'inr' | 'number' | 'date' | 'datetime' | 'percent' | 'last4'; field: string; suffixField?: string }
   | { daysFromNow: number }
+  /** A date field plus a number of days (e.g. retention from a report date). Empty if the field is empty. */
+  | { daysAfter: string; days: number }
 
 /**
  * A guard that looks at OTHER records: rows of `entity` whose `foreignKey` relates to this record's
@@ -50,6 +54,10 @@ export interface RelatedGuard {
   localKey?: string
   match?: 'eq' | 'contains' | 'in'
   where?: readonly Condition[]
+  /** Extra fields that must be equal on the record and the related row (e.g. same submitter). */
+  sameAs?: readonly string[]
+  /** Leave the record itself out (when the related entity is the same as the record's). */
+  excludeSelf?: boolean
   expect: 'none' | 'some' | 'all'
   message: string
 }
@@ -148,6 +156,7 @@ export function evaluate(c: Condition, r: Rec, now: number = Date.now()): boolea
     case 'includes': return Array.isArray(v) && v.includes(c.value)
     case 'excludes': return !Array.isArray(v) || !v.includes(c.value)
     case 'olderThanDays': return Boolean(v) && time(v) < now - num(c.value) * 86_400_000
+    case 'notOlderThanDays': return !v || time(v) >= now - num(c.value) * 86_400_000
     case 'anyOf': return (Array.isArray(c.other) ? c.other : [c.field]).some((f) => !isEmpty(r[f]))
     default: return false
   }
@@ -168,6 +177,10 @@ export function resolve(expr: ValueExpr, r: Rec, now: number = Date.now()): unkn
   if ('literal' in expr) return expr.literal
   if ('now' in expr) return new Date(now).toISOString()
   if ('daysFromNow' in expr) return new Date(now + expr.daysFromNow * 86_400_000).toISOString()
+  if ('daysAfter' in expr) {
+    const base = Date.parse(String(r[expr.daysAfter] ?? ''))
+    return Number.isNaN(base) ? '' : new Date(base + expr.days * 86_400_000).toISOString()
+  }
   if ('increment' in expr) return num(r[expr.increment] ?? 0) + 1
   if ('template' in expr) return expr.template.replace(/\{(\w+)\}/g, (_, k: string) => String(r[k] ?? ''))
   if ('format' in expr) {
@@ -252,7 +265,7 @@ export function relatedRows(link: { foreignKey: string; localKey?: string; match
 export function checkRelated(guards: readonly RelatedGuard[] | undefined, record: Rec, rowsOf: (entity: string) => readonly Rec[], now?: number): string[] {
   const errors: string[] = []
   for (const g of guards ?? []) {
-    const linked = relatedRows({ ...g, where: undefined }, record, rowsOf(g.entity), now)
+    const linked = relatedRows({ ...g, where: undefined }, record, rowsOf(g.entity), now).filter((r) => (!g.excludeSelf || r.id !== record.id) && (g.sameAs ?? []).every((f) => r[f] === record[f]))
     const hits = linked.filter((r) => allHold(g.where, r, now))
     const ok = g.expect === 'none' ? hits.length === 0 : g.expect === 'some' ? hits.length > 0 : linked.length > 0 && hits.length === linked.length
     if (!ok) errors.push(g.message)

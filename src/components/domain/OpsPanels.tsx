@@ -7,13 +7,18 @@ import { Link } from 'react-router-dom'
 import { ACCESS } from '../../config/access'
 import { EMPLOYEE_ROLES } from '../../data/role'
 import { REGISTRY, ENTITY_KEYS } from '../../store/registry'
-import { useRows } from '../../store/store'
-import { matchListings } from '../../store/workflows'
-import { humanize, inr } from '../../lib/format'
+import { derived, useRows } from '../../store/store'
+import { useSession } from '../../store/session'
+import { matchListings, moveMissedLead, overrideRouting } from '../../store/workflows'
+import { Modal } from '../ui/Modal'
+import { ErrorList } from '../ui/Alert'
+import { dateTime, humanize, inr } from '../../lib/format'
+import { Button } from '../ui/Button'
+import { StatusBadge } from '../ui/Badge'
 import { S } from '../../strings/en'
 import { Card, CardHeader } from '../ui/Card'
 import { Table } from '../ui/Table'
-import { SelectField } from '../ui/Field'
+import { SelectField, TextArea } from '../ui/Field'
 import { EmptyState } from '../ui/EmptyState'
 import { refTitle } from './labels'
 
@@ -120,5 +125,71 @@ export function PermissionMatrix() {
         />
       </Card>
     </div>
+  )
+}
+
+/** Routed leads with the broker response window; missed ones can be moved to the next broker (Lead Routing PD-005, PD-007, BR-004). */
+export function LeadRouting() {
+  const { actor } = useSession()
+  const leads = useRows('buyerLead').filter((l) => l.status === 'ROUTED')
+  const brokers = useRows('broker').filter((b) => b.isVerified)
+  const [override, setOverride] = useState('')
+  const [to, setTo] = useState('')
+  const [reason, setReason] = useState('')
+  const [errors, setErrors] = useState<string[]>([])
+  const target = leads.find((l) => l.id === override)
+  return (
+    <Card>
+      <CardHeader title={S.admin.routingTitle} subtitle={S.admin.routingHint} />
+      <Modal open={Boolean(target)} title={S.admin.overrideLead} onClose={() => setOverride('')}>
+        <form
+          className="space-y-s3"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!target) return
+            const res = overrideRouting(target, to, reason, actor)
+            setErrors(res.ok ? [] : res.errors)
+            if (res.ok) {
+              setOverride('')
+              setReason('')
+            }
+          }}
+        >
+          <SelectField id="ovr-broker" label={S.admin.colBroker} value={to} onChange={setTo} options={brokers.map((b) => b.id)} labels={Object.fromEntries(brokers.map((b) => [b.id, String(b.name)]))} required />
+          <TextArea id="ovr-reason" label={S.admin.overrideReason} value={reason} onChange={setReason} required />
+          <ErrorList title={S.common.errorsTitle} errors={errors} />
+          <Button type="submit">{S.common.save}</Button>
+        </form>
+      </Modal>
+      <Table
+        rows={leads}
+        empty={<EmptyState title={S.common.noRecords} />}
+        columns={[
+          { key: 'n', header: S.admin.colLead, render: (l) => `${String(l.name)} · ${humanize(l.actionType)}` },
+          { key: 'l', header: S.admin.colListing, render: (l) => refTitle('listing', l.listingId) },
+          { key: 'b', header: S.admin.colBroker, render: (l) => (l.routedBrokerId ? refTitle('broker', l.routedBrokerId) : '—') },
+          { key: 'w', header: S.admin.colWhy, render: (l) => <span className="text-xs">{String(l.routingReason || '—')}</span> },
+          { key: 'd', header: S.admin.colDue, render: (l) => (l.brokerRespondBy ? dateTime(l.brokerRespondBy) : '—') },
+          { key: 's', header: S.admin.colResponse, render: (l) => <StatusBadge value={String(derived('buyerLead', l).responseStatus)} /> },
+          {
+            key: 'a',
+            header: '',
+            render: (l) => (
+              <div className="flex flex-wrap gap-s2">
+                {derived('buyerLead', l).responseStatus === 'Missed' ? (
+                  <Button size="sm" variant="secondary" onClick={() => moveMissedLead(l, actor)}>
+                    {S.admin.moveLead}
+                  </Button>
+                ) : null}
+                <Button size="sm" variant="ghost" onClick={() => setOverride(l.id)}>
+                  {S.admin.overrideLead}
+                </Button>
+              </div>
+            ),
+          },
+        ]}
+      />
+    </Card>
   )
 }

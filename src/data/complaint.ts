@@ -4,6 +4,20 @@ import type { EntityMeta } from '../lib/entity'
 
 export const COMPLAINT_STATUSES = ['OPEN', 'PENDING_ACTION', 'ESCALATED', 'MERGED', 'REOPENED', 'CLOSED'] as const
 export const COMPLAINT_PRIORITIES = ['CRITICAL', 'HIGH', 'NORMAL'] as const
+/** The fixed choices on the Report button (Complaints PD-008), and the complaint type each becomes. */
+export const REPORT_REASONS = ['WRONG_DETAILS_OR_PRICE', 'NOT_THE_OWNERS_LAND', 'LAND_DISPUTE', 'FRAUD_OR_MISLEADING_BROKER', 'PRIVATE_INFORMATION_SHOWN', 'OTHER'] as const
+export const REPORT_TO_TYPE: Record<(typeof REPORT_REASONS)[number], string> = {
+  WRONG_DETAILS_OR_PRICE: 'WRONG_DETAILS',
+  NOT_THE_OWNERS_LAND: 'FAKE_LISTING',
+  LAND_DISPUTE: 'OWNERSHIP_DISPUTE',
+  FRAUD_OR_MISLEADING_BROKER: 'BROKER_MISCONDUCT',
+  PRIVATE_INFORMATION_SHOWN: 'OTHER',
+  OTHER: 'OTHER',
+}
+/** Fraud or mismatch reports hold the listing for admin review. */
+export const HOLDING_REASONS = ['NOT_THE_OWNERS_LAND', 'FRAUD_OR_MISLEADING_BROKER'] as const
+/** Reports one user can file a day (configurable). */
+export const REPORTS_PER_DAY = 5
 export const COMPLAINT_SOURCES = ['STAFF_LOGGED', 'REPORT_BUTTON', 'SITE_VISIT_EVENT', 'PAYMENT_EVENT'] as const
 export const COMPLAINT_TYPES = ['FAKE_LISTING', 'WRONG_DETAILS', 'OWNERSHIP_DISPUTE', 'BROKER_MISCONDUCT', 'PAYMENT_ISSUE', 'REFUND_REQUEST', 'SITE_VISIT_ISSUE', 'OTHER'] as const
 export const COMPLAINT_ACTIONS = ['RESOLVE', 'REFUND', 'HOLD_LISTING', 'ESCALATE', 'REJECT'] as const
@@ -13,6 +27,7 @@ export type Complaint = {
   id: string
   ticketNo: string
   complaintType: (typeof COMPLAINT_TYPES)[number]
+  reportReason: (typeof REPORT_REASONS)[number] | ''
   source: (typeof COMPLAINT_SOURCES)[number]
   listingId: string
   complainantAccountId: string
@@ -54,6 +69,7 @@ export const complaintMeta: EntityMeta = {
   statusField: 'status',
   spec: complaintSpec,
   fields: [
+    { key: 'reportReason', input: 'readonly', locked: true },
     { key: 'ticketNo', input: 'readonly', locked: true },
     { key: 'complaintType', input: 'select', options: COMPLAINT_TYPES },
     { key: 'source', input: 'select', options: COMPLAINT_SOURCES },
@@ -101,7 +117,7 @@ export const complaintMeta: EntityMeta = {
 }
 
 export const complaints: Complaint[] = [
-  { id: 'cmp-001', ticketNo: 'C-000001', complaintType: 'SITE_VISIT_ISSUE', source: 'SITE_VISIT_EVENT', listingId: 'lst-003', complainantAccountId: 'acc-002', priority: 'NORMAL', status: 'OPEN', ownerId: '', description: 'Coordinator arrived 90 minutes late and the buyer had to leave.', decisionAction: '', decisionReason: '', communicationComplete: false, linkedVisitId: 'vis-003', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-13T09:00:00.000Z', resolutionDueAt: '2026-12-21T09:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-11T09:00:00.000Z' },
-  { id: 'cmp-002', ticketNo: 'C-000002', complaintType: 'OWNERSHIP_DISPUTE', source: 'REPORT_BUTTON', listingId: 'lst-007', complainantAccountId: 'acc-005', priority: 'CRITICAL', status: 'PENDING_ACTION', ownerId: 'emp-010', description: 'Caller says his uncle co-owns khata 330 and never agreed to sell.', decisionAction: 'HOLD_LISTING', decisionReason: 'Credible competing ownership claim; listing held pending documents.', communicationComplete: false, linkedVisitId: '', linkedOrderId: '', linkedClaimId: 'clm-003', firstResponseDueAt: '2026-11-20T14:00:00.000Z', resolutionDueAt: '2026-11-22T10:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 2, reopenedCount: 0, createdAt: '2026-11-20T10:00:00.000Z' },
-  { id: 'cmp-003', ticketNo: 'C-000003', complaintType: 'REFUND_REQUEST', source: 'PAYMENT_EVENT', listingId: 'lst-001', complainantAccountId: 'acc-005', priority: 'HIGH', status: 'CLOSED', ownerId: 'emp-005', description: 'Charged twice for the document package.', decisionAction: 'REFUND', decisionReason: 'Duplicate payment confirmed in the gateway report.', communicationComplete: true, linkedVisitId: '', linkedOrderId: 'pso-002', linkedClaimId: '', firstResponseDueAt: '2026-12-02T10:00:00.000Z', resolutionDueAt: '2026-12-06T10:00:00.000Z', closureOutcome: 'RESOLVED', closureReason: 'Duplicate charge refunded and buyer informed by phone.', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-01T10:00:00.000Z' },
+  { id: 'cmp-001', ticketNo: 'C-000001', complaintType: 'SITE_VISIT_ISSUE', reportReason: '', source: 'SITE_VISIT_EVENT', listingId: 'lst-003', complainantAccountId: 'acc-002', priority: 'NORMAL', status: 'OPEN', ownerId: '', description: 'Coordinator arrived 90 minutes late and the buyer had to leave.', decisionAction: '', decisionReason: '', communicationComplete: false, linkedVisitId: 'vis-003', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-13T09:00:00.000Z', resolutionDueAt: '2026-12-21T09:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-11T09:00:00.000Z' },
+  { id: 'cmp-002', ticketNo: 'C-000002', complaintType: 'OWNERSHIP_DISPUTE', reportReason: '', source: 'REPORT_BUTTON', listingId: 'lst-007', complainantAccountId: 'acc-005', priority: 'CRITICAL', status: 'PENDING_ACTION', ownerId: 'emp-010', description: 'Caller says his uncle co-owns khata 330 and never agreed to sell.', decisionAction: 'HOLD_LISTING', decisionReason: 'Credible competing ownership claim; listing held pending documents.', communicationComplete: false, linkedVisitId: '', linkedOrderId: '', linkedClaimId: 'clm-003', firstResponseDueAt: '2026-11-20T14:00:00.000Z', resolutionDueAt: '2026-11-22T10:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 2, reopenedCount: 0, createdAt: '2026-11-20T10:00:00.000Z' },
+  { id: 'cmp-003', ticketNo: 'C-000003', complaintType: 'REFUND_REQUEST', reportReason: '', source: 'PAYMENT_EVENT', listingId: 'lst-001', complainantAccountId: 'acc-005', priority: 'HIGH', status: 'CLOSED', ownerId: 'emp-005', description: 'Charged twice for the document package.', decisionAction: 'REFUND', decisionReason: 'Duplicate payment confirmed in the gateway report.', communicationComplete: true, linkedVisitId: '', linkedOrderId: 'pso-002', linkedClaimId: '', firstResponseDueAt: '2026-12-02T10:00:00.000Z', resolutionDueAt: '2026-12-06T10:00:00.000Z', closureOutcome: 'RESOLVED', closureReason: 'Duplicate charge refunded and buyer informed by phone.', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-01T10:00:00.000Z' },
 ]
