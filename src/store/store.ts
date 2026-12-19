@@ -16,7 +16,7 @@ export type WriteResult = { ok: true; record: EntityRecord } | { ok: false; fiel
 
 type State = Record<string, EntityRecord[]>
 
-const DB_KEY = 'db:v2'
+const DB_KEY = 'db:v3'
 
 function seed(): State {
   const s: State = {}

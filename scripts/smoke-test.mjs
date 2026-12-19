@@ -109,7 +109,7 @@ const ROUTES = {
   cards >= 1 ? pass(`search Jatni → ${cards} card(s)`) : fail('search Jatni', 'no results')
   await page.fill('#search-q', '')
   const all = await page.locator('[data-testid=listing-card]').count()
-  all === 4 ? pass('search shows only the 4 VERIFIED listings') : fail('search verified-only', `got ${all}`)
+  all === 22 ? pass('search shows only the 22 VERIFIED listings') : fail('search verified-only', `got ${all}`)
   await go(page, '/listings/lst-002')
   ;(await page.locator('[data-testid=price-display]').innerText()).includes('Price on Request') ? pass('hidden price → Price on Request') : fail('price on request', 'missing')
   await page.click('[data-testid=save-button]')

@@ -41,4 +41,7 @@ export const partnerIncidentMeta: EntityMeta = {
   idPrefix: 'pin',
 }
 
-export const partnerIncidents: PartnerIncident[] = []
+export const partnerIncidents: PartnerIncident[] = [
+  { id: 'pin-001', partnerId: 'ptn-001', referralId: 'prf-001', kind: 'UNRESPONSIVE', description: 'Partner did not call the customer back within 3 working days.', status: 'RESOLVED', createdAt: '2026-12-03T06:00:00.000Z' },
+  { id: 'pin-002', partnerId: 'ptn-002', referralId: '', kind: 'OVER_SHARING', description: 'Partner asked support for the owner’s full ROR copy, beyond the minimum details.', status: 'OPEN', createdAt: '2026-12-15T08:00:00.000Z' },
+]

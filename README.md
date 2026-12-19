@@ -10,6 +10,10 @@ field validations + declarative business rules) in `src/data/`.
 
 `REQUIREMENTS_COVERAGE.md` lists all 230 FRs from the PRD set with their status (Done / Stand-in / Partial / Deferred) and where each one lives in the site. Regenerate it after changes and keep it honest.
 
+## Sample data
+
+550 sample rows across 56 record types, all in `src/data` (one file per record type): 32 listings (22 live) across Khordha, Cuttack and Puri, 24 accounts, 9 sellers, 6 brokers, 25 buyer leads, site visits, deals, payments, complaints, monitoring reports and more. `npm run check:data` checks every row against its record rules and that every reference points to a real record.
+
 ## Run
 
 ```bash
@@ -130,6 +134,7 @@ auto-set fields) and `rules` (`guard` / `set` / `compute`), each with the PRD re
 | eslint, @eslint/js, typescript-eslint, eslint-plugin-react-hooks, eslint-plugin-react-refresh, globals | 9.39.5, 9.39.5, 8.76.0, 5.2.0, 0.4.26, 16.5.0 | lint |
 | @types/react, @types/react-dom | 19.3.4, 19.3.0 | types |
 | playwright | 1.63.0 | smoke tests (driver only; uses system Chrome) |
+| tsx | 4.23.12 | runs the sample-data check (`npm run check:data`) |
 
 ## Environment
 
