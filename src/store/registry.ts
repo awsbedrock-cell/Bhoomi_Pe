@@ -17,6 +17,7 @@ import { buyerLeadMeta, buyerLeads } from '../data/buyerLead'
 import { buyerRequirementMeta, buyerRequirements } from '../data/buyerRequirement'
 import { commissionPayoutMeta, commissionPayouts } from '../data/commissionPayout'
 import { commissionRuleMeta, commissionRules } from '../data/commissionRule'
+import { completionItemMeta, completionItems } from '../data/completionItem'
 import { complaintMeta, complaints } from '../data/complaint'
 import { dealMeta, deals } from '../data/deal'
 import { demandSnapshotMeta, demandSnapshots } from '../data/demandSnapshot'
@@ -47,6 +48,7 @@ import { permissionChangeRequestMeta, permissionChangeRequests } from '../data/p
 import { personaMeta, personas } from '../data/persona'
 import { refundCaseMeta, refundCases } from '../data/refundCase'
 import { roadmapItemMeta, roadmapItems } from '../data/roadmapItem'
+import { routingSettingMeta, routingSettings } from '../data/routingSetting'
 import { roleMeta, roles } from '../data/role'
 import { savedListingMeta, savedListings } from '../data/savedListing'
 import { sellerMeta, sellers } from '../data/seller'
@@ -75,6 +77,7 @@ export const REGISTRY = {
   buyerRequirement: { meta: buyerRequirementMeta, rows: buyerRequirements as unknown as EntityRecord[] },
   commissionPayout: { meta: commissionPayoutMeta, rows: commissionPayouts as unknown as EntityRecord[] },
   commissionRule: { meta: commissionRuleMeta, rows: commissionRules as unknown as EntityRecord[] },
+  completionItem: { meta: completionItemMeta, rows: completionItems as unknown as EntityRecord[] },
   complaint: { meta: complaintMeta, rows: complaints as unknown as EntityRecord[] },
   deal: { meta: dealMeta, rows: deals as unknown as EntityRecord[] },
   demandSnapshot: { meta: demandSnapshotMeta, rows: demandSnapshots as unknown as EntityRecord[] },
@@ -105,6 +108,7 @@ export const REGISTRY = {
   persona: { meta: personaMeta, rows: personas as unknown as EntityRecord[] },
   refundCase: { meta: refundCaseMeta, rows: refundCases as unknown as EntityRecord[] },
   roadmapItem: { meta: roadmapItemMeta, rows: roadmapItems as unknown as EntityRecord[] },
+  routingSetting: { meta: routingSettingMeta, rows: routingSettings as unknown as EntityRecord[] },
   role: { meta: roleMeta, rows: roles as unknown as EntityRecord[] },
   savedListing: { meta: savedListingMeta, rows: savedListings as unknown as EntityRecord[] },
   seller: { meta: sellerMeta, rows: sellers as unknown as EntityRecord[] },

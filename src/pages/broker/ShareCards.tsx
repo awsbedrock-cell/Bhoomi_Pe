@@ -15,7 +15,7 @@ import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { SelectField, TextArea, TextField } from '../../components/ui/Field'
-import { EntityScreen } from '../../components/domain/EntityScreen'
+import { EntityScreen } from '../../components/entity/EntityScreen'
 
 export default function ShareCards() {
   const { persona, actor } = useSession()

@@ -3,7 +3,7 @@ import type { EntityRecord } from '../../lib/entity'
 import { derived } from '../../store/store'
 import { humanize } from '../../lib/format'
 import { S } from '../../strings/en'
-import { refTitle } from './labels'
+import { refTitle } from '../entity/labels'
 
 /** Buyer-facing listing card — public fields only (title, place, size, price, type, verified badge). */
 export function ListingCard({ listing, cover }: { listing: EntityRecord; cover?: EntityRecord }) {

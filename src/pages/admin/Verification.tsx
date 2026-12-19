@@ -5,8 +5,8 @@ import { StatusBadge } from '../../components/ui/Badge'
 import { Card, CardHeader } from '../../components/ui/Card'
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { TabbedEntityScreens } from '../../components/domain/TabbedEntityScreens'
-import { EntityScreen } from '../../components/domain/EntityScreen'
+import { TabbedEntityScreens } from '../../components/entity/TabbedEntityScreens'
+import { EntityScreen } from '../../components/entity/EntityScreen'
 
 export default function Verification() {
   const { actor } = useSession()
@@ -39,6 +39,7 @@ export default function Verification() {
           { id: 'decisions', label: S.admin.decisions, render: () => <EntityScreen entity="verificationDecision" actor={actor} staffView columns={['listingId', 'decision', 'adminId', 'secondReviewerId', 'decidedAt']} statusTabs={false} /> },
           { id: 'next', label: S.admin.reviewNext, render: () => <EntityScreen entity="verificationNextAction" actor={actor} staffView columns={['listingId', 'decision', 'action', 'ownerRole', 'status']} /> },
           { id: 'ai', label: S.nav.adminAi, render: () => <EntityScreen entity="aiSuggestion" actor={actor} staffView filter={(r) => r.surface === 'LISTING_REVIEW'} columns={['listingId', 'suggestionType', 'state', 'assistLabel']} /> },
+          { id: 'score', label: S.admin.tabCompletion, render: () => <EntityScreen entity="completionItem" actor={actor} staffView canEdit statusTabs={false} editFields={['label', 'points', 'active']} columns={['label', 'key', 'points', 'active']} /> },
         ]}
       />
     </div>

@@ -9,8 +9,9 @@ import { S } from '../strings/en'
 import { BLOCKED_CLAIMS } from '../data/brokerShareEvent'
 import { APPEAL_LIMIT, APPEAL_WINDOW_DAYS } from '../data/attributionDispute'
 import { fill } from '../lib/format'
-import { respondBy, routing } from '../config/routing'
+import { brand } from '../config/brand'
 import { TERMS_VERSION } from '../data/account'
+import { COMPLETION_BANDS } from '../data/completionItem'
 import { HOLDING_REASONS, REPORT_REASONS, REPORT_TO_TYPE, REPORTS_PER_DAY } from '../data/complaint'
 import { DUPLICATE_WINDOW_HOURS, SPAM_LIMIT_PER_HOUR } from '../data/buyerLead'
 
@@ -46,7 +47,7 @@ const fail = (errors: string[]): WriteResult => ({ ok: false, fieldErrors: {}, e
 /** Why a broker was chosen, in words support can read out (Lead Routing BR-004, US-004). */
 export function routingWhy(listing: EntityRecord, b: EntityRecord): string {
   if (listing.brokerId === b.id) return S.workflows.whyOwnBroker
-  return fill(S.workflows.whyArea, { closure: String(b.closureRatePercent || routing.neutral.closurePercent), hours: String(b.responseTimeHours || routing.neutral.responseHours), rating: String(b.rating || routing.neutral.rating), new: b.closureRatePercent ? '' : S.workflows.whyNeutral })
+  return fill(S.workflows.whyArea, { closure: String(b.closureRatePercent || routingSettings().neutral.closurePercent), hours: String(b.responseTimeHours || routingSettings().neutral.responseHours), rating: String(b.rating || routingSettings().neutral.rating), new: b.closureRatePercent ? '' : S.workflows.whyNeutral })
 }
 
 export function pickBroker(listing: EntityRecord, exclude: readonly string[]): EntityRecord | undefined {
@@ -59,10 +60,10 @@ export function pickBroker(listing: EntityRecord, exclude: readonly string[]): E
     return b.operatingDistrict === listing.district && (pins.length === 0 || !pin || pins.includes(pin))
   }
   const score = (b: EntityRecord) => {
-    const resp = Number(b.responseTimeHours) || routing.neutral.responseHours
-    const close = Number(b.closureRatePercent) || routing.neutral.closurePercent
-    const rate = Number(b.rating) || routing.neutral.rating
-    return routing.weights.response * (1 / resp) * 10 + routing.weights.closure * (close / 10) + routing.weights.rating * rate
+    const resp = Number(b.responseTimeHours) || routingSettings().neutral.responseHours
+    const close = Number(b.closureRatePercent) || routingSettings().neutral.closurePercent
+    const rate = Number(b.rating) || routingSettings().neutral.rating
+    return routingSettings().weights.response * (1 / resp) * 10 + routingSettings().weights.closure * (close / 10) + routingSettings().weights.rating * rate
   }
   return db.all('broker').filter((b) => eligible(b) && covers(b)).sort((x, y) => score(y) - score(x))[0]
 }
@@ -111,7 +112,7 @@ export function submitHubRequest(input: HubInput, actor: Actor): WriteResult {
     const doc = db.get('listingDocument', input.docId)
     if (!doc) return fail([S.workflows.pickDocument])
     const rule = db.all('documentSharingRule').find((r) => r.documentType === doc.documentType)
-    if (!rule || !rule.shareable || doc.accessControl === 'PLATFORM_RESTRICTED') return fail([S.workflows.docRestricted])
+    if (!rule || !rule.shareable || doc.accessControl === 'PLATFORM_RESTRICTED') return fail([fill(S.workflows.docRestricted, { brand: brand.name })])
     const active = db.all('documentAccessRequest').some((r) => r.docId === doc.id && r.buyerId === input.buyerAccountId && ['PENDING_PAYMENT', 'UNDER_REVIEW', 'APPROVED'].includes(String(r.status)))
     if (active) return fail([S.workflows.docAlreadyRequested])
   }
@@ -371,6 +372,54 @@ export function disputeAgreedPrice(m: EntityRecord, note: string, actor: Actor):
   const res = db.update('transactionMilestone', m.id, { priceDisputed: true, priceDisputeNote: note.trim(), updatedAt: new Date().toISOString() }, actor)
   if (res.ok) db.notify({ recipientRole: 'SUPPORT', title: S.workflows.priceDisputedTitle, body: note.trim().slice(0, 140), link: '/admin/bookings' })
   return res
+}
+
+/** Routing parameters as Admin set them (Lead Routing PD-003, PD-005, PD-006). */
+export function routingSettings() {
+  const r = db.all('routingSetting')[0] ?? {}
+  const n = (k: string, d: number) => (typeof r[k] === 'number' ? Number(r[k]) : d)
+  return {
+    responseHours: n('responseHours', 2),
+    dayStartHour: n('dayStartHour', 8),
+    dayEndHour: n('dayEndHour', 21),
+    weights: { response: n('weightResponse', 0.4), closure: n('weightClosure', 0.4), rating: n('weightRating', 0.2) },
+    neutral: { responseHours: n('neutralResponseHours', 4), closurePercent: n('neutralClosurePercent', 20), rating: n('neutralRating', 3) },
+  }
+}
+
+/** When a lead routed at `from` must be answered, counting only working hours (Lead Routing PD-005). */
+export function respondBy(from: Date): Date {
+  const cfg = routingSettings()
+  const d = new Date(from)
+  let left = cfg.responseHours * 60
+  const startOfDay = () => d.setHours(cfg.dayStartHour, 0, 0, 0)
+  if (d.getHours() >= cfg.dayEndHour) {
+    d.setDate(d.getDate() + 1)
+    startOfDay()
+  } else if (d.getHours() < cfg.dayStartHour) startOfDay()
+  while (left > 0) {
+    const end = new Date(d)
+    end.setHours(cfg.dayEndHour, 0, 0, 0)
+    const avail = (end.getTime() - d.getTime()) / 60000
+    if (left <= avail) return new Date(d.getTime() + left * 60000)
+    left -= avail
+    d.setDate(d.getDate() + 1)
+    startOfDay()
+  }
+  return d
+}
+
+/** A listing's completion score from the Admin-set items (Land Listing Submission PD-006, PD-007; Property Page PD-005). */
+export function completionScore(listing: EntityRecord, uploadedTypes: readonly string[] = []): { percent: number; missing: { label: string; points: number }[]; band: string } {
+  const items = db.all('completionItem').filter((i) => i.active)
+  const docs = new Set([...((listing.declaredDocuments as string[] | undefined) ?? []), ...uploadedTypes])
+  const has = (key: string) => (key === 'location' ? Boolean(listing.locationText || listing.geoLat) : key === 'plotRefs' ? Boolean(listing.plotRefs) : key === 'price' ? Boolean(listing.askingPriceInr) : docs.has(key))
+  const total = items.reduce((a, i) => a + Number(i.points), 0) || 1
+  const got = items.filter((i) => has(String(i.key))).reduce((a, i) => a + Number(i.points), 0)
+  const percent = Math.round((got / total) * 100)
+  const missing = items.filter((i) => !has(String(i.key))).map((i) => ({ label: String(i.label), points: Number(i.points) })).sort((a, b) => b.points - a.points)
+  const band = COMPLETION_BANDS.find((b) => percent >= b.min)?.label ?? ''
+  return { percent, missing, band }
 }
 
 /** Fewer similar live listings nearby than this and the peer comparison is hidden (Seller Demand PD-004). */

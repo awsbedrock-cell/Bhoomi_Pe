@@ -11,8 +11,8 @@ import { StatCard } from '../../components/ui/StatCard'
 import { Card, CardHeader } from '../../components/ui/Card'
 import { ButtonLink } from '../../components/ui/Button'
 import { StatusBadge } from '../../components/ui/Badge'
-import { ListingCard } from '../../components/domain/ListingCard'
-import { refTitle } from '../../components/domain/labels'
+import { ListingCard } from '../../components/listing/ListingCard'
+import { refTitle } from '../../components/entity/labels'
 
 type Stat = { label: string; value: number | string; to: string }
 type Action = { label: string; to: string }

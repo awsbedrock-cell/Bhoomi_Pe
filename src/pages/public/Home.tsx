@@ -7,7 +7,7 @@ import { fill } from '../../lib/format'
 import { S } from '../../strings/en'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { Section } from '../../components/ui/Section'
-import { ListingCard } from '../../components/domain/ListingCard'
+import { ListingCard } from '../../components/listing/ListingCard'
 
 const JOURNEY_LINKS = ['/search', '/login', '/login'] as const
 

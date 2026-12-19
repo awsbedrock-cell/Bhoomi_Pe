@@ -20,7 +20,7 @@ import { Card, CardHeader } from '../ui/Card'
 import { Table } from '../ui/Table'
 import { SelectField, TextArea } from '../ui/Field'
 import { EmptyState } from '../ui/EmptyState'
-import { refTitle } from './labels'
+import { refTitle } from '../entity/labels'
 
 /** Financing demand by district and need (Financing Support FR-006 — reporting, no lender handoff). */
 export function FinancingDemand() {

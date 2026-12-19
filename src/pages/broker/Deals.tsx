@@ -5,10 +5,10 @@ import { brand } from '../../config/brand'
 import { fill, humanize } from '../../lib/format'
 
 import { S } from '../../strings/en'
-import { DealPrices } from '../../components/domain/AgreedPrice'
+import { DealPrices } from '../../components/deal/AgreedPrice'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatCard, StatGrid } from '../../components/ui/StatCard'
-import { EntityScreen } from '../../components/domain/EntityScreen'
+import { EntityScreen } from '../../components/entity/EntityScreen'
 
 const HIGHLIGHT = ['LEAD', 'NEGOTIATION', 'DISPUTED'] as const
 

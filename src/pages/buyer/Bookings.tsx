@@ -10,8 +10,8 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Stepper, type Step } from '../../components/ui/Stepper'
 import { StatusBadge } from '../../components/ui/Badge'
 import { KeyValueList } from '../../components/ui/KeyValueList'
-import { refTitle } from '../../components/domain/labels'
-import { BuyerPrice } from '../../components/domain/AgreedPrice'
+import { refTitle } from '../../components/entity/labels'
+import { BuyerPrice } from '../../components/deal/AgreedPrice'
 
 const PATH = MILESTONE_STAGES.filter((s) => s !== 'DROPPED')
 const GATES = ['documentGate', 'disputeGate', 'visitGate', 'paymentGate'] as const

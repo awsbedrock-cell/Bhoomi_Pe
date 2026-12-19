@@ -9,7 +9,7 @@ import { Card, CardHeader } from '../../components/ui/Card'
 import { StatCard } from '../../components/ui/StatCard'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { StatusBadge } from '../../components/ui/Badge'
-import { fieldLabel, refTitle } from '../../components/domain/labels'
+import { fieldLabel, refTitle } from '../../components/entity/labels'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 

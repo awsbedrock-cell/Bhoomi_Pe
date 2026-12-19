@@ -12,7 +12,7 @@ field validations + declarative business rules) in `src/data/`.
 
 ## Sample data
 
-550 sample rows across 56 record types, all in `src/data` (one file per record type): 32 listings (22 live) across Khordha, Cuttack and Puri, 24 accounts, 9 sellers, 6 brokers, 25 buyer leads, site visits, deals, payments, complaints, monitoring reports and more. `npm run check:data` checks every row against its record rules and that every reference points to a real record.
+561 sample rows across 56 record types, all in `src/data` (one file per record type): 32 listings (22 live) across Khordha, Cuttack and Puri, 24 accounts, 9 sellers, 6 brokers, 25 buyer leads, site visits, deals, payments, complaints, monitoring reports and more. `npm run check:data` checks every row against its record rules and that every reference points to a real record.
 
 ## Run
 
@@ -22,7 +22,8 @@ npm run dev          # local dev server
 npm run build        # typecheck + production build into dist/
 npm run lint         # eslint, zero warnings allowed
 bash validate.sh     # static-site-creation gate (also runs on every commit via .githooks)
-npm run test:smoke   # after build: renders every route per persona + 70 PRD flow checks (uses system Chrome; CHROME_PATH to override)
+npm run test:smoke   # after build: renders every route per persona + PRD flow checks, 111 in all (uses system Chrome; CHROME_PATH to override)
+npm run check:data   # every sample row against its entity rules + every reference resolves
 ```
 
 After cloning, enable the commit gate once: `git config core.hooksPath .githooks`.
@@ -31,28 +32,29 @@ The site uses hash routing (`/#/search`), so `dist/` works on any static host, i
 
 ### Demo personas
 
-There is no backend yet. The header's **Viewing as** menu switches between demo personas (guest, buyer, seller,
+There is no backend yet. The **Menu** drawer (top right) switches between demo personas (guest, buyer, seller,
 broker and each Phase 1 employee role). The sign-up flow (`/#/signup`) creates real accounts in the in-browser store
 (demo OTP: any 6 digits except `000000`). Data persists in browser storage under `app:*`; **Reset demo data** in the
 menu restores the seed rows.
 
 ## Screens (all registered in `src/App.tsx`)
 
-Added in the coverage pass: `/admin/verification/:id` (review summary), `/field/assisted-signup` (field agent / admin), `/join-field-team` (public request link).
-
-
 | Path | Screen | Who |
 |---|---|---|
 | `/` | Home | everyone |
 | `/search` | Search & browse verified land (list / map) | everyone |
 | `/listings/:id` | Property detail: facts, map, documents summary, trust content, request hub, save/share, report | everyone |
+| `/login` | Sign in: Google, mobile OTP, staff company login | guests |
 | `/signup` | Language → phone → OTP → name → intent | everyone |
-| `/account` | Account, journeys, phone change | account holders |
+| `/dashboard` | Role-aware dashboard | signed-in users |
+| `/join-field-team` | External field agent access request (admin approves) | everyone |
+| `/account` | Account, journeys, phone change, deletion request | account holders |
 | `/roadmap` | Deferred (post-Phase 1) capabilities + activation | everyone |
 | `/buyer/saved`, `/buyer/requests`, `/buyer/bookings`, `/buyer/financing`, `/buyer/monitoring` | Buyer journey | buyer, seller, broker |
 | `/seller`, `/seller/listings`, `/seller/listings/new`, `/seller/listings/:id`, `/seller/listings/:id/edit`, `/seller/documents`, `/seller/demand` | Seller journey | seller |
 | `/broker`, `/broker/claims`, `/broker/deals`, `/broker/payouts`, `/broker/share` | Broker journey | broker |
-| `/admin`, `/admin/support`, `/admin/verification`, `/admin/kyc`, `/admin/boundary`, `/admin/documents`, `/admin/crm`, `/admin/site-visits`, `/admin/bookings`, `/admin/complaints`, `/admin/payments`, `/admin/monitoring`, `/admin/trust-content`, `/admin/brokers`, `/admin/partners`, `/admin/ai-assist`, `/admin/access` | Operations & administration | per `src/config/access.ts` |
+| `/admin`, `/admin/support`, `/admin/verification`, `/admin/verification/:id`, `/admin/kyc`, `/admin/boundary`, `/admin/documents`, `/admin/crm`, `/admin/site-visits`, `/admin/bookings`, `/admin/complaints`, `/admin/payments`, `/admin/monitoring`, `/admin/trust-content`, `/admin/brokers`, `/admin/partners`, `/admin/ai-assist`, `/admin/access` | Operations & administration | per `src/config/access.ts` |
+| `/field/assisted-signup` | Field agent signs up an owner or broker (invitation until OTP) | field agent, admin |
 
 ## Layout
 
@@ -60,15 +62,23 @@ Added in the coverage pass: `/admin/verification/:id` (review summary), `/field/
 src/
   App.tsx              route map (the one place screens are registered)
   tokens.css           design truth — every color / radius / shadow / font / spacing var; dark = .dark overrides
-  config/              brand.ts (re-brand here), access.ts (screen RBAC), statusTones.ts
+  config/              brand.ts (re-brand here), access.ts (screen RBAC), statusTones.ts, imagery.ts, auth.ts, mapFrame.ts
   strings/en.ts        all user-facing copy
   data/                entity mockups — one file per entity (type + rows + spec + meta.transitions + meta.rules)
   store/               registry (all entities), store (CRUD + transitions + audit), session, workflows (cross-entity events)
   lib/                 persist.ts (storage seam), api.ts (API seam), dom.ts (DOM seam), validation.ts (canonical, verbatim),
                        rules.ts (declarative rules interpreter), entity.ts (entity contract), format.ts
   components/ui/       generic kit: Button, Card, PageHeader, StatCard, Badge, Table, Tabs, Modal, Field, Alert, Stepper…
-  components/domain/   EntityScreen / EntityTable / EntityForm / RecordModal / TransitionActions, PlotMap, ListingCard
-  pages/               public, buyer, seller, broker, admin
+  components/entity/   entity-driven widgets: EntityScreen, EntityTable, EntityForm, RecordModal, RecordDetail, TransitionActions, FieldInput/Value
+  components/listing/  ListingCard, PlotMap, PhotoPlan, PinPicker
+  components/deal/     AgreedPrice (record / dispute the agreed price)
+  components/operations/ OpsPanels (financing demand, matches, high demand, permission matrix, lead routing)
+  components/access/   RequireRole
+  components/layout/   AppShell, NotificationBell
+  pages/               public, buyer, seller, broker, admin, field
+  scripts/             smoke-test.mjs (Playwright), check-data.ts (sample-data check)
+.agents/skills/static-site-creation/   the static-site-creation skill (canonical repo-level copy, verbatim)
+validate.sh / validate.ps1, .githooks/  the skill's gate, run on every commit (core.hooksPath=.githooks)
 ```
 
 ## Entities
@@ -76,50 +86,64 @@ src/
 Business rules are data on each entity: `transitions` (state machines with actors, guards, required inputs and
 auto-set fields) and `rules` (`guard` / `set` / `compute`), each with the PRD reference it comes from.
 
-| Entity | Source | Transitions | Rules |
-|---|---|---|---|
-| `account` | Account | 4 | 2 |
-| `aiSuggestion` | AiSuggestion | 4 | 2 |
-| `attributionClaim` | AttributionClaim | 3 | 3 |
-| `attributionDispute` | AttributionDispute | 5 | 1 |
-| `auditLog` | AuditLog | 4 | 0 |
-| `boundaryGeometry` | BoundaryGeometry | 0 | 6 |
-| `broker` | BrokerProfile | 13 | 2 |
-| `brokerShareEvent` | BrokerShareEvent | 0 | 1 |
-| `buyerLead` | BuyerLead | 3 | 3 |
-| `buyerRequirement` | BuyerRequirement | 0 | 2 |
-| `commissionPayout` | CommissionPayout | 6 | 0 |
-| `commissionRule` | CommissionRule | 2 | 2 |
-| `complaint` | Complaint | 5 | 3 |
-| `deal` | Deal | 7 | 2 |
-| `demandSnapshot` | DemandSnapshot | 0 | 1 |
-| `documentAccessRequest` | DocumentAccessRequest | 4 | 1 |
-| `employee` | Employee | 4 | 3 |
-| `fieldReport` | FieldReport | 2 | 1 |
-| `financingNeed` | FinancingNeedRecord | 3 | 2 |
-| `geography` | Geography | 0 | 1 |
-| `interestLead` | InterestLead | 0 | 1 |
-| `leadFollowUp` | LeadFollowUp | 0 | 1 |
-| `listing` | Listing | 15 | 7 |
-| `listingDocument` | ListingDocument | 2 | 3 |
-| `mediaAsset` | MediaAsset | 2 | 0 |
-| `monitoringSubscription` | MonitoringSubscription | 5 | 1 |
-| `moreInfoRequest` | MoreInfoRequest | 2 | 1 |
-| `paidServiceOrder` | PaidServiceOrder | 9 | 1 |
-| `partner` | Partner | 4 | 1 |
-| `partnerReferral` | PartnerReferral | 6 | 1 |
-| `permissionChangeRequest` | PermissionChangeRequest | 3 | 1 |
-| `persona` | Persona | 0 | 0 |
-| `refundCase` | RefundCase | 6 | 0 |
-| `roadmapItem` | RoadmapItem | 3 | 0 |
-| `role` | Role | 0 | 16 |
-| `savedListing` | SavedListing | 0 | 1 |
-| `seller` | Seller | 9 | 2 |
-| `servicePackage` | ServicePackage | 2 | 1 |
-| `siteVisit` | SiteVisit | 7 | 2 |
-| `transactionMilestone` | TransactionMilestone | 7 | 2 |
-| `trustContent` | TrustContent | 6 | 1 |
-| `verificationDecision` | VerificationDecision | 0 | 1 |
+| Entity | Label | Rows | Transitions | Rules | PRD |
+|---|---|---|---|---|---|
+| `account` | Account | 24 | 6 | 2 | user-onboarding-and-roles |
+| `aiGuardrail` | AI guardrail | 3 | 2 | 1 | admin-ai-assist |
+| `aiSuggestion` | AI suggestion | 3 | 4 | 2 | admin-ai-assist |
+| `analyticsEvent` | Analytics event | 42 | 0 | 0 | buyer-search, buyer-pdp, buyer-map-view, buyer-trust-content, buyer-share-save, broker-marketing-assets, broker-deal-dashboard, seller-demand-visibility, buyer-monitoring-reports |
+| `attributionClaim` | Attribution claim | 9 | 3 | 3 | broker-source-attribution |
+| `attributionDispute` | Attribution dispute | 2 | 9 | 1 | broker-dispute-resolution |
+| `auditLog` | Audit entry | 4 | 0 | 0 | admin-rbac-audit |
+| `boundaryGeometry` | Boundary | 27 | 0 | 7 | admin-boundary-validation, buyer-map-view |
+| `broker` | Broker | 6 | 13 | 2 | broker-onboarding, broker-lead-routing |
+| `brokerShareEvent` | Share event | 5 | 3 | 1 | broker-marketing-assets |
+| `buyerLead` | Buyer lead | 25 | 5 | 4 | buyer-request-hub, admin-crm-lead |
+| `buyerRequirement` | Buyer requirement | 2 | 0 | 2 | admin-crm-lead |
+| `commissionPayout` | Commission payout | 2 | 6 | 0 | broker-commission-payout, broker-deal-dashboard |
+| `commissionRule` | Commission rule | 2 | 2 | 2 | broker-commission-payout |
+| `complaint` | Complaint | 9 | 5 | 7 | admin-complaints |
+| `completionItem` | Completion score item | 10 | 0 | 1 | seller-listing-submission, buyer-pdp |
+| `deal` | Deal | 5 | 10 | 2 | broker-deal-dashboard |
+| `demandSnapshot` | Demand snapshot | 22 | 0 | 3 | seller-demand-visibility |
+| `documentAccessRequest` | Document access request | 8 | 4 | 1 | buyer-document-access, seller-document-control |
+| `documentSharingRule` | Sharing rule | 7 | 0 | 1 | seller-document-control, buyer-document-access |
+| `employee` | Employee | 13 | 6 | 3 | user-onboarding-and-roles, admin-rbac-audit |
+| `fieldCheckTask` | Field check task | 2 | 3 | 0 | admin-boundary-validation |
+| `fieldReport` | Field report | 4 | 2 | 2 | admin-remote-monitoring-ops, buyer-monitoring-reports |
+| `financingNeed` | Financing need | 5 | 3 | 2 | buyer-financing-capture |
+| `geography` | Geography | 11 | 0 | 1 | buyer-search |
+| `interestLead` | Search interest | 2 | 0 | 1 | buyer-search |
+| `knowledgeArticle` | Knowledge article | 3 | 2 | 0 | admin-complaints |
+| `leadFollowUp` | Follow-up | 2 | 0 | 2 | admin-crm-lead |
+| `listing` | Listing | 32 | 16 | 8 | seller-listing-submission, seller-listing-status, buyer-pdp, admin-verification-decision |
+| `listingDocument` | Listing document | 65 | 2 | 3 | seller-document-control, buyer-document-access |
+| `mediaAsset` | Media asset | 68 | 2 | 1 | admin-boundary-validation, buyer-pdp, admin-remote-monitoring-ops |
+| `monitoringFieldTask` | Monitoring visit | 3 | 3 | 1 | admin-remote-monitoring-ops, buyer-monitoring-reports |
+| `monitoringSubscription` | Monitoring subscription | 4 | 5 | 1 | admin-remote-monitoring-ops, buyer-monitoring-reports |
+| `moreInfoRequest` | More-info request | 1 | 2 | 1 | seller-listing-status |
+| `notification` | Notification | 9 | 0 | 1 | admin-verification-decision, broker-lead-routing, broker-deal-dashboard, buyer-document-access, admin-complaints |
+| `notifySubscription` | Notify-me request | 1 | 0 | 0 | buyer-document-access |
+| `paidServiceOrder` | Paid service order | 9 | 10 | 2 | admin-payments-refunds |
+| `partner` | Partner | 3 | 4 | 1 | admin-partner-panel |
+| `partnerIncident` | Partner incident | 2 | 2 | 0 | admin-partner-panel |
+| `partnerReferral` | Partner referral | 2 | 6 | 1 | admin-partner-panel, buyer-financing-capture |
+| `paymentTransaction` | Payment transaction | 4 | 3 | 0 | admin-payments-refunds |
+| `permissionChangeRequest` | Permission change | 1 | 3 | 1 | admin-rbac-audit, user-onboarding-and-roles |
+| `persona` | Persona | 14 | 0 | 0 | user-onboarding-and-roles |
+| `refundCase` | Refund case | 2 | 6 | 0 | admin-payments-refunds |
+| `roadmapItem` | Deferred capability | 3 | 3 | 0 | partner-marketplace, pricing-intelligence, satellite-drone-monitoring |
+| `role` | Role | 15 | 0 | 0 | user-onboarding-and-roles |
+| `routingSetting` | Routing settings | 1 | 0 | 1 | broker-lead-routing |
+| `savedListing` | Saved listing | 11 | 0 | 1 | buyer-share-save |
+| `seller` | Seller | 9 | 9 | 3 | seller-onboarding |
+| `servicePackage` | Service package | 2 | 2 | 1 | admin-payments-refunds |
+| `siteVisit` | Site visit | 9 | 7 | 2 | admin-site-visit |
+| `siteVisitChangeRequest` | Visit change request | 1 | 1 | 1 | admin-site-visit, buyer-request-hub |
+| `transactionMilestone` | Transaction milestone | 6 | 10 | 3 | buyer-booking-milestone |
+| `trustContent` | Trust content | 19 | 6 | 3 | buyer-trust-content |
+| `verificationDecision` | Verification decision | 4 | 0 | 1 | admin-verification-decision |
+| `verificationNextAction` | Next action | 2 | 1 | 0 | admin-verification-decision |
 
 ## Dependencies (pinned)
 
@@ -139,7 +163,7 @@ auto-set fields) and `rules` (`guard` / `set` / `compute`), each with the PRD re
 ## Environment
 
 See `.env.example`. All keys are optional and empty until the business supplies real values
-(`VITE_SUPPORT_PHONE`, `VITE_SUPPORT_EMAIL`, `VITE_WHATSAPP_NUMBER`, `VITE_PUBLIC_BASE_URL`, `VITE_API_BASE_URL`).
+(`VITE_SUPPORT_PHONE`, `VITE_SUPPORT_EMAIL`, `VITE_WHATSAPP_NUMBER`, `VITE_PUBLIC_BASE_URL`, `VITE_API_BASE_URL`, `VITE_GOOGLE_CLIENT_ID`).
 
 ## Open items (TODO(real))
 

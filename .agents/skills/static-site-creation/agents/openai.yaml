@@ -1,0 +1,4 @@
+interface:
+  display_name: "Static Site Creation"
+  short_description: "Build React+Tailwind static sites that lift cleanly into the white-label platform"
+default_prompt: "Build this static website strictly per $static-site-creation — React + Tailwind + reusable components + token theming + configurable branding + separated typed mock layer. Follow every hard rule and the validate guard; the checklist must fully pass before handoff."

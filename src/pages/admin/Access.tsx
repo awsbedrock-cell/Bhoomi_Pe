@@ -1,9 +1,9 @@
 import { useSession } from '../../store/session'
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { TabbedEntityScreens } from '../../components/domain/TabbedEntityScreens'
-import { EntityScreen } from '../../components/domain/EntityScreen'
-import { PermissionMatrix } from '../../components/domain/OpsPanels'
+import { TabbedEntityScreens } from '../../components/entity/TabbedEntityScreens'
+import { EntityScreen } from '../../components/entity/EntityScreen'
+import { PermissionMatrix } from '../../components/operations/OpsPanels'
 
 export default function Access() {
   const { actor, persona } = useSession()

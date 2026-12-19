@@ -10,8 +10,8 @@ import { Card } from '../../components/ui/Card'
 import { Alert } from '../../components/ui/Alert'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { ButtonLink } from '../../components/ui/Button'
-import { EntityForm } from '../../components/domain/EntityForm'
-import { PinPicker } from '../../components/domain/PinPicker'
+import { EntityForm } from '../../components/entity/EntityForm'
+import { PinPicker } from '../../components/listing/PinPicker'
 import { SelectField } from '../../components/ui/Field'
 
 const SELLER_FIELDS = ['submitterRole', 'title', 'propertyType', 'district', 'taluka', 'village', 'locationText', 'geoLat', 'geoLng', 'landSizeValue', 'landSizeUnit', 'askingPriceInr', 'priceVisible', 'roadAccess', 'roadType', 'landmark', 'plotRefs', 'declaredDocuments', 'description', 'termsAccepted'] as const

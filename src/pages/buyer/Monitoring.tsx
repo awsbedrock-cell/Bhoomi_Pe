@@ -11,7 +11,7 @@ import { Button } from '../../components/ui/Button'
 import { SelectField } from '../../components/ui/Field'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { StatusBadge } from '../../components/ui/Badge'
-import { refTitle } from '../../components/domain/labels'
+import { refTitle } from '../../components/entity/labels'
 
 /** Owner's monitoring view: request, scope, upcoming / delayed visits, approved reports, recheck (Remote Monitoring, Monitoring Reports). */
 export default function Monitoring() {

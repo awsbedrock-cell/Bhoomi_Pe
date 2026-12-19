@@ -1,7 +1,7 @@
 import { useSession } from '../../store/session'
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { EntityScreen } from '../../components/domain/EntityScreen'
+import { EntityScreen } from '../../components/entity/EntityScreen'
 
 export default function Financing() {
   const { persona, actor } = useSession()

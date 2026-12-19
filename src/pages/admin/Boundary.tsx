@@ -3,9 +3,9 @@ import { useRows } from '../../store/store'
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Section } from '../../components/ui/Section'
-import { TabbedEntityScreens } from '../../components/domain/TabbedEntityScreens'
-import { EntityScreen } from '../../components/domain/EntityScreen'
-import { PlotMap } from '../../components/domain/PlotMap'
+import { TabbedEntityScreens } from '../../components/entity/TabbedEntityScreens'
+import { EntityScreen } from '../../components/entity/EntityScreen'
+import { PlotMap } from '../../components/listing/PlotMap'
 
 /** Boundary edits go through the validation workflow only — this screen is that workflow (BR-001). */
 export default function Boundary() {

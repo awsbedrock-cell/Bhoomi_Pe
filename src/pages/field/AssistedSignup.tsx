@@ -8,7 +8,7 @@ import { Card, CardHeader } from '../../components/ui/Card'
 import { Alert, ErrorList } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { SelectField, TextField } from '../../components/ui/Field'
-import { EntityScreen } from '../../components/domain/EntityScreen'
+import { EntityScreen } from '../../components/entity/EntityScreen'
 
 /**
  * Field agent signs up a seller or broker in person (User Onboarding FR-006, PD-015).

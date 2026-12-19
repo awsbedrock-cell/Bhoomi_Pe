@@ -5,7 +5,7 @@ import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Button, ButtonLink } from '../../components/ui/Button'
-import { ListingCard } from '../../components/domain/ListingCard'
+import { ListingCard } from '../../components/listing/ListingCard'
 
 export default function Saved() {
   const { persona, actor, guestSessionId } = useSession()

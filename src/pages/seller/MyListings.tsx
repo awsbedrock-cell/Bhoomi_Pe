@@ -6,7 +6,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { ButtonLink } from '../../components/ui/Button'
 import { StatusBadge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { EntityTable } from '../../components/domain/EntityTable'
+import { EntityTable } from '../../components/entity/EntityTable'
 
 export default function MyListings() {
   const { persona } = useSession()

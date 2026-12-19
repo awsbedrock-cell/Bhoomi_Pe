@@ -12,8 +12,8 @@ import { Alert, ErrorList } from '../../components/ui/Alert'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { TextArea } from '../../components/ui/Field'
 import { StatusBadge } from '../../components/ui/Badge'
-import { EntityScreen } from '../../components/domain/EntityScreen'
-import { refTitle } from '../../components/domain/labels'
+import { EntityScreen } from '../../components/entity/EntityScreen'
+import { refTitle } from '../../components/entity/labels'
 
 /** A decided dispute on one of my claims: safe label only, and an appeal (Dispute Resolution PD-003, PD-005). */
 function DisputeRow({ dispute, brokerId }: { dispute: Record<string, unknown> & { id: string }; brokerId: string }) {

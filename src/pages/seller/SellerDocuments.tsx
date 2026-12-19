@@ -4,7 +4,7 @@ import { brand } from '../../config/brand'
 import { fill } from '../../lib/format'
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { EntityScreen } from '../../components/domain/EntityScreen'
+import { EntityScreen } from '../../components/entity/EntityScreen'
 
 /** Owner view of their documents: upload, see review status; sharing rules are BhoomiPe's (Document Access Control). */
 export default function SellerDocuments() {

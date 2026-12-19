@@ -13,7 +13,7 @@ import { TextField } from '../../components/ui/Field'
 import { Alert } from '../../components/ui/Alert'
 import { StatusBadge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { RecordDetail } from '../../components/domain/RecordDetail'
+import { RecordDetail } from '../../components/entity/RecordDetail'
 
 export default function Account() {
   const { persona, actor, isStaff } = useSession()

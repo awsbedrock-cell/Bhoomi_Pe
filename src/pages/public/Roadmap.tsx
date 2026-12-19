@@ -4,7 +4,7 @@ import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card, CardHeader } from '../../components/ui/Card'
 import { StatusBadge } from '../../components/ui/Badge'
-import { TransitionActions } from '../../components/domain/TransitionActions'
+import { TransitionActions } from '../../components/entity/TransitionActions'
 
 export default function Roadmap() {
   const { actor } = useSession()

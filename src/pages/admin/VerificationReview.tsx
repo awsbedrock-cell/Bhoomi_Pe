@@ -11,9 +11,9 @@ import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { StatusBadge } from '../../components/ui/Badge'
 import { KeyValueList } from '../../components/ui/KeyValueList'
-import { TransitionActions } from '../../components/domain/TransitionActions'
-import { RecordDetail } from '../../components/domain/RecordDetail'
-import { refTitle } from '../../components/domain/labels'
+import { TransitionActions } from '../../components/entity/TransitionActions'
+import { RecordDetail } from '../../components/entity/RecordDetail'
+import { refTitle } from '../../components/entity/labels'
 
 type Row = { id: string; title: string; status?: unknown; meta?: string }
 

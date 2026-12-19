@@ -4,8 +4,8 @@ import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatCard } from '../../components/ui/StatCard'
 import { Section } from '../../components/ui/Section'
-import { EntityScreen } from '../../components/domain/EntityScreen'
-import { HighDemand } from '../../components/domain/OpsPanels'
+import { EntityScreen } from '../../components/entity/EntityScreen'
+import { HighDemand } from '../../components/operations/OpsPanels'
 
 export default function Overview() {
   const { actor } = useSession()

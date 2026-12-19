@@ -2,8 +2,8 @@ import { useSession } from '../../store/session'
 import { S } from '../../strings/en'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Alert } from '../../components/ui/Alert'
-import { TabbedEntityScreens } from '../../components/domain/TabbedEntityScreens'
-import { EntityScreen } from '../../components/domain/EntityScreen'
+import { TabbedEntityScreens } from '../../components/entity/TabbedEntityScreens'
+import { EntityScreen } from '../../components/entity/EntityScreen'
 
 export default function AiAssist() {
   const { actor } = useSession()

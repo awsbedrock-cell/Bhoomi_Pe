@@ -9,9 +9,9 @@ import { Alert } from '../../components/ui/Alert'
 import { StatusBadge } from '../../components/ui/Badge'
 import { Stepper, type Step } from '../../components/ui/Stepper'
 import { ButtonLink } from '../../components/ui/Button'
-import { EntityForm } from '../../components/domain/EntityForm'
-import { RecordDetail } from '../../components/domain/RecordDetail'
-import { TransitionActions } from '../../components/domain/TransitionActions'
+import { EntityForm } from '../../components/entity/EntityForm'
+import { RecordDetail } from '../../components/entity/RecordDetail'
+import { TransitionActions } from '../../components/entity/TransitionActions'
 
 const STEP_OF: Record<string, number> = { OWNER_CONFIRMATION_PENDING: 0, KYC_PENDING: 1, KYC_HOLD: 1, KYC_SUBMITTED: 2, KYC_REJECTED: 2, KYC_APPROVED: 4, SUSPENDED: 0 }
 

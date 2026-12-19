@@ -3,14 +3,15 @@ import { useSession } from '../../store/session'
 import { derived, useRows } from '../../store/store'
 import { disputeAgreedPrice, recordAgreedPrice } from '../../store/workflows'
 import type { EntityRecord } from '../../lib/entity'
-import { date, inr } from '../../lib/format'
+import { date, fill, inr } from '../../lib/format'
+import { brand } from '../../config/brand'
 import { S } from '../../strings/en'
 import { Card, CardHeader } from '../ui/Card'
 import { Alert, ErrorList } from '../ui/Alert'
 import { Button } from '../ui/Button'
 import { TextArea, TextField } from '../ui/Field'
 import { StatusBadge } from '../ui/Badge'
-import { refTitle } from './labels'
+import { refTitle } from '../entity/labels'
 
 /** Listing's broker or owner records the price agreed offline (Milestone PD-006). */
 function RecordPrice({ m }: { m: EntityRecord }) {
@@ -77,7 +78,7 @@ export function BuyerPrice({ m }: { m: EntityRecord }) {
   return (
     <div className="mt-s4 rounded-md border border-border p-s4 text-sm">
       <p className="text-content">{`${S.deal.recorded}: ${inr(Number(m.agreedPriceInr))} · ${date(m.agreedOn)}`}</p>
-      <p className="text-xs text-content-subtle">{S.deal.privateNote}</p>
+      <p className="text-xs text-content-subtle">{fill(S.deal.privateNote, { brand: brand.name })}</p>
       {m.priceDisputed ? (
         <div className="mt-s2">
           <Alert tone="warning">{S.deal.disputedBuyer}</Alert>

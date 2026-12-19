@@ -11,8 +11,8 @@ import { Tabs } from '../../components/ui/Tabs'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Alert, ErrorList } from '../../components/ui/Alert'
-import { ListingCard } from '../../components/domain/ListingCard'
-import { PlotMap } from '../../components/domain/PlotMap'
+import { ListingCard } from '../../components/listing/ListingCard'
+import { PlotMap } from '../../components/listing/PlotMap'
 
 const SORTS = ['newest', 'priceLow', 'priceHigh'] as const
 const SORT_LABELS: Record<string, string> = { newest: S.search.sortNewest, priceLow: S.search.sortPriceLow, priceHigh: S.search.sortPriceHigh }

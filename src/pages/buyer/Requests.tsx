@@ -9,9 +9,9 @@ import { Card, CardHeader } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { SelectField, TextArea, TextField } from '../../components/ui/Field'
 import { Alert, ErrorList } from '../../components/ui/Alert'
-import { EntityScreen } from '../../components/domain/EntityScreen'
+import { EntityScreen } from '../../components/entity/EntityScreen'
 import { Modal } from '../../components/ui/Modal'
-import { refTitle } from '../../components/domain/labels'
+import { refTitle } from '../../components/entity/labels'
 
 /** Buyer asks to reschedule or cancel a visit in the app; Support follows up by call (Site Visit FR-007). */
 function VisitChange({ me }: { me: string }) {
