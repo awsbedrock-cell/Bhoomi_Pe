@@ -14,7 +14,7 @@ const BASE = `http://localhost:${PORT}/`
 const SHOTS = 'smoke-screens'
 mkdirSync(SHOTS, { recursive: true })
 
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' })
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe', detached: true })
 await new Promise((resolve, reject) => {
   const t = setTimeout(() => reject(new Error('preview did not start')), 20000)
   server.stdout.on('data', (d) => String(d).includes(String(PORT)) && (clearTimeout(t), resolve()))
@@ -23,9 +23,9 @@ await new Promise((resolve, reject) => {
 let exitCode = 1
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-background-networking', '--disable-sync', '--no-first-run'] })
 const results = []
-try {
 const fail = (name, msg) => results.push({ name, ok: false, msg })
 const pass = (name) => results.push({ name, ok: true })
+try {
 
 async function newPage(viewport = { width: 1280, height: 900 }) {
   const ctx = await browser.newContext({ viewport })
@@ -45,12 +45,12 @@ const persona = async (page, id) => {
 }
 
 const ROUTES = {
-  'per-guest': ['/', '/login', '/search', '/listings/lst-001', '/listings/lst-005', '/signup', '/roadmap', '/join-field-team', '/nope'],
+  'per-guest': ['/', '/login', '/search', '/listings/lst-001', '/listings/lst-005', '/signup/language', '/roadmap', '/field-agent/join', '/welcome', '/map', '/reels', '/nope'],
   'per-field': ['/field/assisted-signup', '/admin/monitoring', '/admin/site-visits'],
-  'per-buyer': ['/dashboard', '/account', '/buyer/saved', '/buyer/requests', '/buyer/bookings', '/buyer/financing', '/buyer/monitoring'],
+  'per-buyer': ['/dashboard', '/account', '/buyer/saved', '/buyer/activity', '/buyer/deals', '/buyer/visits', '/buyer/financing', '/buyer/monitoring'],
   'per-seller': ['/dashboard', '/seller', '/seller/listings', '/seller/listings/new', '/seller/listings/lst-006', '/seller/listings/lst-001/edit', '/seller/documents', '/seller/demand', '/buyer/monitoring'],
   'per-broker': ['/dashboard', '/broker', '/broker/claims', '/broker/deals', '/broker/payouts', '/broker/share'],
-  'per-admin': ['/dashboard', '/admin', '/admin/verification', '/admin/kyc', '/admin/boundary', '/admin/documents', '/admin/crm', '/admin/site-visits', '/admin/bookings', '/admin/complaints', '/admin/payments', '/admin/partners', '/admin/monitoring', '/admin/trust-content', '/admin/brokers', '/admin/ai-assist', '/admin/access', '/admin/support', '/admin/verification/lst-010', '/field/assisted-signup'],
+  'per-admin': ['/dashboard', '/admin', '/admin/verification', '/admin/kyc', '/admin/boundary', '/admin/documents', '/admin/crm', '/admin/site-visits', '/admin/deals', '/admin/complaints', '/admin/payments', '/admin/partners', '/admin/monitoring', '/admin/trust-content', '/admin/brokers', '/admin/ai', '/admin/access', '/staff/queue', '/staff', '/admin/employees', '/admin/audit-log', '/admin/verification/lst-010', '/field/assisted-signup'],
 }
 
 // 1) every route renders without errors for a persona allowed to open it
@@ -95,7 +95,7 @@ const ROUTES = {
   await go(page, '/admin/access')
   ;(await page.locator('main').innerText()).includes('cannot open this area') ? pass('guard blocks buyer from admin') : fail('guard blocks buyer from admin', 'not blocked')
   await persona(page, 'per-guest')
-  await go(page, '/buyer/saved')
+  await go(page, '/buyer/activity')
   ;(await page.locator('main').innerText()).includes('Sign in to continue') ? pass('guard asks guest to sign in') : fail('guard asks guest to sign in', 'no prompt')
   await ctx.close()
 }
@@ -148,114 +148,125 @@ const ROUTES = {
   await page.click('[role=dialog] >> text=Submit')
   ;(await page.locator('[role=dialog]').innerText()).includes('Request received') ? pass('site visit request with chosen slot') : fail('visit with slot', 'not created')
   await page.click('[role=dialog] [aria-label=Close]')
-  await go(page, '/buyer/requests')
-  await page.click('text=Site visits')
+  await go(page, '/buyer/visits')
+  await page.waitForSelector('[data-entity=siteVisit] tbody tr', { timeout: 5000 }).catch(() => null)
   ;(await page.locator('[data-entity=siteVisit] tbody tr').count()) >= 2 ? pass('hub site visit created a SiteVisit') : fail('hub → site visit', 'missing')
   await ctx.close()
 }
 
-// 5) seller: create draft → submit for review
+// 5) seller: the multi-step list-land form → submitted (Land Listing Submission)
 {
   const { ctx, page } = await newPage()
   await go(page, '/')
   await persona(page, 'per-seller')
   await go(page, '/seller/listings/new')
-  await page.click('text=Save draft')
-  ;(await page.locator('main').innerText()).includes('Title is required') ? pass('listing form validates required fields') : fail('listing validation', 'no error')
-  await page.fill('#f-listing-title', 'Smoke test plot near Patia')
-  await page.selectOption('#f-listing-propertyType', 'RESIDENTIAL_PLOT')
-  await page.selectOption('#f-listing-district', 'geo-khordha')
-  await page.fill('#f-listing-landSizeValue', '20')
-  await page.selectOption('#f-listing-landSizeUnit', 'DECIMAL')
-  await page.click('text=Save draft')
-  await page.waitForURL(/seller\/listings\/lst-/)
-  await page.click('text=Submit for review')
-  ;(await page.locator('main').innerText()).includes('Give a location or drop a pin') ? pass('submit guard: location required') : fail('submit guard', 'missing')
-  await page.click('text=Edit')
-  await page.fill('#f-listing-locationText', 'Patia, Bhubaneswar')
-  await page.click('main >> text=Save')
-  await page.click('text=Submit for review')
-  ;(await page.locator('main').innerText()).includes('Accept the listing terms') ? pass('submit guard: terms required') : fail('terms guard', 'missing')
-  await page.click('text=Edit')
-  await page.click('[data-testid=pin-picker]')
-  await page.check('#f-listing-termsAccepted')
-  await page.click('main >> text=Save')
-  await page.waitForURL(/seller\/listings\/lst-[^/]+$/)
+  await page.waitForURL(/new\/own/)
+  await page.click('[data-testid=own-mine]')
+  await page.click('[data-testid=wizard-next]')
+  await page.click('[data-testid=wizard-next]')
+  ;(await page.locator('main').innerText()).includes('is required') ? pass('listing form validates required fields') : fail('listing validation', 'no error')
+  await page.click('[data-testid=type-RESIDENTIAL_PLOT]')
+  await page.click('[data-testid=wizard-next]')
+  await page.selectOption('#wz-district', 'geo-khordha')
+  await page.fill('#wz-loc', 'Patia, Bhubaneswar')
+  await page.click('[data-testid=wizard-next]')
+  await page.fill('#wz-size', '20')
+  await page.selectOption('#wz-unit', 'DECIMAL')
+  await page.click('[data-testid=wizard-next]')
+  await page.fill('#wz-price', '1500000')
+  await page.click('[data-testid=wizard-next]')
+  await page.fill('#wz-plot', 'Khata 991, Plot 12')
+  await page.click('[data-testid=wizard-next]')
+  await page.click('[data-testid=wizard-next]')
+  await page.click('[data-testid=wizard-next]')
+  ;(await page.getAttribute('[data-testid=wizard-submit]', 'disabled')) !== null ? pass('submit needs listing terms') : fail('terms guard', 'submit enabled')
+  await page.check('#wz-terms')
+  await page.click('[data-testid=wizard-submit]')
+  await page.waitForURL(/submitted/, { timeout: 5000 }).catch(() => null)
+  ;(await page.locator('main').innerText()).includes('Listing submitted') ? pass('seller listing submitted for review') : fail('seller submit', 'not submitted')
+  await page.click('text=See listing status')
   await page.waitForTimeout(200)
-  ;(await page.locator('main').innerText()).includes('Still needed for verification') ? pass('seller sees completeness') : fail('completeness', 'missing')
-  await page.click('text=Submit for review')
-  ;(await page.locator('main').innerText()).includes('Under review') ? pass('seller listing submitted → Under review') : fail('seller submit', 'status not updated')
+  ;(await page.locator('main').innerText()).includes('Under review') ? pass('seller sees Under review') : fail('seller status', 'missing')
   await ctx.close()
 }
 
-// 6) verification lead: reason + ROR rules on verify
+// 6) verification lead: reason + ROR rules on verify; visit readiness guard (record pages)
 {
   const { ctx, page } = await newPage()
   await go(page, '/')
   await persona(page, 'per-vlead')
-  await go(page, '/admin/verification')
-  await page.click('tr[data-row-id=lst-010]')
-  await page.click('[role=dialog] >> text=Begin review')
-  await page.click('[role=dialog] >> text=Approve & verify (go live)')
-  await page.click('[role=dialog] >> text=Confirm')
-  ;(await page.locator('[role=dialog]').innerText()).includes('at least 20 characters') ? pass('verify needs a 20-char reason') : fail('verify reason guard', 'missing')
+  await go(page, '/admin/appeals/lst-010')
+  await page.click('main >> text=Begin review')
+  await page.click('main >> text=Approve & verify (go live)')
+  await page.click('main >> button:has-text("Confirm")')
+  ;(await page.locator('main').innerText()).includes('at least 20 characters') ? pass('verify needs a 20-char reason') : fail('verify reason guard', 'missing')
   await page.fill('#t-listing-decisionReason', 'ROR and khata checked against owner KYC; boundary reviewed.')
-  await page.click('[role=dialog] >> text=Confirm')
-  ;(await page.locator('[role=dialog]').innerText()).includes('Verified') ? pass('listing verified with reason') : fail('verify', 'not verified')
-  await page.click('[role=dialog] [aria-label=Close]')
+  await page.click('main >> button:has-text("Confirm")')
+  ;(await page.locator('main').innerText()).includes('Verified') ? pass('listing verified with reason') : fail('verify', 'not verified')
   await persona(page, 'per-support')
-  await go(page, '/admin/site-visits')
-  await page.click('tr[data-row-id=vis-004]')
-  await page.click('[role=dialog] >> text=Start readiness check')
-  await page.click('[role=dialog] >> text=Schedule visit')
-  await page.click('[role=dialog] >> text=Confirm')
-  ;(await page.locator('[role=dialog]').innerText()).includes('Readiness: the location must be clear') ? pass('visit cannot be scheduled before readiness') : fail('visit readiness guard', 'missing')
+  await go(page, '/admin/site-visits/vis-004')
+  await page.click('main >> text=Start readiness check')
+  await page.click('main >> text=Schedule visit')
+  await page.click('main >> button:has-text("Confirm")')
+  ;(await page.locator('main').innerText()).includes('Readiness: the location must be clear') ? pass('visit cannot be scheduled before readiness') : fail('visit readiness guard', 'missing')
   await ctx.close()
 }
 
-// 7) admin: new Admin needs a different second Admin
+// 7) admin: new Admin needs a different second Admin (employee record page)
 {
   const { ctx, page } = await newPage()
   await go(page, '/')
   await persona(page, 'per-admin')
-  await go(page, '/admin/access')
-  await page.click('tr[data-row-id=emp-012]')
-  await page.click('[role=dialog] >> text=Approve as second Admin')
+  await go(page, '/admin/employees/emp-012')
+  await page.click('main >> text=Approve as second Admin')
   await page.selectOption('#t-employee-approvedBy', 'emp-001')
-  await page.click('[role=dialog] >> text=Confirm')
-  ;(await page.locator('[role=dialog]').innerText()).includes('must be different') ? pass('second-admin rule blocks self-approval') : fail('second admin rule', 'missing')
+  await page.click('main >> button:has-text("Confirm")')
+  ;(await page.locator('main').innerText()).includes('must be different') ? pass('second-admin rule blocks self-approval') : fail('second admin rule', 'missing')
   await page.selectOption('#t-employee-approvedBy', 'emp-002')
-  await page.click('[role=dialog] >> text=Confirm')
-  ;(await page.locator('[role=dialog]').innerText()).includes('Active') ? pass('second admin approves new Admin') : fail('admin approval', 'not active')
-  await page.click('[role=dialog] [aria-label=Close]')
-  await page.click('text=Audit log')
+  await page.click('main >> button:has-text("Confirm")')
+  ;(await page.locator('main').innerText()).includes('Active') ? pass('second admin approves new Admin') : fail('admin approval', 'not active')
+  await go(page, '/admin/audit-log')
+  await page.fill('#au-action', 'approve_admin')
   ;(await page.locator('main').innerText()).includes('employee.approve_admin') ? pass('approval written to audit log') : fail('audit log', 'missing entry')
   await ctx.close()
 }
 
-// 8) sign-up flow creates an account
+// 8) sign-up flow, one route per step: language → phone → OTP → name + terms → buy/sell → whose land
 {
-  const { ctx, page } = await newPage()
-  await go(page, '/signup')
-  await page.click('main >> text=ଓଡ଼ିଆ')
-  await page.click('main >> text=Next')
+  const { ctx, page } = await newPage({ width: 390, height: 844 })
+  await go(page, '/welcome')
+  await page.click('[data-testid=splash]')
+  await page.waitForURL(/signup\/language/)
+  await page.click('[data-testid=lang-OD]')
+  await page.click('[data-testid=lang-continue]')
   await page.fill('#signup-mobile', '9348765410')
-  await page.click('text=Send OTP')
+  await page.click('[data-testid=send-code]')
+  await page.waitForURL(/signup\/otp/)
+  ;(await page.locator('[data-testid=otp-timer]').count()) ? pass('OTP timer shown') : fail('otp timer', 'missing')
   await page.fill('#signup-otp', '000000')
-  await page.click('main >> button:has-text("Verify")')
-  ;(await page.locator('main').innerText()).includes('Wrong OTP') ? pass('wrong OTP rejected') : fail('otp', 'accepted 000000')
+  await page.click('[data-testid=verify-otp]')
+  ;(await page.locator('main').innerText()).includes('That code is not right') ? pass('wrong OTP rejected') : fail('otp', 'accepted 000000')
+  await page.click('[data-testid=call-otp]')
+  ;(await page.locator('main').innerText()).includes('We are calling') ? pass('code by phone call offered') : fail('otp call', 'missing')
   await page.fill('#signup-otp', '482913')
-  await page.click('main >> button:has-text("Verify")')
+  await page.click('[data-testid=verify-otp]')
+  await page.waitForURL(/signup\/name/)
   await page.fill('#signup-name', 'Smoke Tester')
-  await page.click('main >> text=Next')
-  await page.click('main >> text=Sell land')
-  await page.click('main >> text=My own land')
+  await page.click('[data-testid=create-account]')
+  ;(await page.locator('main').innerText()).includes('Please agree to the terms') ? pass('terms required before the account exists') : fail('terms', 'not required')
   await page.check('#signup-terms')
-  await page.click('main >> text=Submit')
-  ;(await page.locator('main').innerText()).includes('Your account is ready') ? pass('sign-up creates account') : fail('sign-up', 'not created')
-  await page.click('text=Set up seller profile')
-  await page.waitForSelector('text=You have no seller profile yet', { timeout: 5000 }).catch(() => null)
-  ;(await page.locator('main').innerText()).includes('Create seller profile') ? pass('new seller sees profile setup') : fail('new seller', 'no setup form')
+  await page.click('[data-testid=create-account]')
+  await page.waitForURL(/signup\/intent/)
+  ;(await page.locator('main').innerText()).includes('Your account is ready') ? pass('sign-up creates account at name + terms') : fail('sign-up', 'not created')
+  await page.click('[data-testid=intent-sell]')
+  await page.click('[data-testid=land-own]')
+  await page.waitForURL(/sell\/seller-type/)
+  await page.click('[data-testid=seller-OWNER]')
+  await page.selectOption('#sa-district', 'geo-khordha')
+  await page.fill('#sa-address', 'Village road, Jatni, Khordha 752050')
+  await page.click('[data-testid=seller-save]')
+  await page.waitForURL(/#\/seller$/)
+  ;(await page.locator('main').innerText()).includes('Identity verification') ? pass('new seller lands in seller space') : fail('new seller', 'no seller space')
   await ctx.close()
 }
 
@@ -281,17 +292,21 @@ const ROUTES = {
   await ctx.close()
 }
 
-// 8c) requirement-coverage flows added after the full PRD audit
+// 8c) requirement-coverage flows
 {
   const { ctx, page, errors } = await newPage()
-  await go(page, '/join-field-team')
-  await page.fill('#jf-name', 'Smoke Field Agent')
-  await page.fill('#jf-mobile', '9437012345')
-  await page.fill('#jf-company', 'Smoke Agency')
-  await page.fill('#jf-area', 'Puri')
-  await page.fill('#jf-id', 'Aadhaar ending 4421')
-  await page.click('text=Request access')
-  ;(await page.locator('main').innerText()).includes('Request received') ? pass('field agent access request created') : fail('join field team', 'no confirmation')
+  await go(page, '/field-agent/join')
+  await page.fill('#ag-name', 'Smoke Field Agent')
+  await page.fill('#ag-mobile', '9437012345')
+  await page.click('main >> text=Send code')
+  await page.fill('#ag-otp', '123456')
+  await page.click('main >> text=Continue')
+  await page.fill('#ag-company', 'Smoke Agency')
+  await page.fill('#ag-area', 'Puri')
+  await page.fill('#ag-id', 'Aadhaar ending 4421')
+  await page.click('[data-testid=agent-submit]')
+  await page.waitForURL(/field-agent\/waiting/)
+  ;(await page.locator('main').innerText()).includes('Waiting for an Admin') ? pass('field agent access request created') : fail('join field team', 'no confirmation')
 
   await persona(page, 'per-field')
   await go(page, '/field/assisted-signup')
@@ -311,7 +326,7 @@ const ROUTES = {
   review.includes('Review summary') && review.includes('Next actions') ? pass('verification review page aggregates records') : fail('verification review', 'missing sections')
 
   await persona(page, 'per-support')
-  await go(page, '/admin/support')
+  await go(page, '/admin/find')
   await page.fill('#support-search', 'Patia')
   ;(await page.locator('[data-testid=search-results] li').count()) > 0 ? pass('support search finds records') : fail('support search', 'no results')
 
@@ -359,22 +374,23 @@ const ROUTES = {
   await go(page, '/seller/listings/lst-008')
   ;(await page.locator('main').innerText()).includes('Appeal rejection') ? pass('seller can appeal a rejection') : fail('listing appeal', 'missing')
   ;(await page.locator('[data-testid=terms-banner]').count()) ? pass('new terms version asks for acceptance') : fail('terms banner', 'missing')
-  await page.click('[data-testid=terms-banner] button')
+  await page.click('[data-testid=terms-banner] a')
+  await page.click('[data-testid=accept-terms]')
+  await page.waitForTimeout(200)
   ;(await page.locator('[data-testid=terms-banner]').count()) === 0 ? pass('terms accepted') : fail('terms accept', 'banner still shown')
 
   await persona(page, 'per-bops')
-  await go(page, '/admin/brokers')
-  await page.click('[role=tab] >> text=Lead routing')
+  await go(page, '/admin/brokers/routing')
   ;(await page.locator('main').innerText()).includes('Why this broker') ? pass('lead routing shows reason and response window') : fail('lead routing', 'missing')
 
   await persona(page, 'per-support')
-  await go(page, '/admin/bookings')
+  await go(page, '/admin/deals')
   await page.locator('main tbody tr').first().click()
-  await page.locator('[role=dialog] button', { hasText: 'Price checked' }).click()
-  await page.locator('[role=dialog] textarea').last().fill('Checked with both parties by phone')
-  await page.locator('[role=dialog] button', { hasText: /^Confirm$/ }).click()
-  ;(await page.locator('[role=dialog]').innerText()).includes('belongs to your own customer account') ? pass('staff cannot act on their own records') : fail('PD-011 block', 'not blocked')
-  await page.click('[role=dialog] [aria-label=Close]')
+  await page.waitForURL(/admin\/deals\//)
+  await page.locator('main button', { hasText: 'Price checked' }).click()
+  await page.locator('main textarea').last().fill('Checked with both parties by phone')
+  await page.locator('main button', { hasText: /^Confirm$/ }).click()
+  ;(await page.locator('main').innerText()).includes('belongs to your own customer account') ? pass('staff cannot act on their own records') : fail('PD-011 block', 'not blocked')
   await go(page, '/listings/lst-001')
   ;(await page.locator('main').innerText()).toLowerCase().includes('listing completeness') ? pass('property page completeness label') : fail('pdp completeness', 'missing')
   errors.length ? fail('second-pass flows no errors', errors.join(' | ')) : pass('second-pass flows no errors')
@@ -412,7 +428,7 @@ const ROUTES = {
   fail('runner', e.message.split('\n')[0])
 } finally {
   await browser.close()
-  server.kill()
+  process.kill(-server.pid)
 }
 
 const failed = results.filter((r) => !r.ok)

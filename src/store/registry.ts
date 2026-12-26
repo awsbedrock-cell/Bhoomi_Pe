@@ -136,6 +136,9 @@ import { monitoringOutboxMeta, monitoringOutboxes } from '../data/monitoringOutb
 import { siteVisitAuditLogMeta, siteVisitAuditLogs } from '../data/siteVisitAuditLog'
 import { siteVisitIssueMeta, siteVisitIssues } from '../data/siteVisitIssue'
 import { siteVisitOutboxMeta, siteVisitOutboxes } from '../data/siteVisitOutbox'
+import { appSettingMeta, appSettings } from '../data/appSetting'
+import { inviteMeta, invites } from '../data/invite'
+import { screenMeta, screens } from '../data/screen'
 
 export type RegistryEntry = { meta: EntityMeta; rows: EntityRecord[] }
 
@@ -272,6 +275,9 @@ export const REGISTRY = {
   siteVisitAuditLog: { meta: siteVisitAuditLogMeta, rows: siteVisitAuditLogs as unknown as EntityRecord[] },
   siteVisitIssue: { meta: siteVisitIssueMeta, rows: siteVisitIssues as unknown as EntityRecord[] },
   siteVisitOutbox: { meta: siteVisitOutboxMeta, rows: siteVisitOutboxes as unknown as EntityRecord[] },
+  appSetting: { meta: appSettingMeta, rows: appSettings as unknown as EntityRecord[] },
+  invite: { meta: inviteMeta, rows: invites as unknown as EntityRecord[] },
+  screen: { meta: screenMeta, rows: screens as unknown as EntityRecord[] },
 } satisfies Record<string, RegistryEntry>
 
 export type EntityKey = keyof typeof REGISTRY

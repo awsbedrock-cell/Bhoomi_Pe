@@ -19,9 +19,9 @@ export default function Boundary() {
       </Section>
       <TabbedEntityScreens
         tabs={[
-          { id: 'b', label: S.admin.tabBoundaries, render: () => <EntityScreen entity="boundaryGeometry" actor={actor} staffView statusTabs={false} canEdit canCreate createFields={['listingId', 'confidenceLevel', 'source', 'polygon', 'verifierNote']} createFixed={{ displayApproved: false, overlapFlag: false, verifierId: '', approvedAt: '' }} columns={['listingId', 'confidenceLevel', 'source', 'mismatchSeverity', 'documentMapUnclear', 'displayApproved', 'displayTreatment', 'confidenceLabel', 'overlapFlag']} /> },
-          { id: 'm', label: S.admin.tabMedia, render: () => <EntityScreen entity="mediaAsset" actor={actor} staffView columns={['listingId', 'mediaType', 'caption', 'reviewStatus']} /> },
-          { id: 'fc', label: S.admin.tabFieldChecks, render: () => <EntityScreen entity="fieldCheckTask" actor={actor} staffView canCreate canEdit createFields={['listingId', 'reason', 'note']} createFixed={{ status: 'OPEN', assignedTo: '', outcome: '' }} editFields={['assignedTo', 'outcome', 'note']} columns={['listingId', 'reason', 'assignedTo', 'status', 'outcome', 'createdAt']} /> },
+          { id: 'b', path: '/admin/boundary', label: S.admin.tabBoundaries, render: () => <EntityScreen entity="boundaryGeometry" detailPath="/admin/boundary/:id" actor={actor} staffView statusTabs={false} canEdit canCreate createFields={['listingId', 'confidenceLevel', 'source', 'polygon', 'verifierNote']} createFixed={{ displayApproved: false, overlapFlag: false, verifierId: '', approvedAt: '' }} columns={['listingId', 'confidenceLevel', 'source', 'mismatchSeverity', 'documentMapUnclear', 'displayApproved', 'displayTreatment', 'confidenceLabel', 'overlapFlag']} /> },
+          { id: 'm', path: '/admin/boundary/media', label: S.admin.tabMedia, render: () => <EntityScreen entity="mediaAsset" detailPath="/admin/boundary/media/:id" actor={actor} staffView columns={['listingId', 'mediaType', 'caption', 'reviewStatus']} /> },
+          { id: 'fc', path: '/field/checks', label: S.admin.tabFieldChecks, render: () => <EntityScreen entity="fieldCheckTask" detailPath="/field/checks/:id" actor={actor} staffView canCreate canEdit createFields={['listingId', 'reason', 'note']} createFixed={{ status: 'OPEN', assignedTo: '', outcome: '' }} editFields={['assignedTo', 'outcome', 'note']} columns={['listingId', 'reason', 'assignedTo', 'status', 'outcome', 'createdAt']} /> },
         ]}
       />
     </div>

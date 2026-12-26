@@ -11,7 +11,8 @@ export default {
       colors: {
         primary: { DEFAULT: c('primary'), strong: c('primary-strong'), soft: c('primary-soft') },
         'on-primary': c('on-primary'),
-        accent: { DEFAULT: c('accent'), soft: c('accent-soft') },
+        accent: { DEFAULT: c('accent'), strong: c('accent-strong'), soft: c('accent-soft'), ink: c('accent-ink') },
+        logo: { blue: c('logo-blue'), orange: c('logo-orange') },
         ink: c('ink'),
         'on-ink': c('on-ink'),
         'on-accent': c('on-accent'),
@@ -33,8 +34,9 @@ export default {
         lg: 'var(--radius-lg)',
         pill: 'var(--radius-pill)',
       },
-      boxShadow: { card: 'var(--shadow-card)', pop: 'var(--shadow-pop)' },
+      boxShadow: { card: 'var(--shadow-card)', pop: 'var(--shadow-pop)', cta: 'var(--shadow-cta)' },
       fontFamily: { sans: 'var(--font-sans)', display: 'var(--font-display)', mono: 'var(--font-mono)' },
+      keyframes: { progress: { '0%': { transform: 'translateX(-100%)' }, '100%': { transform: 'translateX(300%)' } } },
       spacing: {
         's1': 'var(--space-1)',
         's2': 'var(--space-2)',

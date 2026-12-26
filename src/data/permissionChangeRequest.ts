@@ -77,6 +77,7 @@ export const permissionChangeRequestMeta: EntityMeta = {
     { action: 'cancel', label: 'Cancel', from: ['PENDING'], to: 'CANCELLED', actors: ['ADMIN'], prdRef: 'RBAC §17' },
   ],
   rules: [
+    { kind: 'guard', id: 'pcr-not-self', when: [{ field: 'requestedBy', op: 'truthy' }], require: [{ field: 'employeeId', op: 'neqField', other: 'requestedBy' }], message: 'You cannot ask to change your own access (Admin RBAC: never your own access)', prdRef: 'Admin RBAC & Audit — Ask for an access change' },
     { kind: 'guard', id: 'pcr-role-changes', require: [{ field: 'toRole', op: 'neqField', other: 'fromRole' }], message: 'The new role must differ from the current role', prdRef: 'PermissionChangeRequest' },
   ],
   prd: ['admin-rbac-audit', 'user-onboarding-and-roles'],

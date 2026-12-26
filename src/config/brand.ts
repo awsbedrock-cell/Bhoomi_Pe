@@ -4,7 +4,11 @@
  */
 export const brand = {
   name: 'BhoomiPe',
-  tagline: 'Verified land, honest maps, no surprises.',
+  /** Wordmark split: first part in logo blue, second in logo orange. */
+  wordmark: ['Bhoomi', 'Pe'] as const,
+  tagline: 'Land, made simple.',
+  /** Longer promise used on the home page and share cards. */
+  promise: 'Verified land, honest maps, no surprises.',
   docsTagline: 'Documents - Technical and Product',
   logoSrc: './logo.png',
   logoAlt: 'BhoomiPe Logo',
@@ -19,9 +23,9 @@ export const brand = {
   whatsappNumber: import.meta.env.VITE_WHATSAPP_NUMBER ?? '',
   publicBaseUrl: import.meta.env.VITE_PUBLIC_BASE_URL ?? '',
   languages: [
-    { code: 'EN', label: 'English' },
-    { code: 'HI', label: 'हिन्दी' },
-    { code: 'OD', label: 'ଓଡ଼ିଆ' },
+    { code: 'EN', label: 'English', english: 'English' },
+    { code: 'HI', label: 'हिन्दी', english: 'Hindi' },
+    { code: 'OD', label: 'ଓଡ଼ିଆ', english: 'Odia' },
   ],
   /** Share cards reach buyers in more regions than sign-up covers (Marketing Assets PD-009). */
   cardLanguages: [

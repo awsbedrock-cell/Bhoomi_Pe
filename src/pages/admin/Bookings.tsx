@@ -12,9 +12,9 @@ export default function Bookings() {
       <PageHeader title={S.admin.bookingsTitle} subtitle={S.admin.bookingsSubtitle} />
       <TabbedEntityScreens
         tabs={[
-          { id: 'm', label: S.admin.tabMilestones, render: () => <EntityScreen entity="transactionMilestone" actor={actor} staffView canEdit editFields={['documentGate', 'disputeGate', 'visitGate', 'blockers', 'estimatedNextContact']} columns={['listingId', 'buyerId', 'stage', 'documentGate', 'disputeGate', 'visitGate', 'paymentGate', 'blockers', 'staleLabel', 'updatedAt']} /> },
-          { id: 'f', label: S.admin.tabFinancing, render: () => <EntityScreen entity="financingNeed" actor={actor} staffView canEdit columns={['leadId', 'listingId', 'needSignal', 'budget', 'ownContribution', 'status']} /> },
-          { id: 'demand', label: S.admin.tabFinancingDemand, render: () => <FinancingDemand /> },
+          { id: 'm', path: '/admin/deals', label: S.admin.tabMilestones, render: () => <EntityScreen entity="transactionMilestone" detailPath="/admin/deals/:id" actor={actor} staffView canEdit editFields={['documentGate', 'disputeGate', 'visitGate', 'blockers', 'estimatedNextContact']} columns={['listingId', 'buyerId', 'stage', 'documentGate', 'disputeGate', 'visitGate', 'paymentGate', 'blockers', 'staleLabel', 'updatedAt']} /> },
+          { id: 'f', path: '/admin/financing', label: S.admin.tabFinancing, render: () => <EntityScreen entity="financingNeed" detailPath="/admin/financing/:id" actor={actor} staffView canEdit columns={['leadId', 'listingId', 'needSignal', 'budget', 'ownContribution', 'status']} /> },
+          { id: 'demand', path: '/admin/financing/report', label: S.admin.tabFinancingDemand, render: () => <FinancingDemand /> },
         ]}
       />
     </div>

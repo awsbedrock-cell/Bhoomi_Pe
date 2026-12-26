@@ -8,6 +8,16 @@ export const EMPLOYEE_ROLES = [
   'CONTENT_ADMIN', 'FIELD_AGENT', 'FINANCE', 'LEGAL_RISK', 'LEADERSHIP',
 ] as const
 export const ACTOR_ROLES = [...CUSTOMER_ROLES, ...EMPLOYEE_ROLES, 'SYSTEM'] as const
+/**
+ * New-employee wizard: ten roles reached through teams, three options or fewer on each screen
+ * (User Onboarding prototype "New employee · team and role"). TODO(real): HR confirms team names.
+ */
+export const EMPLOYEE_TEAMS = {
+  VERIFICATION: ['VERIFICATION_LEAD', 'VERIFIER', 'LEGAL_RISK'],
+  CUSTOMERS: ['SUPPORT', 'FIELD_AGENT', 'CONTENT_ADMIN'],
+  MONEY_AND_BROKERS: ['BROKER_OPS', 'FINANCE'],
+  LEADERSHIP: ['ADMIN', 'LEADERSHIP'],
+} as const satisfies Record<string, readonly (typeof EMPLOYEE_ROLES)[number][]>
 
 export type CustomerRole = (typeof CUSTOMER_ROLES)[number]
 export type EmployeeRole = (typeof EMPLOYEE_ROLES)[number]

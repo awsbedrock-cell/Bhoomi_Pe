@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useSession } from '../../store/session'
 import { derived, useRows } from '../../store/store'
 import { MILESTONE_STAGES } from '../../data/transactionMilestone'
@@ -21,7 +22,7 @@ export default function Bookings() {
   const rows = useRows('transactionMilestone').filter((m) => m.buyerId === persona.accountId)
   return (
     <div>
-      <PageHeader title={S.buyer.bookingsTitle} subtitle={fill(S.buyer.bookingsSubtitle, { brand: brand.name })} />
+      <PageHeader title={S.buy.dealsTitle} subtitle={fill(S.buyer.bookingsSubtitle, { brand: brand.name })} />
       {rows.length === 0 ? <EmptyState title={S.buyer.bookingsEmpty} /> : null}
       <div className="space-y-s6">
         {rows.map((m) => {
@@ -30,7 +31,7 @@ export default function Bookings() {
           const steps: Step[] = PATH.map((s, i) => ({ id: s, label: String(derived('transactionMilestone', { ...m, stage: s }).buyerStageLabel), state: dropped ? 'stopped' : i < idx ? 'done' : i === idx ? 'current' : 'todo' }))
           return (
             <Card key={m.id}>
-              <CardHeader title={refTitle('listing', m.listingId)} subtitle={String(derived('transactionMilestone', m).buyerStageLabel)} action={<StatusBadge value={m.stage} />} />
+              <CardHeader title={<Link to={`/buyer/deals/${m.id}`} className="hover:underline">{refTitle('listing', m.listingId)}</Link>} subtitle={String(derived('transactionMilestone', m).buyerStageLabel)} action={<StatusBadge value={m.stage} />} />
               <Stepper steps={steps} />
               <div className="mt-s6 grid gap-s6 md:grid-cols-2">
                 <div className="space-y-s2 text-sm">

@@ -5,7 +5,7 @@ export function StatCard({ label, value, hint, to }: { label: ReactNode; value: 
   const body = (
     <>
       <p className="text-xs font-semibold text-content-subtle">{label}</p>
-      <p className="mt-s2 font-display text-3xl font-medium text-content">{value}</p>
+      <p className="mt-s2 font-display text-3xl font-extrabold tracking-tight text-content">{value}</p>
       {hint ? <p className="mt-s1 text-xs text-content-subtle">{hint}</p> : null}
     </>
   )

@@ -22,18 +22,18 @@ type Task = { id: string; group: string; title: string; status: unknown; when: u
 /** Which screen each searchable record type opens in, and the access key that screen needs. */
 const SEARCHABLE: { entity: EntityKey; to: (id: string) => string; access: AccessKey }[] = [
   { entity: 'listing', to: (id) => `/admin/verification/${id}`, access: 'verification' },
-  { entity: 'buyerLead', to: () => '/admin/crm', access: 'crm' },
-  { entity: 'complaint', to: () => '/admin/complaints', access: 'complaints' },
-  { entity: 'siteVisit', to: () => '/admin/site-visits', access: 'siteVisits' },
-  { entity: 'account', to: () => '/admin/access', access: 'access' },
-  { entity: 'seller', to: () => '/admin/kyc', access: 'kyc' },
-  { entity: 'broker', to: () => '/admin/kyc', access: 'kyc' },
-  { entity: 'paidServiceOrder', to: () => '/admin/payments', access: 'payments' },
-  { entity: 'partnerReferral', to: () => '/admin/partners', access: 'partners' },
+  { entity: 'buyerLead', to: (id) => `/admin/crm/${id}`, access: 'crm' },
+  { entity: 'complaint', to: (id) => `/admin/complaints/${id}`, access: 'complaints' },
+  { entity: 'siteVisit', to: (id) => `/admin/site-visits/${id}`, access: 'siteVisits' },
+  { entity: 'account', to: (id) => `/admin/accounts/${id}`, access: 'accounts' },
+  { entity: 'seller', to: (id) => `/admin/kyc/${id}`, access: 'kyc' },
+  { entity: 'broker', to: (id) => `/admin/kyc/brokers/${id}`, access: 'kyc' },
+  { entity: 'paidServiceOrder', to: (id) => `/admin/payments/orders/${id}`, access: 'payments' },
+  { entity: 'partnerReferral', to: (id) => `/admin/partners/referrals/${id}`, access: 'partners' },
 ]
 
 /** Plain-words search across records, limited to what the signed-in role may open (Support Portal Direction FR-003). */
-function RecordSearch() {
+export function RecordSearch() {
   const { actor } = useSession()
   const [q, setQ] = useState('')
   const term = q.trim().toLowerCase()
@@ -84,14 +84,14 @@ export default function SupportWorkbench() {
   const followUps = useRows('leadFollowUp')
   const financing = useRows('financingNeed')
   const docReqs = useRows('documentAccessRequest')
-  const mk = (group: string, to: string, title: (r: EntityRecord) => string, status: string, when: string) => (r: EntityRecord): Task => ({ id: `${group}-${r.id}`, group, title: title(r), status: r[status], when: r[when], to })
+  const mk = (group: string, to: string, title: (r: EntityRecord) => string, status: string, when: string) => (r: EntityRecord): Task => ({ id: `${group}-${r.id}`, group, title: title(r), status: r[status], when: r[when], to: to.replace(':id', r.id) })
   const tasks: Task[] = [
-    ...visits.filter((v) => ['REQUESTED', 'PENDING_READINESS'].includes(String(v.status))).map(mk(S.nav.adminSiteVisits, '/admin/site-visits', (r) => refTitle('listing', r.listingId), 'status', 'requestedSlotAt')),
-    ...complaints.filter((c) => ['OPEN', 'REOPENED', 'PENDING_ACTION'].includes(String(c.status))).map(mk(S.nav.adminComplaints, '/admin/complaints', (r) => `${String(r.ticketNo)} · ${humanize(r.complaintType)}`, 'status', 'createdAt')),
-    ...followUps.map(mk(S.nav.adminCrm, '/admin/crm', (r) => `${refTitle('buyerLead', r.leadId)} — ${String(r.note)}`, 'id', 'nextContactAt')),
-    ...financing.filter((f) => f.status === 'PENDING_SUPPORT_CALL').map(mk(S.nav.adminBookings, '/admin/bookings', (r) => refTitle('buyerLead', r.leadId), 'status', 'createdAt')),
-    ...docReqs.filter((d) => d.status === 'UNDER_REVIEW').map(mk(S.nav.adminDocuments, '/admin/documents', (r) => `${refTitle('listingDocument', r.docId)} · ${refTitle('listing', r.listingId)}`, 'status', 'requestedAt')),
-    ...leads.filter((l) => l.status === 'ROUTING_FAILED').map(mk(S.nav.adminCrm, '/admin/crm', (r) => String(r.name), 'status', 'createdAt')),
+    ...visits.filter((v) => ['REQUESTED', 'PENDING_READINESS'].includes(String(v.status))).map(mk(S.nav.adminSiteVisits, '/admin/site-visits/:id', (r) => refTitle('listing', r.listingId), 'status', 'requestedSlotAt')),
+    ...complaints.filter((c) => ['OPEN', 'REOPENED', 'PENDING_ACTION'].includes(String(c.status))).map(mk(S.nav.adminComplaints, '/admin/complaints/:id', (r) => `${String(r.ticketNo)} · ${humanize(r.complaintType)}`, 'status', 'createdAt')),
+    ...followUps.map(mk(S.nav.adminCrm, '/admin/crm/follow-ups/:id', (r) => `${refTitle('buyerLead', r.leadId)} — ${String(r.note)}`, 'id', 'nextContactAt')),
+    ...financing.filter((f) => f.status === 'PENDING_SUPPORT_CALL').map(mk(S.nav.adminBookings, '/admin/financing/:id', (r) => refTitle('buyerLead', r.leadId), 'status', 'createdAt')),
+    ...docReqs.filter((d) => d.status === 'UNDER_REVIEW').map(mk(S.nav.adminDocuments, '/admin/document-requests/:id', (r) => `${refTitle('listingDocument', r.docId)} · ${refTitle('listing', r.listingId)}`, 'status', 'requestedAt')),
+    ...leads.filter((l) => l.status === 'ROUTING_FAILED').map(mk(S.nav.adminCrm, '/admin/crm/:id', (r) => String(r.name), 'status', 'createdAt')),
   ].sort((a, b) => String(a.when).localeCompare(String(b.when)))
 
   return (
@@ -100,15 +100,15 @@ export default function SupportWorkbench() {
       <RecordSearch />
       <TabbedEntityScreens
         tabs={[
-          { id: 'q', label: S.admin.tabQueue, render: () => <TaskList tasks={tasks} /> },
-          { id: 'rec', label: S.admin.tabRecovery, render: () => <EntityScreen entity="account" actor={actor} staffView columns={['name', 'mobileDisplay', 'signInMethods', 'recoveryReason', 'status']} /> },
+          { id: 'q', path: '/staff/queue', label: S.admin.tabQueue, render: () => <TaskList tasks={tasks} /> },
+          { id: 'rec', path: '/admin/recoveries', label: S.admin.tabRecovery, render: () => <EntityScreen entity="account" detailPath="/admin/recoveries/:id" actor={actor} staffView columns={['name', 'mobileDisplay', 'signInMethods', 'recoveryReason', 'status']} /> },
         ]}
       />
     </div>
   )
 }
 
-function TaskList({ tasks }: { tasks: Task[] }) {
+export function TaskList({ tasks }: { tasks: Task[] }) {
   return (
     <div>
       {tasks.length === 0 ? <EmptyState title={S.common.noRecords} /> : null}

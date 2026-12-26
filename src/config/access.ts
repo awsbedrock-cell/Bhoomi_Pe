@@ -35,6 +35,17 @@ export const ACCESS = {
   ai: ['VERIFIER', 'VERIFICATION_LEAD', 'ADMIN', 'SUPPORT'],
   access: ['ADMIN'],
   fieldAssist: ['FIELD_AGENT', 'ADMIN'],
+  /** Customer accounts: Admins and Legal / Risk Reviewers (suspend with a reason), Support reads. */
+  accounts: ['ADMIN', 'LEGAL_RISK', 'SUPPORT'],
+  /** Field checks asked for by verifiers are done by the field team. */
+  fieldChecks: ['FIELD_AGENT', 'ADMIN', 'VERIFICATION_LEAD', 'VERIFIER'],
+  /** AI safety rules are approved and switched off by Admins only. */
+  aiAdmin: ['ADMIN'],
+  /** Assisted invitations: field agents and support. */
+  invite: ['FIELD_AGENT', 'SUPPORT', 'ADMIN'],
+  /** Settings Admins change without a release. */
+  settings: ['ADMIN'],
+  finance: ['FINANCE', 'ADMIN'],
 } as const satisfies Record<string, readonly string[]>
 
 export type AccessKey = keyof typeof ACCESS

@@ -1,142 +1,127 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { brand } from '../../config/brand'
-import { imagery } from '../../config/imagery'
-import { useRows } from '../../store/store'
+import { isOnline, onNetworkChange } from '../../lib/dom'
 import { fill } from '../../lib/format'
 import { S } from '../../strings/en'
-import { Button, ButtonLink } from '../../components/ui/Button'
-import { Section } from '../../components/ui/Section'
+import { derived, useLoaded, useRows } from '../../store/store'
+import { useSession } from '../../store/session'
+import { toggleSave } from '../../store/workflows'
 import { ListingCard } from '../../components/listing/ListingCard'
+import { CardSkeleton, Skeleton } from '../../components/ui/Loader'
+import { Alert } from '../../components/ui/Alert'
+import { EmptyState } from '../../components/ui/EmptyState'
+import { Tabs } from '../../components/ui/Tabs'
+import { Button } from '../../components/ui/Button'
+import { Icon } from '../../components/ui/Icon'
 
-const JOURNEY_LINKS = ['/search', '/login', '/login'] as const
-
+/**
+ * Guest home (prototype "Guest home"): location chip, search pill, and the verified plots as a swipe deck
+ * (default — skip, open, save) or a feed. Loading skeleton, offline banner and empty results are states of
+ * this screen. Only VERIFIED listings are ever shown (PDP BR-001).
+ */
 export default function Home() {
   const navigate = useNavigate()
-  const [q, setQ] = useState('')
+  const { persona, actor, guestSessionId } = useSession()
+  const ready = useLoaded('listing', 'mediaAsset')
   const listings = useRows('listing')
   const media = useRows('mediaAsset')
-  const geos = useRows('geography')
-  const liveAll = listings.filter((l) => l.status === 'VERIFIED')
-  const live = [...liveAll].sort((a, b) => String(b.verifiedAt).localeCompare(String(a.verifiedAt))).slice(0, 3)
-  const coverOf = (id: string) => media.find((m) => m.listingId === id && m.reviewStatus === 'APPROVED')
-  const stats = [
-    { label: S.home.stats.live, value: String(liveAll.length) },
-    { label: S.home.stats.districts, value: String(geos.filter((g) => g.type === 'DISTRICT').length) },
-    { label: S.home.stats.checks, value: S.home.checksValue },
-    { label: S.home.stats.people, value: S.home.peopleValue },
-  ]
+  const docs = useRows('listingDocument')
+  const saved = useRows('savedListing')
+  const districts = useRows('geography').filter((g) => g.type === 'DISTRICT')
+  const [district, setDistrict] = useState('')
+  const [picking, setPicking] = useState(false)
+  const [view, setView] = useState<'swipe' | 'feed'>('swipe')
+  const [i, setI] = useState(0)
+  const [online, setOnline] = useState(isOnline())
+  useEffect(() => onNetworkChange(() => setOnline(isOnline())), [])
+  const live = useMemo(() => listings.filter((l) => l.status === 'VERIFIED' && (!district || l.district === district)).sort((a, b) => String(b.verifiedAt).localeCompare(String(a.verifiedAt))), [listings, district])
+  const cover = (id: string) => media.find((m) => m.listingId === id && m.reviewStatus === 'APPROVED')
+  const isSaved = (id: string) => saved.some((s) => s.listingId === id && !s.deletedAt && (persona.accountId ? s.buyerId === persona.accountId : s.sessionId === guestSessionId))
+  const card = live[i]
+  const place = districts.find((d) => d.id === district)
 
   return (
-    <div>
-      <section className="relative flex min-h-[100svh] flex-col overflow-hidden bg-ink text-on-ink">
-        <img src={imagery.hero} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-overlay/90 via-overlay/65 to-overlay/20" />
-        <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-s4 pb-s12 pt-32 sm:px-s6">
-          <p className="text-sm font-semibold text-accent">{S.home.eyebrow}</p>
-          <span className="mt-s3 block h-px w-16 bg-accent" aria-hidden="true" />
-          <h1 className="mt-s4 max-w-3xl font-display text-5xl font-medium leading-[1.02] sm:text-7xl">{S.home.title}</h1>
-          <p className="mt-s6 max-w-xl text-base text-on-ink/85 sm:text-lg">{fill(S.home.body, { brand: brand.name })}</p>
-          <form
-            className="mt-s8 flex max-w-2xl flex-col gap-s2 rounded-lg border sm:rounded-pill border-on-ink/20 bg-on-ink/10 p-s2 backdrop-blur sm:flex-row"
-            onSubmit={(e) => {
-              e.preventDefault()
-              navigate(`/search?q=${encodeURIComponent(q)}`)
-            }}
-          >
-            <label htmlFor="home-q" className="sr-only">
-              {S.search.locationLabel}
-            </label>
-            <input id="home-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={S.home.searchPlaceholder} className="flex-1 rounded-pill border-0 bg-surface-raised px-s6 py-3 text-base text-content placeholder:text-content-subtle focus:outline-none focus:ring-2 focus:ring-accent" />
-            <Button type="submit" variant="gold" className="py-3">
-              {S.home.searchCta}
-            </Button>
-          </form>
-          <div className="mt-s4">
-            <ButtonLink to="/seller/listings/new" variant="glass" size="sm">
-              {S.home.listCta}
-            </ButtonLink>
+    <div className="mx-auto max-w-5xl">
+      <div className="flex flex-wrap items-center justify-between gap-s3 rounded-lg bg-surface-raised px-s4 py-s3 shadow-card">
+        <span className="flex items-center gap-s2 text-sm">
+          <Icon name="pin" className="h-5 w-5 text-primary" />
+          <span>
+            <span className="block text-xs text-content-subtle">{S.home.showingNear}</span>
+            <span className="font-bold text-content">{place ? String(place.name) : S.home.allPlaces}</span>
+          </span>
+        </span>
+        <button type="button" className="text-sm font-bold text-primary" onClick={() => setPicking((v) => !v)} data-testid="change-place">
+          {S.home.change}
+        </button>
+        {picking ? (
+          <div className="flex w-full flex-wrap gap-s2">
+            {[{ id: '', name: S.home.allPlaces }, ...districts].map((d) => (
+              <button key={d.id || 'all'} type="button" onClick={() => { setDistrict(String(d.id)); setI(0); setPicking(false) }} className={`rounded-pill border px-s3 py-1 text-sm font-semibold ${district === d.id ? 'border-primary bg-primary-soft text-primary-strong' : 'border-border text-content-subtle'}`}>
+                {String(d.name)}
+              </button>
+            ))}
           </div>
+        ) : null}
+      </div>
+
+      <Link to="/search" className="mt-s3 flex items-center justify-center gap-s2 rounded-pill border-2 border-primary bg-surface-raised px-s6 py-3 text-base font-bold text-content shadow-card" data-testid="dream-plot">
+        <Icon name="search" className="h-5 w-5 text-primary" />
+        {S.home.dreamPlot}
+      </Link>
+
+      {!online ? <div className="mt-s3"><Alert tone="warning">{S.home.offline}</Alert></div> : null}
+
+      <div className="mt-s6">
+        <Tabs items={[{ id: 'swipe', label: S.home.viewSwipe }, { id: 'feed', label: S.home.viewFeed }]} active={view} onChange={(v) => setView(v as 'swipe' | 'feed')} />
+      </div>
+
+      {!ready ? (
+        view === 'swipe' ? <Skeleton className="mx-auto h-[28rem] max-w-md" /> : <CardSkeleton />
+      ) : !live.length ? (
+        <EmptyState title={S.home.empty} />
+      ) : view === 'feed' ? (
+        <div className="grid gap-s4 sm:grid-cols-2 lg:grid-cols-3">
+          {live.map((l) => <ListingCard key={l.id} listing={l} cover={cover(l.id)} />)}
         </div>
-        <div className="relative border-t border-on-ink/15 bg-overlay/45 backdrop-blur">
-          <div className="mx-auto grid max-w-7xl grid-cols-2 px-s4 sm:px-s6 md:grid-cols-4">
-          {stats.map((s) => (
-            <div key={s.label} className="border-on-ink/15 px-s4 py-s6 odd:border-r md:border-r md:last:border-r-0">
-              <p className="font-display text-4xl text-accent">{s.value}</p>
-              <p className="text-xs text-on-ink/75">{s.label}</p>
+      ) : !card ? (
+        <EmptyState title={S.home.seenAll} action={<Button variant="secondary" onClick={() => setI(0)}>{S.home.startOver}</Button>} />
+      ) : (
+        <div className="mx-auto max-w-md" data-testid="swipe-deck">
+          <div className="overflow-hidden rounded-lg bg-surface-raised shadow-pop">
+            <button type="button" className="relative block aspect-[4/3] w-full overflow-hidden bg-map-land" onClick={() => navigate(`/listings/${card.id}`)}>
+              {cover(card.id) ? <img src={String(cover(card.id)?.thumbSrc || cover(card.id)?.src)} alt={String(cover(card.id)?.caption ?? '')} className="h-full w-full object-cover" /> : null}
+              <span className="absolute right-s3 top-s3 rounded-pill bg-overlay/60 px-s2 py-0.5 text-xs font-bold text-on-ink">{i + 1} / {live.length}</span>
+            </button>
+            <div className="space-y-s1 p-s4">
+              {docs.some((dd) => dd.listingId === card.id && dd.documentType === 'ROR' && dd.reviewStatus === 'APPROVED') ? (
+                <span className="inline-block rounded-pill bg-success-soft px-s2 py-0.5 text-xs font-bold text-success">{S.home.clearTitle}</span>
+              ) : (
+                <span className="inline-block rounded-pill bg-primary-soft px-s2 py-0.5 text-xs font-bold text-primary-strong">{S.search.verifiedBadge}</span>
+              )}
+              <p className="text-xl font-extrabold text-content">{String(card.title)}</p>
+              <p className="text-2xl font-extrabold text-primary">{String(derived('listing', card).priceDisplay)}</p>
+              <p className="text-sm text-content-subtle">{String(card.locationText)} · {String(derived('listing', card).sizeDisplay)}</p>
             </div>
-          ))}
+          </div>
+          <p className="mt-s3 text-center text-sm text-content-subtle">{S.home.swipeHint}</p>
+          <div className="mt-s3 flex justify-center gap-s6">
+            <button type="button" aria-label={S.home.skip} onClick={() => setI(i + 1)} className="flex h-14 w-14 items-center justify-center rounded-pill bg-surface-raised text-danger shadow-card" data-testid="swipe-skip"><Icon name="skip" className="h-6 w-6" /></button>
+            <button type="button" aria-label={S.home.open} onClick={() => navigate(`/listings/${card.id}`)} className="flex h-14 w-14 items-center justify-center rounded-pill bg-surface-raised text-primary shadow-card" data-testid="swipe-open"><Icon name="open" className="h-6 w-6" /></button>
+            <button type="button" aria-label={isSaved(card.id) ? S.home.saved : S.home.save} onClick={() => { toggleSave(card.id, persona.accountId, guestSessionId, actor); setI(i + 1) }} className="flex h-14 w-14 items-center justify-center rounded-pill bg-surface-raised text-accent-strong shadow-card" data-testid="swipe-save"><Icon name="heart" className="h-6 w-6" filled={isSaved(card.id)} /></button>
           </div>
         </div>
-        <p className="absolute right-s4 top-24 hidden text-[11px] text-on-ink/50 sm:right-s6 sm:block">{S.home.imageCredit}</p>
-      </section>
+      )}
 
-      <div className="mx-auto max-w-7xl px-s4 pt-s12 sm:px-s6">
-
-      <Section title={S.home.featured} subtitle={S.home.featuredHint} action={<ButtonLink to="/search" variant="secondary" size="sm">{S.nav.search}</ButtonLink>}>
-        <div className="grid gap-s6 sm:grid-cols-2 lg:grid-cols-3">
-          {live.map((l) => (
-            <ListingCard key={l.id} listing={l} cover={coverOf(l.id)} />
-          ))}
-        </div>
-      </Section>
-
-      <Section title={fill(S.home.pillarsTitle, { brand: brand.name })}>
-        <div className="grid gap-s6 sm:grid-cols-2 lg:grid-cols-4">
-          {S.home.pillars.map((p, i) => (
-            <article key={p.title} className="group overflow-hidden rounded-lg border border-border bg-surface-raised shadow-card">
-              <div className="relative h-40 overflow-hidden">
-                <img src={imagery.pillars[i % imagery.pillars.length]} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-                <div className="absolute inset-0 bg-gradient-to-t from-overlay/70 to-transparent" />
-                <span className="absolute bottom-s3 left-s4 h-px w-10 bg-accent" aria-hidden="true" />
-              </div>
-              <div className="p-s6">
-                <h3 className="font-display text-xl font-medium text-content">{p.title}</h3>
-                <p className="mt-s2 text-sm text-content-subtle">{p.body}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </Section>
-
-      </div>
-
-      <section className="relative mb-s12 overflow-hidden bg-ink text-on-ink">
-        <img src={imagery.band} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-overlay/60" />
-        <div className="relative mx-auto max-w-7xl px-s4 py-32 text-center sm:px-s6">
-          <span className="mx-auto mb-s6 block h-px w-16 bg-accent" aria-hidden="true" />
-          <p className="mx-auto max-w-3xl font-display text-3xl leading-snug sm:text-4xl">{S.home.bandQuote}</p>
-          <div className="mt-s8 flex flex-wrap justify-center gap-s3">
-            <ButtonLink to="/login" variant="gold">
-              {S.auth.signIn}
-            </ButtonLink>
-            <ButtonLink to="/search" variant="glass">
-              {S.home.searchCta}
-            </ButtonLink>
+      <section className="mt-s12 grid gap-s3 sm:grid-cols-2 lg:grid-cols-4">
+        {S.home.pillars.map((p) => (
+          <div key={p.title} className="rounded-lg bg-surface-raised p-s4 shadow-card">
+            <p className="font-bold text-content">{p.title}</p>
+            <p className="mt-s1 text-sm text-content-subtle">{p.body}</p>
           </div>
-        </div>
+        ))}
       </section>
-
-      <div className="mx-auto max-w-7xl px-s4 pb-s12 sm:px-s6">
-      <Section title={S.home.journeysTitle}>
-        <div className="grid gap-s6 md:grid-cols-3">
-          {S.home.journeys.map((j, i) => (
-            <article key={j.title} className="group relative min-h-[320px] overflow-hidden rounded-lg bg-ink text-on-ink shadow-card">
-              <img src={imagery.journeys[i % imagery.journeys.length]} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-overlay/95 via-overlay/50 to-overlay/10" />
-              <div className="relative flex h-full min-h-[320px] flex-col justify-end p-s6">
-                <h3 className="font-display text-3xl font-medium">{j.title}</h3>
-                <p className="mt-s2 text-sm text-on-ink/80">{j.body}</p>
-                <ButtonLink to={JOURNEY_LINKS[i]} variant={i === 0 ? 'gold' : 'glass'} size="sm" className="mt-s6 self-start">
-                  {j.cta}
-                </ButtonLink>
-              </div>
-            </article>
-          ))}
-        </div>
-      </Section>
-      </div>
+      <p className="mt-s6 text-center text-xs text-content-subtle">{fill(S.home.body, { brand: brand.name })}</p>
     </div>
   )
 }

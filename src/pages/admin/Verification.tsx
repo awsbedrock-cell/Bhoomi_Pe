@@ -34,12 +34,12 @@ export default function Verification() {
       </Card>
       <TabbedEntityScreens
         tabs={[
-          { id: 'queue', label: S.nav.adminVerification, render: () => <EntityScreen entity="listing" actor={actor} staffView filter={(r) => !r.isAppeal} columns={['listingId', 'title', 'sellerId', 'district', 'status', 'highRisk', 'duplicateFlag', 'submittedAt']} canEdit editFields={['highRisk', 'mapX', 'mapY']} /> },
-          { id: 'appeals', label: S.admin.tabAppeals, render: () => <EntityScreen entity="listing" actor={actor} staffView filter={(r) => Boolean(r.isAppeal) || Number(r.appealCount ?? 0) > 0} columns={['listingId', 'title', 'status', 'appealCount', 'appealReason', 'rejectedBy']} /> },
-          { id: 'decisions', label: S.admin.decisions, render: () => <EntityScreen entity="verificationDecision" actor={actor} staffView columns={['listingId', 'decision', 'adminId', 'secondReviewerId', 'decidedAt']} statusTabs={false} /> },
-          { id: 'next', label: S.admin.reviewNext, render: () => <EntityScreen entity="verificationNextAction" actor={actor} staffView columns={['listingId', 'decision', 'action', 'ownerRole', 'status']} /> },
-          { id: 'ai', label: S.nav.adminAi, render: () => <EntityScreen entity="aiSuggestion" actor={actor} staffView filter={(r) => r.surface === 'LISTING_REVIEW'} columns={['listingId', 'suggestionType', 'state', 'assistLabel']} /> },
-          { id: 'score', label: S.admin.tabCompletion, render: () => <EntityScreen entity="completionItem" actor={actor} staffView canEdit statusTabs={false} editFields={['label', 'points', 'active']} columns={['label', 'key', 'points', 'active']} /> },
+          { id: 'queue', path: '/admin/verification', label: S.nav.adminVerification, render: () => <EntityScreen entity="listing" detailPath="/admin/verification/:id" actor={actor} staffView filter={(r) => !r.isAppeal} columns={['listingId', 'title', 'sellerId', 'district', 'status', 'highRisk', 'duplicateFlag', 'submittedAt']} canEdit editFields={['highRisk', 'mapX', 'mapY']} /> },
+          { id: 'appeals', path: '/admin/appeals', label: S.admin.tabAppeals, render: () => <EntityScreen entity="listing" detailPath="/admin/appeals/:id" actor={actor} staffView filter={(r) => Boolean(r.isAppeal) || Number(r.appealCount ?? 0) > 0} columns={['listingId', 'title', 'status', 'appealCount', 'appealReason', 'rejectedBy']} /> },
+          { id: 'decisions', path: '/admin/verification/decisions', label: S.admin.decisions, render: () => <EntityScreen entity="verificationDecision" detailPath="/admin/verification/decisions/:id" actor={actor} staffView columns={['listingId', 'decision', 'adminId', 'secondReviewerId', 'decidedAt']} statusTabs={false} /> },
+          { id: 'next', path: '/admin/verification/next-actions', label: S.admin.reviewNext, render: () => <EntityScreen entity="verificationNextAction" detailPath="/admin/verification/next-actions/:id" actor={actor} staffView columns={['listingId', 'decision', 'action', 'ownerRole', 'status']} /> },
+          { id: 'ai', path: '/admin/verification/ai', label: S.nav.adminAi, render: () => <EntityScreen entity="aiSuggestion" detailPath="/admin/ai/suggestions/:id" actor={actor} staffView filter={(r) => r.surface === 'LISTING_REVIEW'} columns={['listingId', 'suggestionType', 'state', 'assistLabel']} /> },
+          { id: 'score', path: '/admin/verification/completion', label: S.admin.tabCompletion, render: () => <EntityScreen entity="completionItem" detailPath="/admin/verification/completion/:id" actor={actor} staffView canEdit statusTabs={false} editFields={['label', 'points', 'active']} columns={['label', 'key', 'points', 'active']} /> },
         ]}
       />
     </div>

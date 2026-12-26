@@ -23,9 +23,9 @@ function Banner({ name, role }: { name: string; role: string }) {
       <img src={imagery.dashboardBanner} alt="" className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-r from-overlay/90 via-overlay/60 to-overlay/20" />
       <div className="relative px-s6 py-s12 sm:px-s12">
-        <p className="text-sm font-semibold text-accent">{fill(S.dashboard.roleLabel, { role: humanize(role) })}</p>
+        <p className="text-sm font-semibold text-accent-ink">{fill(S.dashboard.roleLabel, { role: humanize(role) })}</p>
         <span className="mt-s3 block h-px w-12 bg-accent" aria-hidden="true" />
-        <h1 className="mt-s4 font-display text-3xl font-medium sm:text-5xl" data-testid="dashboard-greeting">
+        <h1 className="mt-s4 font-display text-3xl font-extrabold tracking-tight sm:text-5xl" data-testid="dashboard-greeting">
           {fill(S.dashboard.greeting, { name: name.split(' ')[0] })}
         </h1>
         <p className="mt-s3 max-w-xl text-on-ink/80">{S.dashboard.subtitle}</p>

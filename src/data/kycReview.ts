@@ -53,7 +53,7 @@ export const kycReviewMeta: EntityMeta = {
 }
 
 export const kycReviews: KycReview[] = [
-  { id: "kry-001", sellerId: "sel-001", reviewerId: "emp-001", decision: "APPROVED", internalReason: "Checked against the ROR and seller documents.", sellerReasonCategory: "", aadhaarMaskedReference: "XXXX XXXX 4821", decidedAt: "2026-11-28T05:30:00.000Z" },
-  { id: "kry-002", sellerId: "sel-002", reviewerId: "emp-002", decision: "REJECTED", internalReason: "Duplicate of an earlier entry; merged.", sellerReasonCategory: "", aadhaarMaskedReference: "XXXX XXXX 1934", decidedAt: "2026-12-04T09:15:00.000Z" },
-  { id: "kry-003", sellerId: "sel-003", reviewerId: "emp-003", decision: "MORE_INFO", internalReason: "Customer asked by phone; recorded by support.", sellerReasonCategory: "", aadhaarMaskedReference: "XXXX XXXX 7706", decidedAt: "2026-12-11T11:40:00.000Z" },
+  { id: "kry-001", sellerId: "sel-001", reviewerId: "emp-001", decision: "APPROVED", internalReason: "Checked against the ROR and seller documents.", sellerReasonCategory: "", aadhaarMaskedReference: "XXXX-XXXX-4821", decidedAt: "2026-11-28T05:30:00.000Z" },
+  { id: "kry-002", sellerId: "sel-002", reviewerId: "emp-002", decision: "REJECTED", internalReason: "Duplicate of an earlier entry; merged.", sellerReasonCategory: "", aadhaarMaskedReference: "XXXX-XXXX-1934", decidedAt: "2026-12-04T09:15:00.000Z" },
+  { id: "kry-003", sellerId: "sel-003", reviewerId: "emp-003", decision: "MORE_INFO", internalReason: "Customer asked by phone; recorded by support.", sellerReasonCategory: "", aadhaarMaskedReference: "XXXX-XXXX-7706", decidedAt: "2026-12-11T11:40:00.000Z" },
 ]

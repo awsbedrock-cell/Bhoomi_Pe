@@ -16,7 +16,7 @@ describe('entities cover the project hub tables 1:1', () => {
   })
   it('every entity names its hub table, or is a documented site-only entity', () => {
     const siteOnly = ENTITY_KEYS.filter((k) => !REGISTRY[k].meta.table)
-    expect(siteOnly.sort()).toEqual(['analyticsEvent', 'commissionPayout', 'commissionRule', 'completionItem', 'notification', 'persona', 'roadmapItem', 'routingSetting'])
+    expect(siteOnly.sort()).toEqual(['analyticsEvent', 'appSetting', 'commissionPayout', 'commissionRule', 'completionItem', 'invite', 'notification', 'persona', 'roadmapItem', 'routingSetting', 'screen'])
   })
   it('entity keys match their meta keys', () => {
     for (const k of ENTITY_KEYS) expect(REGISTRY[k].meta.key).toBe(k)

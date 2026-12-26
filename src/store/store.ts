@@ -4,8 +4,9 @@
  * declarative rules (lib/rules), and appends an audit entry (Access Control and Audit).
  * Persistence goes only through lib/persist.
  */
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { persist } from '../lib/persist'
+import { request } from '../lib/api'
 import { validateRecord } from '../lib/validation'
 import { allHold, applyTransition, availableTransitions, checkRelated, computeAll, relatedRows, resolveValues, runSaveRules, type Effect } from '../lib/rules'
 import type { EntityRecord } from '../lib/entity'
@@ -222,4 +223,25 @@ export function useRecord(key: EntityKey, id: string | undefined | null): Entity
 export function derived(key: EntityKey, record: EntityRecord | undefined): Record<string, unknown> {
   if (!record) return {}
   return computeAll(metaOf(key).rules, record)
+}
+
+/**
+ * Loads a screen's data through the API seam (lib/api.ts) so loading states and the global
+ * TopProgress bar behave as they will with the real backend. Returns false until the first load
+ * resolves; screens show an in-place skeleton meanwhile.
+ */
+export function useLoaded(...keys: EntityKey[]): boolean {
+  const [ready, setReady] = useState(false)
+  const sig = keys.join(',')
+  useEffect(() => {
+    let alive = true
+    setReady(false)
+    void request(() => sig.split(',').map((k) => (state[k as EntityKey] ?? []).length)).then(() => {
+      if (alive) setReady(true)
+    })
+    return () => {
+      alive = false
+    }
+  }, [sig])
+  return ready
 }

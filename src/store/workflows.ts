@@ -548,3 +548,60 @@ export function matchListings(req: EntityRecord): EntityRecord[] {
   const others = (req.additionalDistricts as string[] | undefined) ?? []
   return live.filter((l) => others.includes(String(l.district)))
 }
+
+/** Sign-up step 4: the account is created only now — after the OTP and after name + terms (User Onboarding PD-001, PD-018). */
+export function createAccountFromSignup(input: { name: string; mobile: string; language: string; inviteId?: string }, actor: Actor): WriteResult {
+  const invite = input.inviteId ? db.get('invite', input.inviteId) : undefined
+  const res = db.create('account', { name: input.name, mobile: input.mobile, language: input.language, email: '', journeys: ['BUYER'], signInMethods: ['PHONE_OTP'], recoveryReason: '', sellIntent: '', status: 'ACTIVE', nameLocked: false, termsVersion: TERMS_VERSION, deletionRequestedAt: '', assistedBy: invite ? String(invite.helperEmployeeId) : '', suspendedReason: '' }, actor)
+  if (res.ok && invite) db.update('invite', invite.id, { status: 'ACCEPTED', acceptedAccountId: res.record.id }, actor)
+  return res
+}
+
+/** Sign-up steps 5–6: buy or sell, and whose land it is — opens the seller or broker journey (PD-002). */
+export function setSignupIntent(accountId: string, intent: string, sellIntent: string, actor: Actor): WriteResult {
+  const acc = db.get('account', accountId)
+  if (!acc) return { ok: false, fieldErrors: {}, errors: ['Account not found'] }
+  const journeys = new Set<string>(acc.journeys as string[])
+  if (intent === 'SELL' && sellIntent) journeys.add(sellIntent === 'AS_BROKER' ? 'BROKER' : 'SELLER')
+  return db.update('account', accountId, { journeys: [...journeys], sellIntent: intent === 'SELL' ? sellIntent : acc.sellIntent }, actor)
+}
+
+/** Assisted sign-up is an invitation: the helper is recorded and cannot be changed later. */
+export function sendInvite(input: { name: string; mobile: string; journey: string; channel: string }, actor: Actor): WriteResult {
+  if (db.all('account').some((a) => a.mobile === input.mobile && a.status !== 'DELETED')) return { ok: false, fieldErrors: { mobile: 'This number already has an account.' }, errors: [] }
+  return db.create('invite', { ...input, status: 'SENT', helperEmployeeId: actor.id ?? '', acceptedAccountId: '', expiresAt: '' }, actor)
+}
+
+/** Add a journey to the same account; progress elsewhere is kept (PD-002). */
+export function addJourney(accountId: string, journey: string, actor: Actor): WriteResult {
+  const acc = db.get('account', accountId)
+  if (!acc) return { ok: false, fieldErrors: {}, errors: ['Account not found'] }
+  const js = acc.journeys as string[]
+  if (js.includes(journey)) return { ok: false, fieldErrors: {}, errors: ['You already have this journey.'] }
+  return db.update('account', accountId, { journeys: [...js, journey] }, actor)
+}
+
+/** Change phone: new number verified by code, refused if it has an account, old number told (PD-026). */
+export function changePhone(accountId: string, mobile: string, actor: Actor): WriteResult {
+  if (db.all('account').some((a) => a.id !== accountId && a.mobile === mobile && a.status !== 'DELETED')) return { ok: false, fieldErrors: { mobile: 'This number already has an account. One account per number.' }, errors: [] }
+  const res = db.update('account', accountId, { mobile, phoneChangedAt: new Date().toISOString() }, actor)
+  if (res.ok) db.notify({ recipientAccountId: accountId, title: 'Phone number changed', body: `Your number was changed to •••••• ${mobile.slice(-4)}. If this was not you, call support.` })
+  return res
+}
+
+/** Delete account: blocked while listings are live; deal, KYC and payment records are kept by law (PD-027). */
+export function deleteAccount(accountId: string, actor: Actor): WriteResult {
+  const sellerIds = db.all('seller').filter((s) => s.accountId === accountId).map((s) => s.id)
+  const live = db.all('listing').filter((l) => sellerIds.includes(String(l.sellerId)) && l.status === 'VERIFIED')
+  if (live.length) return { ok: false, fieldErrors: {}, errors: [`LIVE_LISTINGS:${live.length}`] }
+  return db.update('account', accountId, { status: 'DELETED', deletionRequestedAt: new Date().toISOString(), mobile: '', name: 'Deleted user', email: '' }, actor)
+}
+
+/** Lost number: a recovery request for support to verify identity again and move the account (PD-029). */
+export function requestRecovery(input: { name: string; oldMobile: string; newMobile: string; reason: string }, actor: Actor): WriteResult {
+  const acc = db.all('account').find((a) => a.mobile === input.oldMobile && a.status !== 'DELETED')
+  if (!acc) return { ok: false, fieldErrors: { oldMobile: 'No account uses this number.' }, errors: [] }
+  const res = db.update('account', acc.id, { recoveryReason: `${input.reason} — new number ${input.newMobile}`, recoveryRequestedAt: new Date().toISOString(), recoveryNewMobile: input.newMobile }, actor)
+  if (res.ok) db.notify({ recipientRole: 'SUPPORT', title: 'Account recovery requested', body: `${input.name} asked to move their account to a new number.`, link: '/admin/recoveries' })
+  return res
+}

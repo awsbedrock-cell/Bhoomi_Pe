@@ -9,13 +9,13 @@ import { S } from '../../strings/en'
 import { FieldInput } from './FieldInput'
 
 /** Lifecycle actions the current actor may take on a record — straight from the entity's transition data. */
-export function TransitionActions({ entity, record, actor, onDone }: { entity: EntityKey; record: EntityRecord; actor: Actor; onDone?: (r: EntityRecord) => void }) {
+export function TransitionActions({ entity, record, actor, onDone, only }: { entity: EntityKey; record: EntityRecord; actor: Actor; onDone?: (r: EntityRecord) => void; /** Limit to these actions (a screen that does one job). */ only?: readonly string[] }) {
   const meta = metaOf(entity)
   const [pending, setPending] = useState<Transition | null>(null)
   const [inputs, setInputs] = useState<Record<string, unknown>>({})
   const [errors, setErrors] = useState<string[]>([])
   if (!meta.statusField) return null
-  const options = availableTransitions(meta.transitions, record[meta.statusField], actor.role)
+  const options = availableTransitions(meta.transitions, record[meta.statusField], actor.role).filter((t) => !only || only.includes(t.action))
   if (!options.length) return null
 
   const run = (t: Transition, extra: Record<string, unknown>) => {

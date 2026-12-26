@@ -9,6 +9,6 @@ export function RequireRole({ roles, children }: { roles: readonly string[]; chi
   const { persona, isGuest } = useSession()
   if (roles.includes(persona.role)) return <>{children}</>
   if (isGuest)
-    return <EmptyState title={S.common.signInRequired} body={S.common.signInRequiredBody} action={<ButtonLink to="/signup">{S.common.goToSignIn}</ButtonLink>} />
+    return <EmptyState title={S.common.signInRequired} body={S.common.signInRequiredBody} action={<ButtonLink to="/signup/language">{S.common.goToSignIn}</ButtonLink>} />
   return <EmptyState title={S.common.noPermission} body={S.common.noPermissionHint} />
 }

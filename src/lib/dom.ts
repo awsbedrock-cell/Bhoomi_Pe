@@ -109,3 +109,40 @@ export function clickPercent(e: { clientX: number; clientY: number; currentTarge
   const r = e.currentTarget.getBoundingClientRect()
   return { x: Math.round(((e.clientX - r.left) / r.width) * 1000) / 10, y: Math.round(((e.clientY - r.top) / r.height) * 1000) / 10 }
 }
+
+/** Network state for the "poor network" banners (navigator.onLine; true when unknown). */
+export function isOnline(): boolean {
+  try {
+    return navigator.onLine !== false
+  } catch {
+    return true
+  }
+}
+
+/** Subscribe to online/offline changes. Returns an unsubscribe function. */
+export function onNetworkChange(listener: () => void): () => void {
+  try {
+    window.addEventListener('online', listener)
+    window.addEventListener('offline', listener)
+    return () => {
+      window.removeEventListener('online', listener)
+      window.removeEventListener('offline', listener)
+    }
+  } catch {
+    return () => undefined
+  }
+}
+
+/** Save text as a file download (audit exports). */
+export function downloadText(fileName: string, text: string, mime = 'text/csv'): void {
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type: mime }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } catch {
+    /* download blocked by the host — ignore */
+  }
+}

@@ -18,13 +18,13 @@ export function ListingCard({ listing, cover }: { listing: EntityRecord; cover?:
           {S.search.verifiedBadge}
         </span>
         <div className="absolute inset-x-s4 bottom-s3 flex items-end justify-between gap-s3 text-on-ink">
-          <span className="font-display text-2xl font-medium">{String(d.priceDisplay)}</span>
+          <span className="font-display text-2xl font-extrabold tracking-tight">{String(d.priceDisplay)}</span>
           <span className="text-sm text-on-ink/85">{String(d.sizeDisplay)}</span>
         </div>
       </div>
       <div className="space-y-1 p-s4 sm:p-s6">
-        <p className="text-xs font-semibold text-accent">{humanize(listing.propertyType)}</p>
-        <h3 className="line-clamp-2 font-display text-lg font-medium leading-snug text-content group-hover:text-primary">{String(listing.title)}</h3>
+        <p className="text-xs font-semibold text-accent-ink">{humanize(listing.propertyType)}</p>
+        <h3 className="line-clamp-2 font-display text-lg font-extrabold tracking-tight leading-snug text-content group-hover:text-primary">{String(listing.title)}</h3>
         <p className="text-sm text-content-subtle">{String(listing.locationText || refTitle('geography', listing.district))}</p>
       </div>
     </Link>

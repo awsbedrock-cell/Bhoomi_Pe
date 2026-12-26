@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useParams } from 'react-router-dom'
 import { brand } from '../../config/brand'
 import { LOGIN_REQUIRED_ACTIONS, PHASE1_ACTION_TYPES } from '../../data/buyerLead'
 import { REPORT_REASONS } from '../../data/complaint'
@@ -228,18 +228,8 @@ export default function ListingDetail() {
 
   if (!listing) return <EmptyState title={S.pdp.notFound} action={<ButtonLink to="/search">{S.pdp.back}</ButtonLink>} />
 
-  if (listing.status !== 'VERIFIED') {
-    return (
-      <div className="space-y-s6">
-        <EmptyState title={S.pdp.unavailableTitle} body={S.pdp.unavailableBody} action={<ButtonLink to="/search">{S.pdp.back}</ButtonLink>} />
-        <div className="grid gap-s4 sm:grid-cols-2 lg:grid-cols-3">
-          {live.slice(0, 3).map((l) => (
-            <ListingCard key={l.id} listing={l} cover={media.find((m) => m.listingId === l.id && m.reviewStatus === 'APPROVED')} />
-          ))}
-        </div>
-      </div>
-    )
-  }
+  if (listing.status !== 'VERIFIED') return <Navigate to={`/listings/${listing.id}/unavailable`} replace />
+
 
   const d = derived('listing', listing)
   const boundary = boundaries.find((b) => b.listingId === listing.id)
@@ -266,11 +256,11 @@ export default function ListingDetail() {
             <Badge tone="success">{S.search.verifiedBadge}</Badge>
             <span className="text-xs text-content-subtle">{fill(S.pdp.verifiedOn, { date: date(listing.verifiedAt) })}</span>
           </div>
-          <h1 className="mt-s3 font-display text-3xl font-medium leading-tight text-content sm:text-5xl">{String(listing.title)}</h1>
+          <h1 className="mt-s3 font-display text-3xl font-extrabold tracking-tight leading-tight text-content sm:text-5xl">{String(listing.title)}</h1>
           <p className="mt-s1 text-content-subtle">{String(listing.locationText)}</p>
         </div>
         <div className="text-right">
-          <p className="font-display text-3xl font-medium text-primary sm:text-4xl" data-testid="price-display">
+          <p className="font-display text-3xl font-extrabold tracking-tight text-primary sm:text-4xl" data-testid="price-display">
             {String(d.priceDisplay)}
           </p>
           <p className="text-sm text-content-subtle">{String(d.sizeDisplay)}</p>
@@ -370,7 +360,7 @@ export default function ListingDetail() {
 
       {live.length ? (
         <section className="mt-s12">
-          <h2 className="mb-s4 font-display text-2xl font-medium text-content">{S.pdp.similar}</h2>
+          <h2 className="mb-s4 font-display text-2xl font-extrabold tracking-tight text-content">{S.pdp.similar}</h2>
           <div className="grid gap-s4 sm:grid-cols-2 lg:grid-cols-3">
             {live.slice(0, 3).map((l) => (
               <ListingCard key={l.id} listing={l} cover={media.find((m) => m.listingId === l.id && m.reviewStatus === 'APPROVED')} />

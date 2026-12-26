@@ -1,11 +1,13 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { EntityRecord } from '../../lib/entity'
-import { useRows, type Actor, type WriteResult } from '../../store/store'
+import { useNavigate } from 'react-router-dom'
+import { useLoaded, useRows, type Actor, type WriteResult } from '../../store/store'
 import { metaOf, type EntityKey } from '../../store/registry'
 import { fill, humanize } from '../../lib/format'
 import { Tabs } from '../ui/Tabs'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
+import { TableSkeleton } from '../ui/Loader'
 import { S } from '../../strings/en'
 import { EntityTable, type ColumnSpec } from './EntityTable'
 import { EntityForm } from './EntityForm'
@@ -31,10 +33,16 @@ type Props = {
   createWith?: (data: Record<string, unknown>) => WriteResult
   /** Extra content shown above the table. */
   header?: ReactNode
+  /** Open a row on its own route (e.g. '/admin/kyc/:id') instead of the modal. */
+  detailPath?: string
+  /** Create on its own route instead of the modal. */
+  createPath?: string
 }
 
 /** List + detail + create for one entity: the standard composition every CRUD screen uses. */
-export function EntityScreen({ entity, actor, staffView, columns, filter, statusTabs = true, canCreate = false, canEdit = false, canDelete = false, createFixed, createFields, editFields, createLabel, toolbar, createWith, header }: Props) {
+export function EntityScreen({ entity, actor, staffView, columns, filter, statusTabs = true, canCreate = false, canEdit = false, canDelete = false, createFixed, createFields, editFields, createLabel, toolbar, createWith, header, detailPath, createPath }: Props) {
+  const navigate = useNavigate()
+  const ready = useLoaded(entity)
   const meta = metaOf(entity)
   const all = useRows(entity)
   const rows = useMemo(() => (filter ? all.filter(filter) : all), [all, filter])
@@ -51,7 +59,7 @@ export function EntityScreen({ entity, actor, staffView, columns, filter, status
         <p className="text-sm text-content-subtle">{fill(S.common.recordCount, { count: visible.length })}</p>
         <div className="flex flex-wrap gap-s2">
           {toolbar}
-          {canCreate ? <Button onClick={() => setCreating(true)}>{createLabel ?? fill(S.common.newRecord, { label: meta.label.toLowerCase() })}</Button> : null}
+          {canCreate ? <Button onClick={() => (createPath ? navigate(createPath) : setCreating(true))}>{createLabel ?? fill(S.common.newRecord, { label: meta.label.toLowerCase() })}</Button> : null}
         </div>
       </div>
       {header}
@@ -62,7 +70,7 @@ export function EntityScreen({ entity, actor, staffView, columns, filter, status
           onChange={setTab}
         />
       ) : null}
-      <EntityTable entity={entity} rows={visible} columns={columns} onOpen={(r) => setOpenId(r.id)} />
+      {ready ? <EntityTable entity={entity} rows={visible} columns={columns} onOpen={(r) => (detailPath ? navigate(detailPath.replace(':id', r.id)) : setOpenId(r.id))} /> : <TableSkeleton cols={Math.min(columns.length, 6)} />}
       <RecordModal entity={entity} id={openId} actor={actor} staffView={staffView} canEdit={canEdit} canDelete={canDelete} editFields={editFields} onClose={() => setOpenId(null)} />
       <Modal open={creating} wide title={fill(S.common.newRecord, { label: meta.label.toLowerCase() })} onClose={() => setCreating(false)}>
         <EntityForm entity={entity} actor={actor} fixed={createFixed} only={createFields} staffView={staffView} submitLabel={S.common.create} submitWith={createWith} onDone={() => setCreating(false)} onCancel={() => setCreating(false)} />

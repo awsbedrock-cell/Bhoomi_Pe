@@ -14,7 +14,7 @@ import { StatusBadge } from '../ui/Badge'
 import { refTitle } from '../entity/labels'
 
 /** Listing's broker or owner records the price agreed offline (Milestone PD-006). */
-function RecordPrice({ m }: { m: EntityRecord }) {
+export function RecordPrice({ m }: { m: EntityRecord }) {
   const { actor, persona } = useSession()
   const [price, setPrice] = useState(m.agreedPriceInr ? String(m.agreedPriceInr) : '')
   const [on, setOn] = useState(String(m.agreedOn ?? '').slice(0, 10))

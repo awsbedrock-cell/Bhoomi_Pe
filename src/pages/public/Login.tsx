@@ -25,14 +25,14 @@ export default function Login() {
         <div className="absolute inset-x-s12 bottom-s12 text-on-ink">
           <span className="mb-s4 block h-px w-16 bg-accent" aria-hidden="true" />
           <p className="font-display text-3xl leading-snug">{S.auth.quote}</p>
-          <p className="mt-s4 text-sm text-accent">{fill(S.auth.quoteBy, { brand: brand.name })}</p>
+          <p className="mt-s4 text-sm text-accent-ink">{fill(S.auth.quoteBy, { brand: brand.name })}</p>
         </div>
       </div>
 
       <div className="flex flex-col justify-center px-s6 py-s12 sm:px-s12">
         <div className="mx-auto w-full max-w-sm">
-          <p className="font-display text-sm italic text-accent">{brand.name}</p>
-          <h1 className="mt-s2 font-display text-4xl font-medium text-content">{S.auth.title}</h1>
+          <p className="text-xs font-bold uppercase tracking-wide text-content-subtle">{brand.name}</p>
+          <h1 className="mt-s2 font-display text-4xl font-extrabold tracking-tight text-content">{S.auth.title}</h1>
           <p className="mt-s3 text-content-subtle">{S.auth.subtitle}</p>
 
           {!isGuest ? (
