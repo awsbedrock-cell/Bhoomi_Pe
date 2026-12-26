@@ -146,3 +146,8 @@ export function downloadText(fileName: string, text: string, mime = 'text/csv'):
     /* download blocked by the host — ignore */
   }
 }
+
+/** An element by id, or null (for third-party widgets that render into a host element). */
+export function elementById(id: string): HTMLElement | null {
+  return typeof document === 'undefined' ? null : document.getElementById(id)
+}

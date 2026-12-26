@@ -10,6 +10,7 @@ import { S } from '../../strings/en'
 import { db } from '../../store/store'
 import { sendOtp, updateDraft, useDraft, useOtp, verifyOtp } from '../../store/onboarding'
 import { takeReturnTo, useSession } from '../../store/session'
+import { hydrateLive, liveMode, requestOtp, verifyOtp as liveVerifyOtp } from '../../platform/live'
 import { OnboardingFrame } from '../../components/onboarding/OnboardingFrame'
 import { Button } from '../../components/ui/Button'
 import { TextField } from '../../components/ui/Field'
@@ -30,6 +31,7 @@ export default function SignupOtp() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [online, setOnline] = useState(isOnline())
+  const [busy, setBusy] = useState(false)
   useEffect(() => onNetworkChange(() => setOnline(isOnline())), [])
   if (!draft.mobile) {
     return (
@@ -41,19 +43,10 @@ export default function SignupOtp() {
     )
   }
   const language = brand.languages.find((l) => l.code === draft.language)?.label ?? draft.language
-  const submit = () => {
-    setNotice('')
-    if (!online) return setError(S.onboarding.otpOffline)
-    const r = verifyOtp(draft.mobile, code)
-    if (!r.ok) {
-      setCode('')
-      if (r.reason === 'FORMAT') return setError(S.onboarding.otpFormat)
-      if (r.reason === 'EXPIRED') return setError(fill(S.onboarding.otpExpired, { minutes: OTP_RULES.validityMinutes }))
-      if (r.reason === 'LOCKED') return setError('')
-      return setError(fill(S.onboarding.otpWrong, { left: r.triesLeft }))
-    }
-    if (!r.accountId) return navigate('/signup/name')
-    const acc = db.get('account', r.accountId)!
+  /** A verified number: existing account signs in, a new one goes on to name and terms. */
+  const verified = (accountId: string) => {
+    if (!accountId) return navigate('/signup/name')
+    const acc = db.get('account', accountId)!
     if (acc.status === 'SUSPENDED') return navigate('/signed-out/suspended')
     const journeys = acc.journeys as string[]
     const demo = personas.find((p) => p.accountId === acc.id)
@@ -64,10 +57,45 @@ export default function SignupOtp() {
     if (journeys.length > 1) return navigate('/continue-as')
     navigate(takeReturnTo() || '/dashboard')
   }
+  const submit = () => {
+    setNotice('')
+    if (!online) return setError(S.onboarding.otpOffline)
+    if (liveMode) {
+      // Live mode: the platform checks the code; its rows are then hydrated and the account looked up by number.
+      setBusy(true)
+      liveVerifyOtp(draft.mobile, code)
+        .then(async () => {
+          await hydrateLive()
+          const acc = db.all('account').find((a) => a.mobile === draft.mobile && a.status !== 'DELETED')
+          verified(acc ? acc.id : '')
+        })
+        .catch((x: unknown) => {
+          setCode('')
+          setError(x instanceof Error ? x.message : String(x))
+        })
+        .finally(() => setBusy(false))
+      return
+    }
+    const r = verifyOtp(draft.mobile, code)
+    if (!r.ok) {
+      setCode('')
+      if (r.reason === 'FORMAT') return setError(S.onboarding.otpFormat)
+      if (r.reason === 'EXPIRED') return setError(fill(S.onboarding.otpExpired, { minutes: OTP_RULES.validityMinutes }))
+      if (r.reason === 'LOCKED') return setError('')
+      return setError(fill(S.onboarding.otpWrong, { left: r.triesLeft }))
+    }
+    verified(r.accountId)
+  }
   const resend = (channel: 'SMS' | 'CALL') => {
     setError('')
     const r = sendOtp(draft.mobile, channel)
     if (!r.ok) return setError(r.reason === 'CALL_LIMIT' ? S.onboarding.otpCallLimit : S.onboarding.otpSmsLimit)
+    if (liveMode && channel === 'SMS') {
+      requestOtp(draft.mobile)
+        .then(() => setNotice(S.onboarding.otpResent))
+        .catch((x: unknown) => setError(x instanceof Error ? x.message : String(x)))
+      return
+    }
     setNotice(channel === 'CALL' ? fill(S.onboarding.otpCalling, { mobile: draft.mobile, language }) : S.onboarding.otpResent)
   }
   return (
@@ -79,7 +107,7 @@ export default function SignupOtp() {
       body={fill(S.onboarding.otpBody, { mobile: draft.mobile, channel: otp.channel === 'CALL' ? S.onboarding.otpChannelCall : S.onboarding.otpChannelSms })}
       footer={
         <>
-          <Button className="w-full" onClick={submit} disabled={otp.locked} data-testid="verify-otp">
+          <Button className="w-full" onClick={submit} disabled={otp.locked || busy} data-testid="verify-otp">
             {S.onboarding.otpVerify}
           </Button>
           <div className="flex flex-wrap justify-center gap-s2">
@@ -112,7 +140,7 @@ export default function SignupOtp() {
         <TextField id="signup-otp" label={S.onboarding.otpLabel} inputMode="numeric" value={code} onChange={(v) => setCode(v.replace(/\D/g, '').slice(0, OTP_RULES.length))} disabled={otp.locked} required />
       </form>
       {!otp.expired && otp.secondsLeft > 0 ? <p className="text-sm text-content-subtle" data-testid="otp-timer">{fill(S.onboarding.otpTimer, { time: mmss(otp.secondsLeft) })}</p> : null}
-      <p className="text-xs text-content-subtle">{S.onboarding.otpDemo}</p>
+      {liveMode ? null : <p className="text-xs text-content-subtle">{S.onboarding.otpDemo}</p>}
     </OnboardingFrame>
   )
 }

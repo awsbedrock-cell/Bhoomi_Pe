@@ -7,6 +7,7 @@ import { personas } from '../../data/persona'
 import { db } from '../../store/store'
 import { useSession } from '../../store/session'
 import { completeSignup } from '../../store/workflows'
+import { liveMode, requestOtp, verifyOtp as otpVerify, hydrateLive } from '../../platform/live'
 import { validateField } from '../../lib/validation'
 import { accountSpec } from '../../data/account'
 import { fill } from '../../lib/format'
@@ -42,6 +43,7 @@ export default function Signup() {
   const [journey, setJourney] = useState('')
   const [returnTo] = useState(() => persist.get<string>('returnTo', ''))
 
+  const [busy, setBusy] = useState(false)
   const locked = wrong >= OTP_RULES.maxWrongTries
   const go = (s: Step) => {
     setError('')
@@ -59,6 +61,28 @@ export default function Signup() {
     if (!new RegExp(`^\\d{${OTP_RULES.length}}$`).test(otp) || /^0+$/.test(otp)) {
       setWrong((w) => w + 1)
       setError(fill(S.signup.otpWrong, { left: Math.max(0, OTP_RULES.maxWrongTries - wrong - 1) }))
+      return
+    }
+    if (liveMode) {
+      setBusy(true)
+      otpVerify(mobile, otp).then(async () => {
+        await hydrateLive()
+        const local = mobile.replace(/\D/g, '').slice(-10)
+        const acct = db.all('account').find((a) => a.mobile === local)
+        if (acct) {
+          setWelcome(fill(S.signup.existingAccount, { name: acct.name }))
+          const js = acct.journeys as string[]
+          const jr = js.includes('SELLER') ? 'SELLER' : js.includes('BROKER') ? 'BROKER' : 'BUYER'
+          signInAs(acct.id, jr)
+          setJourney(jr)
+          go('done')
+          return
+        }
+        go('name')
+      }).catch((x: unknown) => {
+        setWrong((w) => w + 1)
+        setError(String(x instanceof Error ? x.message : x))
+      }).finally(() => setBusy(false))
       return
     }
     const existing = db.all('account').find((a) => a.mobile === mobile.replace(/\D/g, '').slice(-10))
@@ -122,7 +146,13 @@ export default function Signup() {
               e.preventDefault()
               const err = validateField('mobile', mobile, accountSpec.mobile)
               if (err) return setError(err)
-              go('otp')
+              if (liveMode) {
+                setBusy(true)
+                requestOtp(mobile)
+                  .then(() => go('otp'))
+                  .catch((x: unknown) => setError(String(x instanceof Error ? x.message : x)))
+                  .finally(() => setBusy(false))
+              } else go('otp')
             }}
           >
             <TextField id="signup-mobile" label={S.signup.stepPhone} hint={S.signup.phoneHint} type="tel" inputMode="tel" value={mobile} onChange={setMobile} required />
@@ -130,7 +160,7 @@ export default function Signup() {
               <Button variant="ghost" onClick={() => go('language')}>
                 {S.common.back}
               </Button>
-              <Button type="submit">{S.signup.sendOtp}</Button>
+              <Button type="submit" disabled={busy}>{S.signup.sendOtp}</Button>
             </div>
           </form>
         ) : null}
@@ -145,7 +175,7 @@ export default function Signup() {
             }}
           >
             <Alert tone="info">{fill(S.signup.otpSent, { mobile, minutes: OTP_RULES.validityMinutes })}</Alert>
-            <p className="text-xs text-content-subtle">{S.signup.otpDemoHint}</p>
+            {liveMode ? null : <p className="text-xs text-content-subtle">{S.signup.otpDemoHint}</p>}
             {notice ? <Alert tone="success">{notice}</Alert> : null}
             {sends >= OTP_RULES.maxSendsPerHour ? <p className="text-xs text-warning">{S.signup.sendLimit}</p> : null}
             {locked ? <Alert tone="warning">{fill(S.signup.otpLocked, { minutes: OTP_RULES.lockMinutes })}</Alert> : null}
@@ -159,8 +189,19 @@ export default function Signup() {
                   variant="ghost"
                   disabled={sends >= OTP_RULES.maxSendsPerHour}
                   onClick={() => {
-                    setSends((n) => n + 1)
-                    setNotice(fill(S.signup.resent, { mobile }))
+                    if (liveMode) {
+                      setBusy(true)
+                      requestOtp(mobile)
+                        .then(() => {
+                          setSends((n) => n + 1)
+                          setNotice(fill(S.signup.resent, { mobile }))
+                        })
+                        .catch((x: unknown) => setError(String(x instanceof Error ? x.message : x)))
+                        .finally(() => setBusy(false))
+                    } else {
+                      setSends((n) => n + 1)
+                      setNotice(fill(S.signup.resent, { mobile }))
+                    }
                   }}
                 >
                   {S.signup.resend}
@@ -177,7 +218,7 @@ export default function Signup() {
                     {S.signup.verificationCall}
                   </Button>
                 ) : null}
-                <Button type="submit" disabled={locked}>
+                <Button type="submit" disabled={locked || busy}>
                   {S.signup.verify}
                 </Button>
               </div>

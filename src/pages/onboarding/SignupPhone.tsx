@@ -5,6 +5,7 @@ import { validateField } from '../../lib/validation'
 import { S } from '../../strings/en'
 import { db } from '../../store/store'
 import { sendOtp, updateDraft, useDraft } from '../../store/onboarding'
+import { liveMode, requestOtp } from '../../platform/live'
 import { OnboardingFrame } from '../../components/onboarding/OnboardingFrame'
 import { Button } from '../../components/ui/Button'
 import { TextField } from '../../components/ui/Field'
@@ -16,6 +17,7 @@ export default function SignupPhone() {
   const navigate = useNavigate()
   const [mobile, setMobile] = useState(draft.mobile)
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const signupsOpen = Boolean(db.all('appSetting')[0]?.signupsOpen ?? true)
   const submit = () => {
     const clean = mobile.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '')
@@ -25,7 +27,14 @@ export default function SignupPhone() {
     if (!known && !signupsOpen) return navigate('/signup/paused')
     updateDraft({ mobile: clean })
     const sent = sendOtp(clean, 'SMS')
-    navigate(sent.ok ? '/signup/otp' : '/signup/otp?limit=1')
+    if (!sent.ok) return navigate('/signup/otp?limit=1')
+    if (!liveMode) return navigate('/signup/otp')
+    // Live mode: the platform sends the real SMS; the local counter above still enforces the hourly limit.
+    setBusy(true)
+    requestOtp(clean)
+      .then(() => navigate('/signup/otp'))
+      .catch((x: unknown) => setError(x instanceof Error ? x.message : String(x)))
+      .finally(() => setBusy(false))
   }
   return (
     <OnboardingFrame
@@ -36,7 +45,7 @@ export default function SignupPhone() {
       body={S.onboarding.phoneBody}
       footer={
         <>
-          <Button className="w-full" onClick={submit} data-testid="send-code">
+          <Button className="w-full" onClick={submit} disabled={busy} data-testid="send-code">
             {S.onboarding.sendCode}
           </Button>
           <Link to="/" className="block text-center text-sm font-bold text-primary underline">

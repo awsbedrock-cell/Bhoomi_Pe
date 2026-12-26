@@ -7,6 +7,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { persist } from '../lib/persist'
 import { request } from '../lib/api'
+import { liveMode, mirrorCommit } from '../platform/live'
 import { validateRecord } from '../lib/validation'
 import { allHold, applyTransition, availableTransitions, checkRelated, computeAll, relatedRows, resolveValues, runSaveRules, type Effect } from '../lib/rules'
 import type { EntityRecord } from '../lib/entity'
@@ -17,7 +18,11 @@ export type WriteResult = { ok: true; record: EntityRecord } | { ok: false; fiel
 
 type State = Record<string, EntityRecord[]>
 
-const DB_KEY = 'db:v5'
+/** Same key the platform live bridge (platform/live.ts, generated) hydrates. */
+const DB_KEY = 'db:v4'
+/** Bump when the bundled sample rows change, so returning demo visitors get them (live mode keeps hydrated rows). */
+const SEED_VERSION = 'hub-tables-2026-12'
+const SEED_KEY = 'db:seed'
 
 function seed(): State {
   const s: State = {}
@@ -26,8 +31,10 @@ function seed(): State {
 }
 
 function load(): State {
-  const saved = persist.get<State | null>(DB_KEY, null)
+  const stale = !liveMode && persist.get<string>(SEED_KEY, '') !== SEED_VERSION
+  const saved = stale ? null : persist.get<State | null>(DB_KEY, null)
   const base = seed()
+  persist.set(SEED_KEY, SEED_VERSION)
   if (!saved) return base
   // Keep saved rows, but add entities introduced after the save.
   for (const key of Object.keys(base)) if (!Array.isArray(saved[key])) saved[key] = base[key]
@@ -38,8 +45,10 @@ let state: State = load()
 const listeners = new Set<() => void>()
 
 function commit(next: State) {
+  const prev = state
   state = next
   persist.set(DB_KEY, state)
+  mirrorCommit(prev, next)
   for (const l of listeners) l()
 }
 

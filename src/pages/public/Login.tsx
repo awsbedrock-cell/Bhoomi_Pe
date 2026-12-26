@@ -1,17 +1,71 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { brand } from '../../config/brand'
 import { imagery } from '../../config/imagery'
 import { auth } from '../../config/auth'
-import { useSession, signInPersona, takeReturnTo } from '../../store/session'
+import { useSession, signInPersona, signInLive, takeReturnTo } from '../../store/session'
+import { liveMode, liveCfg, platformSignIn, platformOauth, loadGis, hydrateLive, liveAccountId } from '../../platform/live'
 import { fill } from '../../lib/format'
+import { elementById } from '../../lib/dom'
 import { S } from '../../strings/en'
 import { Button, ButtonLink } from '../../components/ui/Button'
 
-/** Sign-in: Google and staff login sign in directly (demo accounts until OAuth/SSO is configured), or mobile OTP. */
+/** Sign-in. Live mode (ERP_LIVE set by the host page): real Google (GIS/FedCM) and platform staff login. Demo mode: Google and staff sign in directly as demo accounts. Mobile OTP either way. */
 export default function Login() {
   const navigate = useNavigate()
   const { isGuest, persona } = useSession()
 
+  const [email, setEmail] = useState('')
+  const [pw, setPw] = useState('')
+  const [err, setErr] = useState('')
+  const [staff, setStaff] = useState(liveMode)
+  const [busy, setBusy] = useState(false)
+  const signedIn = (u: { email: string; role?: string; mobile?: string }) => {
+    void hydrateLive().then(() => {
+      signInLive(liveAccountId(u), u.role || 'BUYER')
+      navigate(takeReturnTo() || '/dashboard')
+    })
+  }
+  const platformDone = () => {
+    setErr('')
+    setBusy(true)
+    platformSignIn(email.trim(), pw)
+      .then(signedIn)
+      .catch(() => setErr(S.auth.signInFailed))
+      .finally(() => setBusy(false))
+  }
+  /** Real Google sign-in when a client id is configured (live); otherwise sign in directly as the demo Google account. */
+  const startGoogle = () => {
+    const cid = liveCfg()?.googleClientId
+    if (!liveMode || !cid) { pick(auth.demoGooglePersona); return }
+    setErr('')
+    loadGis().then(() => {
+      const g = (globalThis as { google?: { accounts: { id: { initialize: (o: object) => void; prompt: (cb?: (n: { isNotDisplayed?: () => boolean; isSkippedMoment?: () => boolean }) => void) => void; renderButton: (el: HTMLElement, o: object) => void } } } }).google
+      if (!g) { setErr(S.auth.signInFailed); return }
+      const fallback = () => {
+        const host = elementById('gis-btn')
+        if (!host) { setErr(S.auth.signInFailed); return }
+        host.innerHTML = ''
+        g.accounts.id.renderButton(host,
+          { theme: 'outline', size: 'large', width: 360 })
+      }
+      g.accounts.id.initialize({
+        client_id: cid,
+        use_fedcm_for_prompt: true,
+        callback: (r: { credential?: string }) => {
+          const cred = String(r?.credential || '')
+          if (!cred) { setErr(S.auth.signInFailed); return }
+          platformOauth(cred).then(signedIn)
+            .catch(() => setErr(S.auth.signInFailed))
+        },
+      })
+      g.accounts.id.prompt((n) => {
+        if ((n.isNotDisplayed && n.isNotDisplayed())
+            || (n.isSkippedMoment && n.isSkippedMoment()))
+          fallback()
+      })
+    }).catch(() => setErr(S.auth.signInFailed))
+  }
   const pick = (id: string) => {
     signInPersona(id)
     navigate(takeReturnTo() || '/dashboard')
@@ -45,12 +99,23 @@ export default function Login() {
           ) : null}
 
           <div className="mt-s8 space-y-s3">
-            <Button variant="secondary" className="w-full py-3 text-base" onClick={() => pick(auth.demoGooglePersona)} data-testid="google-signin">
-              <span className="flex h-6 w-6 items-center justify-center rounded-pill border border-border font-display text-sm text-primary" aria-hidden="true">
-                G
-              </span>
-              {S.auth.google}
-            </Button>
+            {liveMode && staff ? (
+              <div className="space-y-s3">
+                <input type="email" value={email} placeholder={S.auth.platformEmail} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-md border border-border bg-surface px-s4 py-3 text-sm text-content" data-testid="platform-email" />
+                <input type="password" value={pw} placeholder={S.auth.platformPassword} onChange={(e) => setPw(e.target.value)} className="w-full rounded-md border border-border bg-surface px-s4 py-3 text-sm text-content" data-testid="platform-password" />
+                {err ? <p className="text-xs text-bad">{err}</p> : null}
+                <Button variant="primary" className="w-full py-3 text-base" onClick={platformDone} disabled={busy} data-testid="platform-signin">{S.auth.platformSignIn}</Button>
+                <p className="text-center text-xs text-content-subtle">{S.auth.platformOr}</p>
+              </div>
+            ) : null}
+            <div id="gis-btn" className="w-full">
+              <Button variant="secondary" className="w-full py-3 text-base" onClick={startGoogle} data-testid="google-signin">
+                <span className="flex h-6 w-6 items-center justify-center rounded-pill border border-border font-display text-sm text-primary" aria-hidden="true">
+                  G
+                </span>
+                {S.auth.google}
+              </Button>
+            </div>
             <div className="flex items-center gap-s3 text-xs text-content-subtle">
               <span className="h-px flex-1 bg-border" />
               {S.auth.or}
@@ -59,7 +124,7 @@ export default function Login() {
             <ButtonLink to="/signup" variant="primary" className="w-full py-3 text-base">
               {S.auth.phone}
             </ButtonLink>
-            <button type="button" onClick={() => pick(auth.demoStaffPersona)} data-testid="staff-signin" className="w-full text-center text-sm text-content-subtle underline-offset-4 hover:text-primary hover:underline">
+            <button type="button" onClick={() => (liveMode ? setStaff(true) : pick(auth.demoStaffPersona))} data-testid="staff-signin" className="w-full text-center text-sm text-content-subtle underline-offset-4 hover:text-primary hover:underline">
               {S.auth.staff}
             </button>
           </div>
