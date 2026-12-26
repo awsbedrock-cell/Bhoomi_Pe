@@ -1037,3 +1037,14 @@ Second pass: every PD and BR in the PRD set, checked against the site.
 | BR-001 | A Phone Number Is Verified Before an Account Exists | Done |  |
 | BR-002 | Every Account Has Exactly One Identity — Roles Attach to It | Done |  |
 | BR-003 | Employee Capabilities Come Only From Admin Assignment | Done |  |
+
+## Project hub and prototype coverage (added with skill v2.0.0)
+
+| Source | Items | Covered | How it is checked |
+|---|---|---|---|
+| Project hub → Screens | 192 | 192 routed | `src/data/screen.ts` maps each hub screen to its App route; `tests/contract/screens.test.ts`; `node scripts/e2e-screens.mjs` opens all 192 as their personas (192/192 render) |
+| Project hub → Tables and fields (Phase 1) | 123 tables + User | 124 entities | `meta.table` on every entity; `tests/contract/hub-tables.test.ts`; missing hub columns were added to existing entities |
+| Project hub → Tables (later phase) | 35 | not built | deferred PRDs (marketplace directory, pricing, imagery) — `/#/roadmap` |
+| Onboarding prototype screens | ~150 nav items | all | each item is a hub screen route or a state of one (e.g. "OTP · wrong code / expired / SMS limit / locked / poor network" are states of `/signup/otp`; "Seller space · in review / name did not match / 3 tries used / suspended" are states of `/seller`) |
+
+Stand-ins that still need a backend: SMS / voice OTP provider, Aadhaar authentication, payment gateway, Google OAuth and company SSO, document storage and watermark rendering, scheduled timers (lead hand-over, visit flags, invitation expiry), one-device sessions.

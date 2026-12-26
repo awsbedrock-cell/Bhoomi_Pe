@@ -786,6 +786,7 @@ export const S = {
     brokerSettingsTitle: 'Broker settings',
     brokerSettingsBody: 'Daily claim limit and lead routing weights.',
     consentTitle: 'Your consent',
+    consentAPartner: 'a reviewed partner',
     consentBody: 'You are being referred to {partner}. This is exactly what would be shared, and until when.',
     consentShared: 'What we would share',
     consentUntil: 'Until',

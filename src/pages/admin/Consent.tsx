@@ -29,7 +29,7 @@ export default function Consent() {
     setDone(true)
   }
   return (
-    <OnboardingFrame title={S.ops.consentTitle} body={fill(S.ops.consentBody, { partner: refTitle('partner', String(referral.partnerId)) })}
+    <OnboardingFrame title={S.ops.consentTitle} body={fill(S.ops.consentBody, { partner: referral.partnerId ? refTitle('partner', String(referral.partnerId)) : S.ops.consentAPartner })}
       footer={done ? <Alert tone="success">{S.ops.consentDone}</Alert> : <><Button className="w-full" onClick={() => answer(true)}>{S.ops.consentYes}</Button><Button variant="ghost" className="w-full" onClick={() => answer(false)}>{S.ops.consentNo}</Button></>}>
       <Card>
         <p className="font-bold text-content">{S.ops.consentShared}</p>
