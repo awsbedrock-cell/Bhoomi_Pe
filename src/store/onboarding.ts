@@ -28,6 +28,12 @@ let draft: SignupDraft = persist.get<SignupDraft>(DRAFT_KEY, EMPTY)
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 
+/** Re-read the saved sign-up draft once an asynchronous storage backend is ready (mobile). */
+export function reloadDraftFromStorage(): void {
+  draft = persist.get<SignupDraft>(DRAFT_KEY, EMPTY)
+  emit()
+}
+
 export function updateDraft(patch: Partial<SignupDraft>): void {
   draft = { ...draft, ...patch }
   persist.set(DRAFT_KEY, draft)

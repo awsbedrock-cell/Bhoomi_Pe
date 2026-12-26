@@ -6,8 +6,9 @@
  * PRD note: User Onboarding PD-009 specifies phone + OTP for buyers, sellers and brokers and company
  * login (SSO) for staff — Google sign-in is an addition requested for this site.
  */
+import { env } from './env'
 export const auth = {
-  googleClientId: import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '',
+  googleClientId: env.googleClientId,
   providers: ['GOOGLE', 'PHONE_OTP', 'COMPANY_SSO'] as const,
   /** Demo persona used by "Continue with Google" until real OAuth exists. */
   demoGooglePersona: 'per-seller',

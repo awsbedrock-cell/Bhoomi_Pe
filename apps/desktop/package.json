@@ -1,0 +1,39 @@
+{
+  "name": "@bhoomipe/desktop",
+  "private": true,
+  "version": "0.2.0",
+  "description": "BhoomiPe desktop app — an Electron shell over the apps/web build.",
+  "main": "dist-electron/electron/main.js",
+  "scripts": {
+    "build": "npm --prefix ../web run build && tsc -p tsconfig.json && node scripts/copy-renderer.mjs",
+    "dev": "npm run build && electron .",
+    "start": "electron .",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run",
+    "test:e2e": "node scripts/launch-check.mjs",
+    "package:win": "npm run build && electron-builder --win --x64",
+    "package:mac": "npm run build && electron-builder --mac",
+    "package:linux": "npm run build && electron-builder --linux AppImage"
+  },
+  "build": {
+    "appId": "in.bhoomipe.desktop",
+    "productName": "BhoomiPe",
+    "files": ["dist-electron/**", "renderer/**", "package.json"],
+    "directories": { "output": "release" },
+    "win": { "target": "nsis" },
+    "mac": { "target": "dmg" },
+    "linux": { "target": "AppImage" }
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "22.20.8",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "eslint": "9.39.5",
+    "globals": "16.5.0",
+    "playwright": "1.63.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -4,3 +4,10 @@ dist
 .env
 .env.local
 smoke-screens
+apps/desktop/renderer
+apps/desktop/dist-electron
+apps/desktop/release
+apps/mobile/.expo
+apps/mobile/dist
+apps/mobile/ios
+apps/mobile/android

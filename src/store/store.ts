@@ -44,6 +44,15 @@ function load(): State {
 let state: State = load()
 const listeners = new Set<() => void>()
 
+/**
+ * Re-read saved data after a platform injects an asynchronous storage backend (mobile: AsyncStorage is loaded
+ * into memory first, then this runs). Web injects localStorage before this module loads and never needs it.
+ */
+export function reloadFromStorage(): void {
+  state = load()
+  for (const l of listeners) l()
+}
+
 function commit(next: State) {
   const prev = state
   state = next

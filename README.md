@@ -1,14 +1,22 @@
-# BhoomiPe — Phase 1 static site
+# BhoomiPe — web, mobile and desktop
 
-A React + Tailwind web app built from the BhoomiPe Phase 1 Product Requirements Documents, the **BhoomiPe onboarding
-prototype** (look and screens) and the **BhoomiPe project hub** (flows, 192 screens, tables and fields, business rules),
-following the [`static-site-creation`](https://bitbucket.org/nsaxena/nishified-skills/src/main/static-site-creation/SKILL.md)
-skill **v2.0.0** so it can be lifted into the white-label platform: every screen's data is an **entity mockup** (typed
+Three apps over **one shared contract**, built from the BhoomiPe Phase 1 Product Requirements Documents, the **BhoomiPe
+onboarding prototype** (look and screens) and the **BhoomiPe project hub** (flows, 192 screens, tables and fields, business
+rules), following the [`static-site-creation`](https://bitbucket.org/nsaxena/nishified-skills/src/main/static-site-creation/SKILL.md)
+skill **v2.0.0** so they can be lifted into the white-label platform. Every screen's data is an **entity mockup** (typed
 model + rows + field validations + declarative business rules) in `src/data/`, named after the hub's tables.
 
-`PLATFORM_CONFIG.targets = ['web']` (`src/config/platform.ts`). The prototype is phone-first, so the web app is
-phone-first too (bottom tab bar on phones, top bar on wider screens); a mobile target can be added later as
-`apps/mobile` on the Expo profile without changing the shared contract in `src/`.
+`PLATFORM_CONFIG.targets = ['web', 'mobile', 'desktop']` (`src/config/platform.ts`):
+
+| App | Folder | Stack | Route map |
+|---|---|---|---|
+| Web | `apps/web` | Vite + React 19 + Tailwind | `src/App.tsx` (react-router, 256 routes) |
+| Mobile | `apps/mobile` | Expo 58 + React Native 0.88 + expo-router + NativeWind | `app/` (256 route files, generated from the web route map) |
+| Desktop | `apps/desktop` | Electron 45, shell over the `apps/web` build | the web route map |
+
+The shared contract at the repo root `src/` (entities, rules, store, session, sign-up/OTP engine, strings, brand, access,
+navigation, icons, env) is identical on every app; each app imports it as `@shared/…`. `tokens.css` at the root is the
+one design truth: web/desktop map it in `tailwind.config.ts`, mobile reads it in `tailwind.config.js` (NativeWind).
 
 ## Requirements coverage
 
@@ -20,21 +28,40 @@ phone-first too (bottom tab bar on phones, top bar on wider screens); a mobile t
 
 ## Run
 
+One install at the root (npm workspaces), then run any app:
+
 ```bash
 npm i
-npm run dev          # local dev server
-npm run build        # typecheck + production build into dist/
-npm run lint         # eslint, zero warnings allowed
-npm test             # vitest: tests/unit, component, integration, contract, crud, auth, rbac, business
-npm run test:e2e     # after build: Playwright flows + every route per persona (uses system Chrome; CHROME_PATH to override)
-node scripts/e2e-screens.mjs   # after build: opens all 192 hub screens as their personas (--shots saves screenshots)
-npm run check:data   # every sample row against its entity rules + every reference resolves
-bash validate.sh     # static-site-creation v2 gate (also runs on every commit via .githooks)
+npm run dev:web        # web   → http://localhost:5173
+npm run dev:mobile     # mobile → Expo dev server: press a (Android), i (iOS) or w (web); or scan the QR code with Expo Go
+npm run dev:desktop    # desktop → builds the web app and opens it in an Electron window
+npm run build          # every app
+npm test               # every app's tests
+npm run lint           # every app (web also lints the shared src/)
+bash validate.sh       # static-site-creation v2 gate for all three targets (also runs on every commit via .githooks)
+```
+
+Per app (each folder also runs on its own: `cd apps/<app> && npm run dev`):
+
+```bash
+# apps/web
+npm run test:e2e       # after build: Playwright flows + every route per persona (system Chrome; CHROME_PATH to override)
+node scripts/e2e-screens.mjs   # after build: opens all 192 hub screens as their personas
+npm run check:data     # every sample row against its entity rules + every reference resolves
+# apps/mobile
+npm run build          # expo export for Android, iOS and web (JS bundles; native store builds need EAS or Android Studio/Xcode)
+npm run test:e2e       # after build: the web export at phone size — all 192 hub screens + sign-up, save and role-guard journeys
+npm run routes         # regenerate app/ + src/screens/routeTable.ts from apps/web/src/App.tsx
+npm run tokens         # regenerate src/theme/colors.ts from tokens.css
+# apps/desktop
+npm run test:e2e       # after build: launches the Electron app (Playwright) and checks renderer, routes and the preload bridge
+npm run package:win    # Windows installer via electron-builder (run on Windows)
 ```
 
 After cloning, enable the commit gate once: `git config core.hooksPath .githooks`.
 
-The site uses hash routing (`/#/search`), so `dist/` works on any static host, including GitHub Pages.
+Web uses hash routing (`/#/search`), so `apps/web/dist/` works on any static host, including GitHub Pages; the desktop
+app loads the same build from disk.
 
 ### Demo personas
 
@@ -216,48 +243,40 @@ Extra routes beyond the hub list: `/search`, `/login` (direct Google / staff dem
 ## Layout
 
 ```
-src/
-  App.tsx              route map — the one place every screen is registered (code-split per route, Suspense → ui/Loader)
-  bootstrap.ts         injects the web storage backend into lib/persist before anything reads storage
-  tokens.css           design truth — prototype palette (logo blue, logo orange, cream canvas), fonts, radius, shadows; dark = .dark overrides
-  config/              platform.ts (PLATFORM_CONFIG), brand.ts (re-brand here), access.ts (screen RBAC), navigation.ts (phone tabs),
-                       staffDesk.ts (desk tiles), statusTones.ts, imagery.ts, auth.ts, mapFrame.ts
+package.json           npm workspaces (apps/*) + dev:web / dev:mobile / dev:desktop
+tokens.css             design truth — prototype palette (logo blue, logo orange, cream canvas), fonts, radius, spacing; dark = .dark overrides
+src/                   SHARED CONTRACT (all apps, imported as @shared/…)
+  config/              platform.ts (PLATFORM_CONFIG), brand.ts, env.ts (platform-neutral env), access.ts (route RBAC), navigation.ts (phone tabs),
+                       staffDesk.ts, icons.ts (icon paths), statusTones.ts, imagery.ts, auth.ts, mapFrame.ts
   strings/en.ts        all user-facing copy
   data/                entity mockups — one file per entity (type + rows + spec + meta.table + transitions + rules); screen.ts = hub screen catalog
-  store/               registry, store (CRUD + transitions + audit + useLoaded through the API seam), session, onboarding (sign-up draft + OTP rules), workflows
-  lib/                 persist.ts (storage seam, injected backend), api.ts (API seam + pending counter), dom.ts (DOM seam),
-                       validation.ts (canonical, verbatim — validators + business rule engine), rules.ts (workflow layer on the canonical engine),
-                       entity.ts (entity contract), format.ts, clock.ts
-  components/ui/       kit: Button, Card, PageHeader, StatCard, Badge, Table, Tabs, Modal, Field, Alert, Stepper, Icon, Loader/Skeleton/TableSkeleton/StatSkeleton/CardSkeleton, TopProgress
-  components/brand/    BrandLogo (the prototype logo, token colors)
-  components/onboarding/ OnboardingFrame, ChoiceCard (prototype step screens)
-  components/entity/   EntityScreen, EntityTable, EntityForm, RecordDetail, TransitionActions, EntityPages (list / detail / create routes)
-  components/listing/  ListingCard, PlotMap, PhotoPlan, PinPicker
-  components/operations/ OpsPanels, DeskTiles
-  pages/               onboarding, account, sell, buy, buyer, seller, broker, fieldagent, field, staff, admin, public
-tests/                 unit, component, integration, contract, crud, auth, rbac, business (vitest)
-scripts/               smoke-test.mjs + e2e-screens.mjs (Playwright e2e), check-data.ts
-.agents/skills/static-site-creation/   the skill v2.0.0 (canonical repo-level copy: SKILL.md, engines, hooks, gate, tests)
-validate.sh / validate.ps1, .githooks/  the skill's gate, run on every commit (core.hooksPath=.githooks)
+  store/               registry, store (CRUD + transitions + audit), session, onboarding (sign-up draft + OTP rules), workflows
+  lib/                 persist.ts (storage seam, injected backend), api.ts (API seam + pending counter), validation.ts (canonical, verbatim),
+                       rules.ts (workflow layer on the canonical engine), entity.ts, labels.ts, format.ts, clock.ts
+  platform/live.ts     platform backend bridge (generated by the platform importer — do not edit)
+apps/web/              Vite + React: src/App.tsx (route map), pages/, components/ (ui kit, entity screens, layout…), lib/dom.ts (DOM seam),
+                       bootstrap.ts + env-setup.ts (localStorage backend, VITE_* env), tests/ (vitest layers), scripts/ (e2e, data check)
+apps/mobile/           Expo: app/ (expo-router route map, generated), src/screens (RouteScreen, HubScreen, entity screens, custom/ native screens),
+                       src/components (RN ui kit, BottomBar, Guard), src/lib/platform.ts (AsyncStorage + Linking seam), src/lib/images.ts,
+                       src/theme/colors.ts (generated from tokens.css), assets/, tests/, scripts/ (routes, tokens, e2e)
+apps/desktop/          Electron: electron/main.ts (window, menu, lifecycle), electron/preload.ts (desktopApi only), config/desktop.ts,
+                       lib/desktop.ts (renderer seam), scripts/ (copy-renderer, launch check), tests/
+.agents/skills/        static-site-creation v2.0.0 + validator (repo-level copy)
+validate.sh / .ps1, .githooks/   the skill's gate, run on every commit (core.hooksPath=.githooks)
 ```
 
 ## Dependencies (pinned)
 
-| Package | Version | Why |
+| App | Package | Version |
 |---|---|---|
-| react, react-dom | 19.3.1 | UI |
-| react-router-dom | 7.18.8 | explicit routing |
-| tailwindcss | 3.4.19 | styling (config-file theme mapped to tokens.css) |
-| postcss, autoprefixer | 8.5.35, 10.7.1 | Tailwind pipeline |
-| vite, @vitejs/plugin-react | 6.4.6, 4.7.0 | dev server and build |
-| typescript | 5.9.3 | types |
-| eslint, @eslint/js, typescript-eslint, eslint-plugin-react-hooks, eslint-plugin-react-refresh, globals | 9.39.5, 9.39.5, 8.76.0, 5.2.0, 0.4.26, 16.5.0 | lint |
-| @types/react, @types/react-dom | 19.3.4, 19.3.0 | types |
-| playwright | 1.63.0 | e2e tests (driver only; uses system Chrome) |
-| tsx | 4.23.12 | runs the sample-data check (`npm run check:data`) |
-| vitest | 5.1.2 | test runner (`npm test`) |
-| jsdom | 27.0.1 | DOM for component tests |
-| @testing-library/react | 16.3.2 | component tests |
+| all | react, react-dom | 19.3.0 (one copy, shared by web and mobile) |
+| all | typescript, eslint, typescript-eslint, vitest | 5.9.3, 9.39.5, 8.76.0, 5.1.2 |
+| web | react-router-dom, vite, @vitejs/plugin-react, tailwindcss, postcss, autoprefixer | 7.18.8, 6.4.6, 4.7.0, 3.4.19, 8.5.35, 10.7.1 |
+| web | jsdom, @testing-library/react, tsx, playwright | 27.0.1, 16.3.2, 4.23.12, 1.63.0 |
+| mobile | expo, expo-router, react-native, react-native-web | 58.1.5, 58.1.2, 0.88.2, 0.21.4 |
+| mobile | nativewind, react-native-reanimated, react-native-worklets, react-native-svg | 4.2.7, 4.7.1, 0.13.3, 15.16.0 |
+| mobile | @react-native-async-storage/async-storage, react-native-safe-area-context, react-native-screens | 2.2.0, 5.11.1, 4.31.0 |
+| desktop | electron, electron-builder | 45.8.2, 26.18.0 |
 
 ## Environment
 
@@ -275,6 +294,11 @@ platform backend when the page sets `window.ERP_LIVE = { api, auth, googleClient
 
 ## Open items (TODO(real))
 
+- **Mobile screens:** 20 core screens are hand-built natively (home swipe/feed, search, map, listing page, saved, login, the full sign-up flow, continue-as, profile with persona switch, dashboard, sell start, staff home desk tiles). The other routes use the catalog-driven `HubScreen` (screen purpose, rules, live lists of the tables it shows/saves, record actions) and the generic record / create screens. They work with the shared data and rules, but they are not yet laid out like the web pages. TODO: port the remaining web pages one by one into `apps/mobile/src/screens/custom/`.
+- **Mobile store builds:** `npm run build` makes the Android/iOS JavaScript bundles and the web export. APK/IPA store builds need EAS Build or Android Studio/Xcode, and have not been made or run on a device.
+- **Desktop installer:** `npm run package:win` (electron-builder) is configured but not run here; it needs to run on Windows. The app itself was launched and checked on Linux.
+- **Mobile dark mode:** not wired yet (web has it through token overrides).
+- **Canonical validator bug (flag for the skills repo):** `lib/validation.ts` `phone` strips a leading `91` even from a 10-digit number, so valid mobiles starting with 91 (e.g. 9123456780) are refused on every app. The file is copied verbatim, so the fix belongs in nishified-skills.
 - Phase 1 district / taluka list not yet shared (Search & Browse Q-001) — `data/geography.ts` holds demo states and districts matching the PRD languages (sign-up English, Hindi, Odia; share cards also Kannada, Telugu, Tamil). Replace with the real list.
 - `property_type` and `land_size_unit` enum values are open in the PRD — working values in `data/listing.ts`.
 - Package prices and commission percentages are not set in the PRDs — demo values in `data/servicePackage.ts`, `data/commissionRule.ts`.

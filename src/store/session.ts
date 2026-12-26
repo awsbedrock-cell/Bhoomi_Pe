@@ -44,6 +44,13 @@ function expired(s: Session): boolean {
 let session: Session = expired(initial) ? { ...initial, personaId: 'per-guest', signedInAccountId: '', signedInAt: '' } : initial
 const listeners = new Set<() => void>()
 
+/** Re-read the saved session once an asynchronous storage backend is ready (mobile). See store.reloadFromStorage. */
+export function reloadSessionFromStorage(): void {
+  const saved = persist.get<Session>(KEY, initial)
+  session = expired(saved) ? { ...saved, personaId: 'per-guest', signedInAccountId: '', signedInAt: '' } : saved
+  for (const l of listeners) l()
+}
+
 function set(patch: Partial<Session>) {
   const wasGuest = session.personaId === 'per-guest' && !session.signedInAccountId
   const signingIn = ('personaId' in patch && patch.personaId !== 'per-guest') || Boolean(patch.signedInAccountId)

@@ -5,7 +5,7 @@
  */
 import type { AccessKey } from './access'
 import type { EntityKey } from '../store/registry'
-import type { IconName } from '../components/ui/Icon'
+import type { IconName } from './icons'
 
 export type DeskTile = { id: string; to: string; access: AccessKey; icon: IconName; count?: { entity: EntityKey; field: string; in?: readonly unknown[]; notEmpty?: boolean } }
 

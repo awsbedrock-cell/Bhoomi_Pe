@@ -4,12 +4,13 @@
  * `request` with a network call — screens and the store never change.
  * Keeps a pending-request counter so the shell's TopProgress bar shows while anything loads.
  */
+import { env } from '../config/env'
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string; status: number }
 
-export const API_BASE: string = import.meta.env.VITE_API_BASE_URL ?? ''
+export const API_BASE: string = env.apiBaseUrl
 
 /** Simulated latency so loading states are exercised (0 in tests). */
-export const MOCK_LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 180
+export const MOCK_LATENCY_MS = env.mode === 'test' ? 0 : 180
 
 let pending = 0
 const listeners = new Set<(n: number) => void>()

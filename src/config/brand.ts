@@ -2,6 +2,7 @@
  * config/brand.ts — the ONE place to re-brand the site: name, mark, logo, contact strings.
  * Colors live in src/tokens.css. Real contact values come from env (see .env.example).
  */
+import { env } from './env'
 export const brand = {
   name: 'BhoomiPe',
   /** Wordmark split: first part in logo blue, second in logo orange. */
@@ -18,10 +19,10 @@ export const brand = {
   copyright: `Copyright © ${new Date().getFullYear()} BhoomiPe - Avihs AI.`,
   phase: 'Phase 1',
   /** TODO(real): support contact values — empty until the business supplies them. */
-  supportPhone: import.meta.env.VITE_SUPPORT_PHONE ?? '',
-  supportEmail: import.meta.env.VITE_SUPPORT_EMAIL ?? '',
-  whatsappNumber: import.meta.env.VITE_WHATSAPP_NUMBER ?? '',
-  publicBaseUrl: import.meta.env.VITE_PUBLIC_BASE_URL ?? '',
+  supportPhone: env.supportPhone,
+  supportEmail: env.supportEmail,
+  whatsappNumber: env.whatsappNumber,
+  publicBaseUrl: env.publicBaseUrl,
   languages: [
     { code: 'EN', label: 'English', english: 'English' },
     { code: 'HI', label: 'हिन्दी', english: 'Hindi' },

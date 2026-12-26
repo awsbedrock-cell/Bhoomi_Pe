@@ -2,7 +2,7 @@
  * config/navigation.ts — the phone tab bar (prototype: Buy · Map · Saved · Sell · Profile) and the
  * top-bar links on wider screens. Labels live in strings/en.ts (S.tabs); paths are App router routes.
  */
-import type { IconName } from '../components/ui/Icon'
+import type { IconName } from './icons'
 
 export type TabDef = { to: string; label: 'buy' | 'map' | 'saved' | 'sell' | 'profile' | 'signIn' | 'staffHome' | 'queue' | 'find'; icon: IconName; end?: boolean }
 
