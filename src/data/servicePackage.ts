@@ -13,6 +13,15 @@ export type ServicePackage = {
   inclusions: string
   version: number
   status: (typeof PACKAGE_STATUSES)[number]
+  packageKey: string
+  priceMinor: number
+  currency: string
+  accessPeriodDays: number | null
+  onSaleFrom: string
+  onSaleTo: string
+  createdBy: string
+  approvedBy: string
+  approvedAt: string
 }
 
 export const servicePackageSpec: EntitySpec = {
@@ -21,10 +30,20 @@ export const servicePackageSpec: EntitySpec = {
   amountInr: { label: 'Price (INR)', required: true, type: 'number', min: 1 },
   inclusions: { label: 'What is included', required: true, min: 10, max: 500 },
   version: { label: 'Version', required: true, type: 'number', min: 1 },
+  packageKey: { label: "Package key" },
+  priceMinor: { label: "Price minor", type: 'number' },
+  currency: { label: "Currency" },
+  accessPeriodDays: { label: "Access period days", type: 'number' },
+  onSaleFrom: { label: "On sale from" },
+  onSaleTo: { label: "On sale to" },
+  createdBy: { label: "Created by" },
+  approvedBy: { label: "Approved by" },
+  approvedAt: { label: "Approved at" },
 }
 
 export const servicePackageMeta: EntityMeta = {
   key: 'servicePackage',
+  table: 'ServicePackage',
   label: 'Service package',
   labelPlural: 'Service packages',
   titleField: 'name',
@@ -37,6 +56,15 @@ export const servicePackageMeta: EntityMeta = {
     { key: 'inclusions', input: 'textarea' },
     { key: 'version', input: 'number' },
     { key: 'status', input: 'readonly', locked: true },
+    { key: 'packageKey', input: 'text', locked: true },
+    { key: 'priceMinor', input: 'number', locked: true },
+    { key: 'currency', input: 'text', locked: true },
+    { key: 'accessPeriodDays', input: 'number', locked: true },
+    { key: 'onSaleFrom', input: 'datetime', locked: true },
+    { key: 'onSaleTo', input: 'datetime', locked: true },
+    { key: 'createdBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'approvedBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'approvedAt', input: 'datetime', locked: true },
   ],
   transitions: [
     { action: 'activate', label: 'Activate', from: ['DRAFT'], to: 'ACTIVE', actors: ['ADMIN', 'FINANCE'], prdRef: 'ServicePackage.status' },
@@ -51,6 +79,6 @@ export const servicePackageMeta: EntityMeta = {
 
 /** TODO(real): package prices are not set in the PRD — demo amounts until Finance publishes them. */
 export const servicePackages: ServicePackage[] = [
-  { id: 'pkg-001', name: 'Document access package', serviceType: 'DOCUMENT_PACKAGE', amountInr: 999, inclusions: 'Watermarked access to the requested document for 30 days after approval.', version: 1, status: 'ACTIVE' },
-  { id: 'pkg-002', name: 'Standard field monitoring (1 year)', serviceType: 'MONITORING_PLAN', amountInr: 4800, inclusions: 'Quarterly geo-tagged field visits with an admin-reviewed report after each visit.', version: 1, status: 'ACTIVE' },
+  { id: 'pkg-001', name: 'Document access package', serviceType: 'DOCUMENT_PACKAGE', amountInr: 999, inclusions: 'Watermarked access to the requested document for 30 days after approval.', version: 1, status: 'ACTIVE', packageKey: "servicepackage_1", priceMinor: 99900, currency: "INR", accessPeriodDays: 1, onSaleFrom: "2026-11-28T05:30:00.000Z", onSaleTo: "2026-11-28T05:30:00.000Z", createdBy: "acc-001", approvedBy: "acc-001", approvedAt: "2026-11-28T05:30:00.000Z" },
+  { id: 'pkg-002', name: 'Standard field monitoring (1 year)', serviceType: 'MONITORING_PLAN', amountInr: 4800, inclusions: 'Quarterly geo-tagged field visits with an admin-reviewed report after each visit.', version: 1, status: 'ACTIVE', packageKey: "servicepackage_2", priceMinor: 480000, currency: "INR", accessPeriodDays: 2, onSaleFrom: "2026-12-04T09:15:00.000Z", onSaleTo: "2026-12-04T09:15:00.000Z", createdBy: "acc-002", approvedBy: "acc-002", approvedAt: "2026-12-04T09:15:00.000Z" },
 ]

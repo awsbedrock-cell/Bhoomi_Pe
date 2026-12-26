@@ -34,6 +34,7 @@ export const geographySpec: EntitySpec = {
 
 export const geographyMeta: EntityMeta = {
   key: 'geography',
+  table: 'Geography',
   label: 'Geography',
   labelPlural: 'Geographies',
   titleField: 'name',

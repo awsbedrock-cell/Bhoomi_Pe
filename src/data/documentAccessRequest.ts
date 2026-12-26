@@ -16,6 +16,10 @@ export type DocumentAccessRequest = {
   requestedAt: string
   decidedAt: string
   expiresAt: string
+  paymentStatus: string
+  createdAt: string
+  approvedAt: string
+  rejectionReasonCategory: string
 }
 
 export const documentAccessRequestSpec: EntitySpec = {
@@ -23,12 +27,17 @@ export const documentAccessRequestSpec: EntitySpec = {
   listingId: { label: 'Listing', required: true },
   buyerId: { label: 'Buyer', required: true },
   adminReason: { label: 'Admin reason', max: 1000 },
+  paymentStatus: { label: "Payment status" },
+  createdAt: { label: "Created at" },
+  approvedAt: { label: "Approved at" },
+  rejectionReasonCategory: { label: "Rejection reason category" },
 }
 
 const REVIEW = ['ADMIN', 'VERIFIER', 'VERIFICATION_LEAD', 'SUPPORT'] as const
 
 export const documentAccessRequestMeta: EntityMeta = {
   key: 'documentAccessRequest',
+  table: 'DocumentAccessRequest',
   label: 'Document access request',
   labelPlural: 'Document access requests',
   titleField: 'docId',
@@ -43,6 +52,10 @@ export const documentAccessRequestMeta: EntityMeta = {
     { key: 'watermarkRef', input: 'readonly', locked: true },
     { key: 'adminReason', input: 'textarea', staffOnly: true, locked: true },
     { key: 'expiresAt', input: 'readonly', locked: true },
+    { key: 'paymentStatus', input: 'text', locked: true },
+    { key: 'createdAt', input: 'datetime', locked: true },
+    { key: 'approvedAt', input: 'datetime', locked: true },
+    { key: 'rejectionReasonCategory', input: 'text', locked: true },
   ],
   transitions: [
     { action: 'payment_received', label: 'Payment received', from: ['PENDING_PAYMENT'], to: 'UNDER_REVIEW', actors: ['SYSTEM', 'FINANCE', 'BUYER'], prdRef: 'Document Access §17; PD-002 paid package' },
@@ -58,12 +71,12 @@ export const documentAccessRequestMeta: EntityMeta = {
 }
 
 export const documentAccessRequests: DocumentAccessRequest[] = [
-  { id: 'dar-001', docId: 'doc-002', listingId: 'lst-001', buyerId: 'acc-002', status: 'UNDER_REVIEW', paidServiceOrderId: 'pso-001', watermarkRef: '', adminReason: '', requestedAt: '2026-12-03T10:05:00.000Z', decidedAt: '', expiresAt: '' },
-  { id: 'dar-002', docId: 'doc-004', listingId: 'lst-002', buyerId: 'acc-005', status: 'APPROVED', paidServiceOrderId: 'pso-002', watermarkRef: 'WM-acc-005-doc-004', adminReason: '', requestedAt: '2026-11-26T09:00:00.000Z', decidedAt: '2026-11-27T05:00:00.000Z', expiresAt: '2026-12-04T05:00:00.000Z' },
-  { id: 'dar-003', docId: 'doc-001', listingId: 'lst-001', buyerId: 'acc-005', status: 'PENDING_PAYMENT', paidServiceOrderId: 'pso-003', watermarkRef: '', adminReason: '', requestedAt: '2026-12-17T09:00:00.000Z', decidedAt: '', expiresAt: '' },
-  { id: 'dar-004', docId: 'doc-024', listingId: 'lst-016', buyerId: 'acc-020', status: 'APPROVED', paidServiceOrderId: 'pso-005', watermarkRef: 'WM-020-004', adminReason: 'Sharing rule allows ROR after paid request.', requestedAt: '2026-12-09T06:00:00.000Z', decidedAt: '2026-12-11T06:00:00.000Z', expiresAt: '2027-01-10T06:00:00.000Z' },
-  { id: 'dar-005', docId: 'doc-025', listingId: 'lst-017', buyerId: 'acc-021', status: 'UNDER_REVIEW', paidServiceOrderId: 'pso-006', watermarkRef: '', adminReason: '', requestedAt: '2026-12-10T06:00:00.000Z', decidedAt: '', expiresAt: '' },
-  { id: 'dar-006', docId: 'doc-027', listingId: 'lst-018', buyerId: 'acc-022', status: 'PENDING_PAYMENT', paidServiceOrderId: 'pso-007', watermarkRef: '', adminReason: '', requestedAt: '2026-12-11T06:00:00.000Z', decidedAt: '', expiresAt: '' },
-  { id: 'dar-007', docId: 'doc-030', listingId: 'lst-019', buyerId: 'acc-023', status: 'REJECTED', paidServiceOrderId: 'pso-008', watermarkRef: '', adminReason: 'Owner name on ROR does not match; sent to legal check.', requestedAt: '2026-12-12T06:00:00.000Z', decidedAt: '2026-12-11T06:00:00.000Z', expiresAt: '' },
-  { id: 'dar-008', docId: 'doc-033', listingId: 'lst-020', buyerId: 'acc-002', status: 'APPROVED', paidServiceOrderId: 'pso-009', watermarkRef: 'WM-002-008', adminReason: 'Sharing rule allows ROR after paid request.', requestedAt: '2026-12-13T06:00:00.000Z', decidedAt: '2026-12-14T06:00:00.000Z', expiresAt: '2027-01-13T06:00:00.000Z' },
+  { id: 'dar-001', docId: 'doc-002', listingId: 'lst-001', buyerId: 'acc-002', status: 'UNDER_REVIEW', paidServiceOrderId: 'pso-001', watermarkRef: '', adminReason: '', requestedAt: '2026-12-03T10:05:00.000Z', decidedAt: '', expiresAt: '', paymentStatus: "OTHER", createdAt: "2026-12-03T10:05:00.000Z", approvedAt: "", rejectionReasonCategory: "" },
+  { id: 'dar-002', docId: 'doc-004', listingId: 'lst-002', buyerId: 'acc-005', status: 'APPROVED', paidServiceOrderId: 'pso-002', watermarkRef: 'WM-acc-005-doc-004', adminReason: '', requestedAt: '2026-11-26T09:00:00.000Z', decidedAt: '2026-11-27T05:00:00.000Z', expiresAt: '2026-12-04T05:00:00.000Z', paymentStatus: "OTHER", createdAt: "2026-11-26T09:00:00.000Z", approvedAt: "2026-12-04T09:15:00.000Z", rejectionReasonCategory: "" },
+  { id: 'dar-003', docId: 'doc-001', listingId: 'lst-001', buyerId: 'acc-005', status: 'PENDING_PAYMENT', paidServiceOrderId: 'pso-003', watermarkRef: '', adminReason: '', requestedAt: '2026-12-17T09:00:00.000Z', decidedAt: '', expiresAt: '', paymentStatus: "OTHER", createdAt: "2026-12-17T09:00:00.000Z", approvedAt: "", rejectionReasonCategory: "" },
+  { id: 'dar-004', docId: 'doc-024', listingId: 'lst-016', buyerId: 'acc-020', status: 'APPROVED', paidServiceOrderId: 'pso-005', watermarkRef: 'WM-020-004', adminReason: 'Sharing rule allows ROR after paid request.', requestedAt: '2026-12-09T06:00:00.000Z', decidedAt: '2026-12-11T06:00:00.000Z', expiresAt: '2027-01-10T06:00:00.000Z', paymentStatus: "OTHER", createdAt: "2026-12-09T06:00:00.000Z", approvedAt: "2026-12-16T07:05:00.000Z", rejectionReasonCategory: "" },
+  { id: 'dar-005', docId: 'doc-025', listingId: 'lst-017', buyerId: 'acc-021', status: 'UNDER_REVIEW', paidServiceOrderId: 'pso-006', watermarkRef: '', adminReason: '', requestedAt: '2026-12-10T06:00:00.000Z', decidedAt: '', expiresAt: '', paymentStatus: "OTHER", createdAt: "2026-12-10T06:00:00.000Z", approvedAt: "", rejectionReasonCategory: "" },
+  { id: 'dar-006', docId: 'doc-027', listingId: 'lst-018', buyerId: 'acc-022', status: 'PENDING_PAYMENT', paidServiceOrderId: 'pso-007', watermarkRef: '', adminReason: '', requestedAt: '2026-12-11T06:00:00.000Z', decidedAt: '', expiresAt: '', paymentStatus: "OTHER", createdAt: "2026-12-11T06:00:00.000Z", approvedAt: "", rejectionReasonCategory: "" },
+  { id: 'dar-007', docId: 'doc-030', listingId: 'lst-019', buyerId: 'acc-023', status: 'REJECTED', paidServiceOrderId: 'pso-008', watermarkRef: '', adminReason: 'Owner name on ROR does not match; sent to legal check.', requestedAt: '2026-12-12T06:00:00.000Z', decidedAt: '2026-12-11T06:00:00.000Z', expiresAt: '', paymentStatus: "OTHER", createdAt: "2026-12-12T06:00:00.000Z", approvedAt: "", rejectionReasonCategory: "" },
+  { id: 'dar-008', docId: 'doc-033', listingId: 'lst-020', buyerId: 'acc-002', status: 'APPROVED', paidServiceOrderId: 'pso-009', watermarkRef: 'WM-002-008', adminReason: 'Sharing rule allows ROR after paid request.', requestedAt: '2026-12-13T06:00:00.000Z', decidedAt: '2026-12-14T06:00:00.000Z', expiresAt: '2027-01-13T06:00:00.000Z', paymentStatus: "OTHER", createdAt: "2026-12-13T06:00:00.000Z", approvedAt: "2026-12-16T07:05:00.000Z", rejectionReasonCategory: "" },
 ]

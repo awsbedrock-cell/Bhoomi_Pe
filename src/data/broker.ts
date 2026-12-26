@@ -23,6 +23,7 @@ export type BrokerProfile = {
   reapplyAllowedAt: string
   internalReason: string
   createdAt: string
+  operatingDistricts: string
 }
 
 export const brokerSpec: EntitySpec = {
@@ -34,12 +35,14 @@ export const brokerSpec: EntitySpec = {
   closureRatePercent: { label: 'Closure rate %', type: 'number', min: 0, max: 100 },
   rating: { label: 'Rating', type: 'number', min: 0, max: 5 },
   internalReason: { label: 'Internal reason', max: 2000 },
+  operatingDistricts: { label: "Operating districts" },
 }
 
 const OPS = ['ADMIN', 'BROKER_OPS'] as const
 
 export const brokerMeta: EntityMeta = {
   key: 'broker',
+  table: 'BrokerProfile',
   label: 'Broker',
   labelPlural: 'Brokers',
   titleField: 'name',
@@ -59,6 +62,7 @@ export const brokerMeta: EntityMeta = {
     { key: 'closureRatePercent', input: 'number', locked: true },
     { key: 'rating', input: 'number', locked: true },
     { key: 'internalReason', input: 'textarea', staffOnly: true, locked: true },
+    { key: 'operatingDistricts', input: 'readonly', locked: true },
   ],
   transitions: [
     { action: 'verify_phone', label: 'Verify phone with OTP', from: ['KYC_PENDING'], to: 'MOBILE_VERIFIED', actors: ['BROKER', 'SYSTEM'], prdRef: 'Broker Onboarding §17' },
@@ -84,10 +88,10 @@ export const brokerMeta: EntityMeta = {
 }
 
 export const brokers: BrokerProfile[] = [
-  { id: 'brk-001', accountId: 'acc-003', name: 'Sanjay Behera', mobileNumber: '7008034567', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['OD', 'HI'], operatingDistrict: 'geo-khordha', pincodes: '751024, 752050', responseTimeHours: 2, closureRatePercent: 18, rating: 4.6, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-25T11:30:00.000Z' },
-  { id: 'brk-002', accountId: 'acc-006', name: 'Deepak Nayak', mobileNumber: '9776067890', status: 'KYC_SUBMITTED', previousStatus: '', isVerified: false, isPayoutEligible: false, languages: ['OD'], operatingDistrict: 'geo-puri', pincodes: '752104', responseTimeHours: 5, closureRatePercent: 0, rating: 0, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-12-01T08:30:00.000Z' },
-  { id: 'brk-003', accountId: '', name: 'Manoj Sethi', mobileNumber: '9853001122', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['OD', 'EN'], operatingDistrict: 'geo-khordha', pincodes: '751024', responseTimeHours: 4, closureRatePercent: 12, rating: 4.2, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-28T09:00:00.000Z' },
-  { id: 'brk-004', accountId: 'acc-015', name: 'Ravi Kumar Naidu', mobileNumber: '9938050122', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['TE', 'EN'], operatingDistrict: 'geo-guntur', pincodes: '522503, 522301', responseTimeHours: 3, closureRatePercent: 22, rating: 4.4, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-21T06:00:00.000Z' },
-  { id: 'brk-005', accountId: 'acc-016', name: 'Basavaraj Patil', mobileNumber: '8895058041', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['KN', 'EN'], operatingDistrict: 'geo-mysuru', pincodes: '571314, 571103', responseTimeHours: 2, closureRatePercent: 15, rating: 4.1, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-26T06:00:00.000Z' },
-  { id: 'brk-006', accountId: 'acc-017', name: 'Murugan Subramaniam', mobileNumber: '8895065960', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['TA', 'EN'], operatingDistrict: 'geo-coimbatore', pincodes: '642109, 641104', responseTimeHours: 0, closureRatePercent: 0, rating: 0, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-31T06:00:00.000Z' },
+  { id: 'brk-001', accountId: 'acc-003', name: 'Sanjay Behera', mobileNumber: '7008034567', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['OD', 'HI'], operatingDistrict: 'geo-khordha', pincodes: '751024, 752050', responseTimeHours: 2, closureRatePercent: 18, rating: 4.6, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-25T11:30:00.000Z', operatingDistricts: "[]" },
+  { id: 'brk-002', accountId: 'acc-006', name: 'Deepak Nayak', mobileNumber: '9776067890', status: 'KYC_SUBMITTED', previousStatus: '', isVerified: false, isPayoutEligible: false, languages: ['OD'], operatingDistrict: 'geo-puri', pincodes: '752104', responseTimeHours: 5, closureRatePercent: 0, rating: 0, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-12-01T08:30:00.000Z', operatingDistricts: "[]" },
+  { id: 'brk-003', accountId: '', name: 'Manoj Sethi', mobileNumber: '9853001122', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['OD', 'EN'], operatingDistrict: 'geo-khordha', pincodes: '751024', responseTimeHours: 4, closureRatePercent: 12, rating: 4.2, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-28T09:00:00.000Z', operatingDistricts: "[]" },
+  { id: 'brk-004', accountId: 'acc-015', name: 'Ravi Kumar Naidu', mobileNumber: '9938050122', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['TE', 'EN'], operatingDistrict: 'geo-guntur', pincodes: '522503, 522301', responseTimeHours: 3, closureRatePercent: 22, rating: 4.4, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-21T06:00:00.000Z', operatingDistricts: "[]" },
+  { id: 'brk-005', accountId: 'acc-016', name: 'Basavaraj Patil', mobileNumber: '8895058041', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['KN', 'EN'], operatingDistrict: 'geo-mysuru', pincodes: '571314, 571103', responseTimeHours: 2, closureRatePercent: 15, rating: 4.1, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-26T06:00:00.000Z', operatingDistricts: "[]" },
+  { id: 'brk-006', accountId: 'acc-017', name: 'Murugan Subramaniam', mobileNumber: '8895065960', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['TA', 'EN'], operatingDistrict: 'geo-coimbatore', pincodes: '642109, 641104', responseTimeHours: 0, closureRatePercent: 0, rating: 0, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-31T06:00:00.000Z', operatingDistricts: "[]" },
 ]

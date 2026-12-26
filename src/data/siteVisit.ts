@@ -32,6 +32,24 @@ export type SiteVisit = {
   outcomeReason: string
   nextAction: string
   createdAt: string
+  buyerMobileHash: string
+  sourceEventId: string
+  outcome: string
+  readinessCheckedBy: string
+  readinessCheckedAt: string
+  readinessConfirmedAt: string
+  meetingPointGeo: string
+  buyerConfirmedAt: string
+  hostConfirmedAt: string
+  scheduledBy: string
+  buyerAttended: boolean
+  coordinatorAttended: boolean
+  nextActionDueAt: string
+  outcomeRecordedBy: string
+  outcomeRecordedAt: string
+  outcomeClientRequestId: string
+  previousVisitId: string
+  updatedAt: string
 }
 
 export const siteVisitSpec: EntitySpec = {
@@ -42,6 +60,24 @@ export const siteVisitSpec: EntitySpec = {
   buyerFeedback: { label: 'Buyer feedback', max: 2000 },
   outcomeReason: { label: 'Outcome reason', max: 1000 },
   nextAction: { label: 'Next action', max: 500 },
+  buyerMobileHash: { label: "Buyer mobile hash" },
+  sourceEventId: { label: "Source event" },
+  outcome: { label: "Outcome" },
+  readinessCheckedBy: { label: "Readiness checked by" },
+  readinessCheckedAt: { label: "Readiness checked at" },
+  readinessConfirmedAt: { label: "Readiness confirmed at" },
+  meetingPointGeo: { label: "Meeting point geo" },
+  buyerConfirmedAt: { label: "Buyer confirmed at" },
+  hostConfirmedAt: { label: "Host confirmed at" },
+  scheduledBy: { label: "Scheduled by" },
+  buyerAttended: { label: "Buyer attended" },
+  coordinatorAttended: { label: "Coordinator attended" },
+  nextActionDueAt: { label: "Next action due at" },
+  outcomeRecordedBy: { label: "Outcome recorded by" },
+  outcomeRecordedAt: { label: "Outcome recorded at" },
+  outcomeClientRequestId: { label: "Outcome client request" },
+  previousVisitId: { label: "Previous visit" },
+  updatedAt: { label: "Updated at" },
 }
 
 const STAFF = ['SUPPORT', 'ADMIN', 'FIELD_AGENT'] as const
@@ -53,6 +89,7 @@ const outcomeGuards = [{ field: 'nextAction', op: 'minLength', value: 5, message
 
 export const siteVisitMeta: EntityMeta = {
   key: 'siteVisit',
+  table: 'SiteVisit',
   label: 'Site visit',
   labelPlural: 'Site visits',
   titleField: 'listingId',
@@ -81,6 +118,24 @@ export const siteVisitMeta: EntityMeta = {
     { key: 'complaintFlag', input: 'checkbox', staffOnly: true, locked: true },
     { key: 'outcomeReason', input: 'textarea', staffOnly: true, locked: true },
     { key: 'nextAction', input: 'textarea', staffOnly: true, locked: true },
+    { key: 'buyerMobileHash', input: 'text', locked: true },
+    { key: 'sourceEventId', input: 'text', locked: true },
+    { key: 'outcome', input: 'text', locked: true },
+    { key: 'readinessCheckedBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'readinessCheckedAt', input: 'datetime', locked: true },
+    { key: 'readinessConfirmedAt', input: 'datetime', locked: true },
+    { key: 'meetingPointGeo', input: 'readonly', locked: true },
+    { key: 'buyerConfirmedAt', input: 'datetime', locked: true },
+    { key: 'hostConfirmedAt', input: 'datetime', locked: true },
+    { key: 'scheduledBy', input: 'ref', ref: 'account', staffOnly: true, locked: true },
+    { key: 'buyerAttended', input: 'checkbox', locked: true },
+    { key: 'coordinatorAttended', input: 'checkbox', locked: true },
+    { key: 'nextActionDueAt', input: 'datetime', locked: true },
+    { key: 'outcomeRecordedBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'outcomeRecordedAt', input: 'datetime', locked: true },
+    { key: 'outcomeClientRequestId', input: 'ref', ref: 'documentAccessRequest', locked: true },
+    { key: 'previousVisitId', input: 'ref', ref: 'siteVisit', locked: true },
+    { key: 'updatedAt', input: 'datetime', locked: true },
   ],
   transitions: [
     { action: 'check_readiness', label: 'Start readiness check', from: ['REQUESTED'], to: 'PENDING_READINESS', actors: STAFF, prdRef: 'Site Visit §17' },
@@ -109,13 +164,13 @@ export const siteVisitMeta: EntityMeta = {
 }
 
 export const siteVisits: SiteVisit[] = [
-  { id: 'vis-001', listingId: 'lst-001', leadId: 'led-001', buyerId: 'acc-002', source: 'HUB_REQUEST', status: 'COMPLETED', requestedSlotAt: '2026-12-06T05:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'OWNER', coordinatorAvailable: true, scheduledAt: '2026-12-06T05:00:00.000Z', meetingPointText: 'Bentapur Shiva temple gate', coordinatorType: 'FIELD_TEAM', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Liked the plot; wants to check the borewell yield.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Share EC and arrange a call with the owner', createdAt: '2026-12-02T10:01:00.000Z' },
-  { id: 'vis-002', listingId: 'lst-002', leadId: 'led-002', buyerId: 'acc-005', source: 'CRM_ROUTED', status: 'COMPLETED', requestedSlotAt: '2026-11-28T06:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'BROKER', coordinatorAvailable: true, scheduledAt: '2026-11-28T06:00:00.000Z', meetingPointText: 'KIIT Square bus stop', coordinatorType: 'BROKER', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Ready to negotiate.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Move to negotiation', createdAt: '2026-11-25T08:05:00.000Z' },
-  { id: 'vis-003', listingId: 'lst-003', leadId: 'led-004', buyerId: '', source: 'SUPPORT_CREATED', status: 'PENDING_READINESS', requestedSlotAt: '2026-12-21T04:30:00.000Z', locationClear: true, hostAgreed: false, hostParty: '', coordinatorAvailable: true, scheduledAt: '', meetingPointText: '', coordinatorType: '', coordinatorUserId: '', buyerConfirmed: false, hostConfirmed: false, noShowParty: '', buyerFeedback: '', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: '', createdAt: '2026-12-10T12:10:00.000Z' },
-  { id: 'vis-004', listingId: 'lst-004', leadId: '', buyerId: 'acc-002', source: 'HUB_REQUEST', status: 'REQUESTED', requestedSlotAt: '2026-12-23T05:00:00.000Z', locationClear: false, hostAgreed: false, hostParty: '', coordinatorAvailable: false, scheduledAt: '', meetingPointText: '', coordinatorType: '', coordinatorUserId: '', buyerConfirmed: false, hostConfirmed: false, noShowParty: '', buyerFeedback: '', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: '', createdAt: '2026-12-17T10:00:00.000Z' },
-  { id: 'vis-005', listingId: 'lst-012', leadId: 'led-009', buyerId: 'acc-019', source: 'HUB_REQUEST', status: 'COMPLETED', requestedSlotAt: '2026-12-21T07:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'OWNER', coordinatorAvailable: true, scheduledAt: '2026-12-21T07:00:00.000Z', meetingPointText: 'Bilikere grama panchayat gate', coordinatorType: 'FIELD_TEAM', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Good access road; will discuss with family.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Follow up with buyer in 3 days', createdAt: '2026-12-17T03:00:00.000Z' },
-  { id: 'vis-006', listingId: 'lst-017', leadId: 'led-014', buyerId: 'acc-024', source: 'HUB_REQUEST', status: 'COMPLETED', requestedSlotAt: '2026-12-15T16:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'OWNER', coordinatorAvailable: true, scheduledAt: '2026-12-15T16:00:00.000Z', meetingPointText: 'Mudimyal village tank gate', coordinatorType: 'FIELD_TEAM', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Wants to see the EC before deciding.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Follow up with buyer in 3 days', createdAt: '2026-12-11T12:00:00.000Z' },
-  { id: 'vis-007', listingId: 'lst-019', leadId: 'led-016', buyerId: 'acc-019', source: 'HUB_REQUEST', status: 'COMPLETED', requestedSlotAt: '2026-12-14T06:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'OWNER', coordinatorAvailable: true, scheduledAt: '2026-12-14T06:00:00.000Z', meetingPointText: 'Karamadai Ranganathar temple gate', coordinatorType: 'FIELD_TEAM', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Land matches the photos.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Follow up with buyer in 3 days', createdAt: '2026-12-10T02:00:00.000Z' },
-  { id: 'vis-008', listingId: 'lst-024', leadId: 'led-021', buyerId: 'acc-024', source: 'HUB_REQUEST', status: 'COMPLETED', requestedSlotAt: '2026-12-20T15:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'OWNER', coordinatorAvailable: true, scheduledAt: '2026-12-20T15:00:00.000Z', meetingPointText: 'Bilikere grama panchayat gate', coordinatorType: 'FIELD_TEAM', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Wants to see the EC before deciding.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Follow up with buyer in 3 days', createdAt: '2026-12-16T11:00:00.000Z' },
-  { id: 'vis-009', listingId: 'lst-026', leadId: 'led-023', buyerId: 'acc-019', source: 'HUB_REQUEST', status: 'REQUESTED', requestedSlotAt: '2026-12-19T05:00:00.000Z', locationClear: false, hostAgreed: false, hostParty: 'OWNER', coordinatorAvailable: false, scheduledAt: '', meetingPointText: '', coordinatorType: 'FIELD_TEAM', coordinatorUserId: '', buyerConfirmed: false, hostConfirmed: false, noShowParty: '', buyerFeedback: '', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Confirm slot with owner', createdAt: '2026-12-15T01:00:00.000Z' },
+  { id: 'vis-001', listingId: 'lst-001', leadId: 'led-001', buyerId: 'acc-002', source: 'HUB_REQUEST', status: 'COMPLETED', requestedSlotAt: '2026-12-06T05:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'OWNER', coordinatorAvailable: true, scheduledAt: '2026-12-06T05:00:00.000Z', meetingPointText: 'Bentapur Shiva temple gate', coordinatorType: 'FIELD_TEAM', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Liked the plot; wants to check the borewell yield.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Share EC and arrange a call with the owner', createdAt: '2026-12-02T10:01:00.000Z', buyerMobileHash: "a3f9c2e1", sourceEventId: "", outcome: "COMPLETED", readinessCheckedBy: "acc-001", readinessCheckedAt: "2026-11-28T05:30:00.000Z", readinessConfirmedAt: "2026-11-28T05:30:00.000Z", meetingPointGeo: "{\"type\": \"Point\", \"coordinates\": [85.71, 20.17]}", buyerConfirmedAt: "2026-11-28T05:30:00.000Z", hostConfirmedAt: "2026-11-28T05:30:00.000Z", scheduledBy: "acc-001", buyerAttended: false, coordinatorAttended: false, nextActionDueAt: "2026-11-28T05:30:00.000Z", outcomeRecordedBy: "acc-001", outcomeRecordedAt: "2026-11-28T05:30:00.000Z", outcomeClientRequestId: "dar-001", previousVisitId: "vis-001", updatedAt: "2026-12-02T10:01:00.000Z" },
+  { id: 'vis-002', listingId: 'lst-002', leadId: 'led-002', buyerId: 'acc-005', source: 'CRM_ROUTED', status: 'COMPLETED', requestedSlotAt: '2026-11-28T06:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'BROKER', coordinatorAvailable: true, scheduledAt: '2026-11-28T06:00:00.000Z', meetingPointText: 'KIIT Square bus stop', coordinatorType: 'BROKER', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Ready to negotiate.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Move to negotiation', createdAt: '2026-11-25T08:05:00.000Z', buyerMobileHash: "7bd04e9a", sourceEventId: "", outcome: "CANCELLED", readinessCheckedBy: "acc-002", readinessCheckedAt: "2026-12-04T09:15:00.000Z", readinessConfirmedAt: "2026-12-04T09:15:00.000Z", meetingPointGeo: "{\"type\": \"Point\", \"coordinates\": [76.65, 12.18]}", buyerConfirmedAt: "2026-12-04T09:15:00.000Z", hostConfirmedAt: "2026-12-04T09:15:00.000Z", scheduledBy: "acc-002", buyerAttended: false, coordinatorAttended: false, nextActionDueAt: "2026-12-04T09:15:00.000Z", outcomeRecordedBy: "acc-002", outcomeRecordedAt: "2026-12-04T09:15:00.000Z", outcomeClientRequestId: "dar-002", previousVisitId: "vis-002", updatedAt: "2026-11-25T08:05:00.000Z" },
+  { id: 'vis-003', listingId: 'lst-003', leadId: 'led-004', buyerId: '', source: 'SUPPORT_CREATED', status: 'PENDING_READINESS', requestedSlotAt: '2026-12-21T04:30:00.000Z', locationClear: true, hostAgreed: false, hostParty: '', coordinatorAvailable: true, scheduledAt: '', meetingPointText: '', coordinatorType: '', coordinatorUserId: '', buyerConfirmed: false, hostConfirmed: false, noShowParty: '', buyerFeedback: '', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: '', createdAt: '2026-12-10T12:10:00.000Z', buyerMobileHash: "c51e88f0", sourceEventId: "", outcome: "NO_SHOW", readinessCheckedBy: "acc-003", readinessCheckedAt: "", readinessConfirmedAt: "", meetingPointGeo: "{\"type\": \"Point\", \"coordinates\": [80.44, 16.31]}", buyerConfirmedAt: "", hostConfirmedAt: "", scheduledBy: "acc-003", buyerAttended: false, coordinatorAttended: false, nextActionDueAt: "", outcomeRecordedBy: "acc-003", outcomeRecordedAt: "", outcomeClientRequestId: "dar-003", previousVisitId: "vis-003", updatedAt: "2026-12-10T12:10:00.000Z" },
+  { id: 'vis-004', listingId: 'lst-004', leadId: '', buyerId: 'acc-002', source: 'HUB_REQUEST', status: 'REQUESTED', requestedSlotAt: '2026-12-23T05:00:00.000Z', locationClear: false, hostAgreed: false, hostParty: '', coordinatorAvailable: false, scheduledAt: '', meetingPointText: '', coordinatorType: '', coordinatorUserId: '', buyerConfirmed: false, hostConfirmed: false, noShowParty: '', buyerFeedback: '', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: '', createdAt: '2026-12-17T10:00:00.000Z', buyerMobileHash: "a3f9c2e1", sourceEventId: "", outcome: "RESCHEDULED", readinessCheckedBy: "acc-004", readinessCheckedAt: "2026-12-16T07:05:00.000Z", readinessConfirmedAt: "2026-12-16T07:05:00.000Z", meetingPointGeo: "{\"type\": \"Point\", \"coordinates\": [85.71, 20.17]}", buyerConfirmedAt: "2026-12-16T07:05:00.000Z", hostConfirmedAt: "2026-12-16T07:05:00.000Z", scheduledBy: "acc-004", buyerAttended: false, coordinatorAttended: false, nextActionDueAt: "2026-12-16T07:05:00.000Z", outcomeRecordedBy: "acc-004", outcomeRecordedAt: "2026-12-16T07:05:00.000Z", outcomeClientRequestId: "dar-004", previousVisitId: "vis-004", updatedAt: "2026-12-17T10:00:00.000Z" },
+  { id: 'vis-005', listingId: 'lst-012', leadId: 'led-009', buyerId: 'acc-019', source: 'HUB_REQUEST', status: 'COMPLETED', requestedSlotAt: '2026-12-21T07:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'OWNER', coordinatorAvailable: true, scheduledAt: '2026-12-21T07:00:00.000Z', meetingPointText: 'Bilikere grama panchayat gate', coordinatorType: 'FIELD_TEAM', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Good access road; will discuss with family.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Follow up with buyer in 3 days', createdAt: '2026-12-17T03:00:00.000Z', buyerMobileHash: "7bd04e9a", sourceEventId: "", outcome: "FAILED", readinessCheckedBy: "acc-005", readinessCheckedAt: "2026-11-28T05:30:00.000Z", readinessConfirmedAt: "2026-11-28T05:30:00.000Z", meetingPointGeo: "{\"type\": \"Point\", \"coordinates\": [76.65, 12.18]}", buyerConfirmedAt: "2026-11-28T05:30:00.000Z", hostConfirmedAt: "2026-11-28T05:30:00.000Z", scheduledBy: "acc-005", buyerAttended: false, coordinatorAttended: false, nextActionDueAt: "2026-11-28T05:30:00.000Z", outcomeRecordedBy: "acc-005", outcomeRecordedAt: "2026-11-28T05:30:00.000Z", outcomeClientRequestId: "dar-005", previousVisitId: "vis-005", updatedAt: "2026-12-17T03:00:00.000Z" },
+  { id: 'vis-006', listingId: 'lst-017', leadId: 'led-014', buyerId: 'acc-024', source: 'HUB_REQUEST', status: 'COMPLETED', requestedSlotAt: '2026-12-15T16:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'OWNER', coordinatorAvailable: true, scheduledAt: '2026-12-15T16:00:00.000Z', meetingPointText: 'Mudimyal village tank gate', coordinatorType: 'FIELD_TEAM', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Wants to see the EC before deciding.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Follow up with buyer in 3 days', createdAt: '2026-12-11T12:00:00.000Z', buyerMobileHash: "c51e88f0", sourceEventId: "", outcome: "COMPLETED", readinessCheckedBy: "acc-006", readinessCheckedAt: "2026-12-04T09:15:00.000Z", readinessConfirmedAt: "2026-12-04T09:15:00.000Z", meetingPointGeo: "{\"type\": \"Point\", \"coordinates\": [80.44, 16.31]}", buyerConfirmedAt: "2026-12-04T09:15:00.000Z", hostConfirmedAt: "2026-12-04T09:15:00.000Z", scheduledBy: "acc-006", buyerAttended: false, coordinatorAttended: false, nextActionDueAt: "2026-12-04T09:15:00.000Z", outcomeRecordedBy: "acc-006", outcomeRecordedAt: "2026-12-04T09:15:00.000Z", outcomeClientRequestId: "dar-006", previousVisitId: "vis-006", updatedAt: "2026-12-11T12:00:00.000Z" },
+  { id: 'vis-007', listingId: 'lst-019', leadId: 'led-016', buyerId: 'acc-019', source: 'HUB_REQUEST', status: 'COMPLETED', requestedSlotAt: '2026-12-14T06:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'OWNER', coordinatorAvailable: true, scheduledAt: '2026-12-14T06:00:00.000Z', meetingPointText: 'Karamadai Ranganathar temple gate', coordinatorType: 'FIELD_TEAM', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Land matches the photos.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Follow up with buyer in 3 days', createdAt: '2026-12-10T02:00:00.000Z', buyerMobileHash: "a3f9c2e1", sourceEventId: "", outcome: "CANCELLED", readinessCheckedBy: "acc-007", readinessCheckedAt: "2026-12-11T11:40:00.000Z", readinessConfirmedAt: "2026-12-11T11:40:00.000Z", meetingPointGeo: "{\"type\": \"Point\", \"coordinates\": [85.71, 20.17]}", buyerConfirmedAt: "2026-12-11T11:40:00.000Z", hostConfirmedAt: "2026-12-11T11:40:00.000Z", scheduledBy: "acc-007", buyerAttended: false, coordinatorAttended: false, nextActionDueAt: "2026-12-11T11:40:00.000Z", outcomeRecordedBy: "acc-007", outcomeRecordedAt: "2026-12-11T11:40:00.000Z", outcomeClientRequestId: "dar-007", previousVisitId: "vis-007", updatedAt: "2026-12-10T02:00:00.000Z" },
+  { id: 'vis-008', listingId: 'lst-024', leadId: 'led-021', buyerId: 'acc-024', source: 'HUB_REQUEST', status: 'COMPLETED', requestedSlotAt: '2026-12-20T15:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'OWNER', coordinatorAvailable: true, scheduledAt: '2026-12-20T15:00:00.000Z', meetingPointText: 'Bilikere grama panchayat gate', coordinatorType: 'FIELD_TEAM', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Wants to see the EC before deciding.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Follow up with buyer in 3 days', createdAt: '2026-12-16T11:00:00.000Z', buyerMobileHash: "7bd04e9a", sourceEventId: "", outcome: "NO_SHOW", readinessCheckedBy: "acc-008", readinessCheckedAt: "2026-12-16T07:05:00.000Z", readinessConfirmedAt: "2026-12-16T07:05:00.000Z", meetingPointGeo: "{\"type\": \"Point\", \"coordinates\": [76.65, 12.18]}", buyerConfirmedAt: "2026-12-16T07:05:00.000Z", hostConfirmedAt: "2026-12-16T07:05:00.000Z", scheduledBy: "acc-008", buyerAttended: false, coordinatorAttended: false, nextActionDueAt: "2026-12-16T07:05:00.000Z", outcomeRecordedBy: "acc-008", outcomeRecordedAt: "2026-12-16T07:05:00.000Z", outcomeClientRequestId: "dar-008", previousVisitId: "vis-008", updatedAt: "2026-12-16T11:00:00.000Z" },
+  { id: 'vis-009', listingId: 'lst-026', leadId: 'led-023', buyerId: 'acc-019', source: 'HUB_REQUEST', status: 'REQUESTED', requestedSlotAt: '2026-12-19T05:00:00.000Z', locationClear: false, hostAgreed: false, hostParty: 'OWNER', coordinatorAvailable: false, scheduledAt: '', meetingPointText: '', coordinatorType: 'FIELD_TEAM', coordinatorUserId: '', buyerConfirmed: false, hostConfirmed: false, noShowParty: '', buyerFeedback: '', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Confirm slot with owner', createdAt: '2026-12-15T01:00:00.000Z', buyerMobileHash: "c51e88f0", sourceEventId: "", outcome: "RESCHEDULED", readinessCheckedBy: "acc-009", readinessCheckedAt: "2026-11-28T05:30:00.000Z", readinessConfirmedAt: "2026-11-28T05:30:00.000Z", meetingPointGeo: "{\"type\": \"Point\", \"coordinates\": [80.44, 16.31]}", buyerConfirmedAt: "2026-11-28T05:30:00.000Z", hostConfirmedAt: "2026-11-28T05:30:00.000Z", scheduledBy: "acc-009", buyerAttended: false, coordinatorAttended: false, nextActionDueAt: "2026-11-28T05:30:00.000Z", outcomeRecordedBy: "acc-009", outcomeRecordedAt: "2026-11-28T05:30:00.000Z", outcomeClientRequestId: "dar-001", previousVisitId: "vis-009", updatedAt: "2026-12-15T01:00:00.000Z" },
 ]

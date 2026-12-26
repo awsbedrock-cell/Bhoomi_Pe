@@ -21,6 +21,7 @@ export const completionItemSpec: EntitySpec = {
 
 export const completionItemMeta: EntityMeta = {
   key: 'completionItem',
+  table: '',
   label: 'Completion score item',
   labelPlural: 'Completion score items',
   titleField: 'label',

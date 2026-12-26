@@ -51,6 +51,7 @@ const decide = (actors: readonly string[]) => [
 
 export const attributionDisputeMeta: EntityMeta = {
   key: 'attributionDispute',
+  table: 'AttributionDispute',
   label: 'Attribution dispute',
   labelPlural: 'Attribution disputes',
   titleField: 'listingId',

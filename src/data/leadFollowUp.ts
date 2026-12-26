@@ -19,6 +19,7 @@ export const leadFollowUpSpec: EntitySpec = {
 
 export const leadFollowUpMeta: EntityMeta = {
   key: 'leadFollowUp',
+  table: 'LeadFollowUp',
   label: 'Follow-up',
   labelPlural: 'Follow-ups',
   titleField: 'note',

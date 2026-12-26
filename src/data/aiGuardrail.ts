@@ -17,6 +17,14 @@ export type AiGuardrail = {
   draftedBy: string
   approvedBy: string
   disabledReason: string
+  requiredSourceFamilies: string
+  modelRef: string
+  promptTemplateVersion: string
+  rateLimits: string
+  approvedAt: string
+  disabledBy: string
+  disabledAt: string
+  createdAt: string
 }
 
 export const aiGuardrailSpec: EntitySpec = {
@@ -26,10 +34,19 @@ export const aiGuardrailSpec: EntitySpec = {
   minSignals: { label: 'Minimum signals', required: true, type: 'number', min: 1, max: 10 },
   inputAllowlist: { label: 'Fields AI may read', required: true, min: 3, max: 500 },
   disabledReason: { label: 'Disable reason', max: 500 },
+  requiredSourceFamilies: { label: "Required source families" },
+  modelRef: { label: "Model ref" },
+  promptTemplateVersion: { label: "Prompt template version" },
+  rateLimits: { label: "Rate limits" },
+  approvedAt: { label: "Approved at" },
+  disabledBy: { label: "Disabled by" },
+  disabledAt: { label: "Disabled at" },
+  createdAt: { label: "Created at" },
 }
 
 export const aiGuardrailMeta: EntityMeta = {
   key: 'aiGuardrail',
+  table: 'AiGuardrailConfig',
   label: 'AI guardrail',
   labelPlural: 'AI guardrails',
   titleField: 'suggestionType',
@@ -46,6 +63,14 @@ export const aiGuardrailMeta: EntityMeta = {
     { key: 'draftedBy', input: 'ref', ref: 'employee', locked: true },
     { key: 'approvedBy', input: 'ref', ref: 'employee', locked: true },
     { key: 'disabledReason', input: 'textarea', locked: true },
+    { key: 'requiredSourceFamilies', input: 'readonly', locked: true },
+    { key: 'modelRef', input: 'text', locked: true },
+    { key: 'promptTemplateVersion', input: 'text', locked: true },
+    { key: 'rateLimits', input: 'readonly', locked: true },
+    { key: 'approvedAt', input: 'datetime', locked: true },
+    { key: 'disabledBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'disabledAt', input: 'datetime', locked: true },
+    { key: 'createdAt', input: 'datetime', locked: true },
   ],
   transitions: [
     { action: 'approve', label: 'Approve guardrails', from: ['DRAFT'], to: 'APPROVED', actors: ['ADMIN'], inputs: ['approvedBy'], guards: [{ field: 'approvedBy', op: 'truthy', message: 'Record the approver' }, { field: 'approvedBy', op: 'neqField', other: 'draftedBy', message: 'The approver must be different from the person who drafted it' }], tone: 'primary', prdRef: 'AI Assist BR-007, approved_by ≠ drafted_by' },
@@ -59,7 +84,7 @@ export const aiGuardrailMeta: EntityMeta = {
 }
 
 export const aiGuardrails: AiGuardrail[] = [
-  { id: 'gr-001', surface: 'LISTING_REVIEW', suggestionType: 'EXTRACTED_FIELDS', version: 1, status: 'APPROVED', requiresMultiSource: true, minSignals: 2, inputAllowlist: 'ROR, khata number, area, owner name', draftedBy: 'emp-003', approvedBy: 'emp-001', disabledReason: '' },
-  { id: 'gr-002', surface: 'DOCUMENT_REVIEW', suggestionType: 'DOCUMENT_FLAG', version: 1, status: 'APPROVED', requiresMultiSource: true, minSignals: 2, inputAllowlist: 'Uploaded document image, document type', draftedBy: 'emp-003', approvedBy: 'emp-002', disabledReason: '' },
-  { id: 'gr-003', surface: 'COMPLAINT_REVIEW', suggestionType: 'SUMMARY', version: 1, status: 'DRAFT', requiresMultiSource: false, minSignals: 1, inputAllowlist: 'Complaint type, linked record ids', draftedBy: 'emp-005', approvedBy: '', disabledReason: '' },
+  { id: 'gr-001', surface: 'LISTING_REVIEW', suggestionType: 'EXTRACTED_FIELDS', version: 1, status: 'APPROVED', requiresMultiSource: true, minSignals: 2, inputAllowlist: 'ROR, khata number, area, owner name', draftedBy: 'emp-003', approvedBy: 'emp-001', disabledReason: '', requiredSourceFamilies: "[]", modelRef: "gr-001-ref", promptTemplateVersion: "v1", rateLimits: "[]", approvedAt: "2026-11-28T05:30:00.000Z", disabledBy: "acc-001", disabledAt: "2026-11-28T05:30:00.000Z", createdAt: "2026-11-28T05:30:00.000Z" },
+  { id: 'gr-002', surface: 'DOCUMENT_REVIEW', suggestionType: 'DOCUMENT_FLAG', version: 1, status: 'APPROVED', requiresMultiSource: true, minSignals: 2, inputAllowlist: 'Uploaded document image, document type', draftedBy: 'emp-003', approvedBy: 'emp-002', disabledReason: '', requiredSourceFamilies: "[]", modelRef: "gr-002-ref", promptTemplateVersion: "v1", rateLimits: "[]", approvedAt: "2026-12-04T09:15:00.000Z", disabledBy: "acc-002", disabledAt: "2026-12-04T09:15:00.000Z", createdAt: "2026-12-04T09:15:00.000Z" },
+  { id: 'gr-003', surface: 'COMPLAINT_REVIEW', suggestionType: 'SUMMARY', version: 1, status: 'DRAFT', requiresMultiSource: false, minSignals: 1, inputAllowlist: 'Complaint type, linked record ids', draftedBy: 'emp-005', approvedBy: '', disabledReason: '', requiredSourceFamilies: "[]", modelRef: "gr-003-ref", promptTemplateVersion: "v1", rateLimits: "[]", approvedAt: "", disabledBy: "acc-003", disabledAt: "", createdAt: "2026-12-11T11:40:00.000Z" },
 ]

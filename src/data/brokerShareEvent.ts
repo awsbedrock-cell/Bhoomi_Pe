@@ -27,6 +27,7 @@ export type BrokerShareEvent = {
   messageStatus: (typeof MESSAGE_STATUSES)[number]
   heldReason: string
   createdAt: string
+  payloadSnapshot: string
 }
 
 export const brokerShareEventSpec: EntitySpec = {
@@ -39,10 +40,12 @@ export const brokerShareEventSpec: EntitySpec = {
   heldReason: { label: 'Review note', max: 500 },
   contactName: { label: 'Shared with', max: 100 },
   contactMobile: { label: 'Their mobile', type: 'phone' },
+  payloadSnapshot: { label: "Payload snapshot" },
 }
 
 export const brokerShareEventMeta: EntityMeta = {
   key: 'brokerShareEvent',
+  table: 'BrokerShareEvent',
   label: 'Share event',
   labelPlural: 'Share events',
   titleField: 'listingId',
@@ -61,6 +64,7 @@ export const brokerShareEventMeta: EntityMeta = {
     { key: 'brokerIsVerifiedAtShare', input: 'checkbox', locked: true },
     { key: 'refAttached', input: 'checkbox', locked: true },
     { key: 'clicks', input: 'readonly', locked: true },
+    { key: 'payloadSnapshot', input: 'readonly', locked: true },
   ],
   statusField: 'messageStatus',
   transitions: [
@@ -76,9 +80,9 @@ export const brokerShareEventMeta: EntityMeta = {
 }
 
 export const brokerShareEvents: BrokerShareEvent[] = [
-  { id: 'shr-001', brokerId: 'brk-001', listingId: 'lst-002', channel: 'WHATSAPP', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'OD', contactName: 'Amit Agarwal', contactMobile: '9938056789', includesBoundary: true, clicks: 23, personalMessage: '', messageStatus: 'NONE', heldReason: '', createdAt: '2026-11-20T05:00:00.000Z' },
-  { id: 'shr-002', brokerId: 'brk-001', listingId: 'lst-001', channel: 'COPY_LINK', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'EN', contactName: 'Amit Agarwal', contactMobile: '9938056789', includesBoundary: true, clicks: 7, personalMessage: '', messageStatus: 'NONE', heldReason: '', createdAt: '2026-12-05T05:00:00.000Z' },
-  { id: 'shr-003', brokerId: 'brk-004', listingId: 'lst-015', channel: 'WHATSAPP', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'TE', contactName: 'Venkatesh Rao', contactMobile: '9692011223', includesBoundary: true, clicks: 4, personalMessage: 'Namaskaram, this land is near my village — happy to show it any morning.', messageStatus: 'SENT', heldReason: '', createdAt: '2026-12-14T06:00:00.000Z' },
-  { id: 'shr-004', brokerId: 'brk-005', listingId: 'lst-011', channel: 'WHATSAPP', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'KN', contactName: 'Shivakumar M', contactMobile: '7848012345', includesBoundary: true, clicks: 0, personalMessage: 'Clear title land, guaranteed returns in 2 years!', messageStatus: 'HELD_FOR_REVIEW', heldReason: 'Held for review — the message says: clear title, guaranteed return. Only approved listing facts may be claimed.', createdAt: '2026-12-17T06:00:00.000Z' },
-  { id: 'shr-005', brokerId: 'brk-001', listingId: 'lst-011', channel: 'COPY_LINK', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'TE', contactName: 'Srinivas Rao', contactMobile: '9000012345', includesBoundary: true, clicks: 2, personalMessage: '', messageStatus: 'NONE', heldReason: '', createdAt: '2026-12-16T06:00:00.000Z' },
+  { id: 'shr-001', brokerId: 'brk-001', listingId: 'lst-002', channel: 'WHATSAPP', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'OD', contactName: 'Amit Agarwal', contactMobile: '9938056789', includesBoundary: true, clicks: 23, personalMessage: '', messageStatus: 'NONE', heldReason: '', createdAt: '2026-11-20T05:00:00.000Z', payloadSnapshot: "{}" },
+  { id: 'shr-002', brokerId: 'brk-001', listingId: 'lst-001', channel: 'COPY_LINK', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'EN', contactName: 'Amit Agarwal', contactMobile: '9938056789', includesBoundary: true, clicks: 7, personalMessage: '', messageStatus: 'NONE', heldReason: '', createdAt: '2026-12-05T05:00:00.000Z', payloadSnapshot: "{}" },
+  { id: 'shr-003', brokerId: 'brk-004', listingId: 'lst-015', channel: 'WHATSAPP', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'TE', contactName: 'Venkatesh Rao', contactMobile: '9692011223', includesBoundary: true, clicks: 4, personalMessage: 'Namaskaram, this land is near my village — happy to show it any morning.', messageStatus: 'SENT', heldReason: '', createdAt: '2026-12-14T06:00:00.000Z', payloadSnapshot: "{}" },
+  { id: 'shr-004', brokerId: 'brk-005', listingId: 'lst-011', channel: 'WHATSAPP', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'KN', contactName: 'Shivakumar M', contactMobile: '7848012345', includesBoundary: true, clicks: 0, personalMessage: 'Clear title land, guaranteed returns in 2 years!', messageStatus: 'HELD_FOR_REVIEW', heldReason: 'Held for review — the message says: clear title, guaranteed return. Only approved listing facts may be claimed.', createdAt: '2026-12-17T06:00:00.000Z', payloadSnapshot: "{}" },
+  { id: 'shr-005', brokerId: 'brk-001', listingId: 'lst-011', channel: 'COPY_LINK', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'TE', contactName: 'Srinivas Rao', contactMobile: '9000012345', includesBoundary: true, clicks: 2, personalMessage: '', messageStatus: 'NONE', heldReason: '', createdAt: '2026-12-16T06:00:00.000Z', payloadSnapshot: "{}" },
 ]

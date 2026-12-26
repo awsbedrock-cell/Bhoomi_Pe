@@ -37,6 +37,7 @@ const OPS = ['ADMIN', 'BROKER_OPS'] as const
 
 export const attributionClaimMeta: EntityMeta = {
   key: 'attributionClaim',
+  table: 'AttributionClaim',
   label: 'Attribution claim',
   labelPlural: 'Attribution claims',
   titleField: 'propertyIdentifier',

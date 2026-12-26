@@ -23,6 +23,17 @@ export type Employee = {
   idProof: string
   deactivationReason: string
   createdAt: string
+  userId: string
+  roleId: string
+  source: string
+  grantedBy: string
+  changeRequestId: string
+  causedByRef: string
+  grantedAt: string
+  expiresAt: string
+  revokedAt: string
+  revokedBy: string
+  revokeReason: string
 }
 
 export const employeeSpec: EntitySpec = {
@@ -36,10 +47,22 @@ export const employeeSpec: EntitySpec = {
   company: { label: 'Company', max: 120 },
   area: { label: 'Area', max: 120 },
   idProof: { label: 'ID proof reference', max: 60 },
+  userId: { label: "User" },
+  roleId: { label: "Role" },
+  source: { label: "Source" },
+  grantedBy: { label: "Granted by" },
+  changeRequestId: { label: "Change request" },
+  causedByRef: { label: "Caused by ref" },
+  grantedAt: { label: "Granted at" },
+  expiresAt: { label: "Expires at" },
+  revokedAt: { label: "Revoked at" },
+  revokedBy: { label: "Revoked by" },
+  revokeReason: { label: "Revoke reason" },
 }
 
 export const employeeMeta: EntityMeta = {
   key: 'employee',
+  table: 'UserRoleAssignment',
   label: 'Employee',
   labelPlural: 'Employees',
   titleField: 'name',
@@ -60,6 +83,17 @@ export const employeeMeta: EntityMeta = {
     { key: 'area', input: 'text' },
     { key: 'idProof', input: 'text' },
     { key: 'deactivationReason', input: 'textarea', locked: true },
+    { key: 'userId', input: 'ref', ref: 'account', locked: true },
+    { key: 'roleId', input: 'ref', ref: 'role', locked: true },
+    { key: 'source', input: 'text', locked: true },
+    { key: 'grantedBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'changeRequestId', input: 'ref', ref: 'permissionChangeRequest', locked: true },
+    { key: 'causedByRef', input: 'text', locked: true },
+    { key: 'grantedAt', input: 'datetime', locked: true },
+    { key: 'expiresAt', input: 'datetime', locked: true },
+    { key: 'revokedAt', input: 'datetime', locked: true },
+    { key: 'revokedBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'revokeReason', input: 'textarea', locked: true },
   ],
   transitions: [
     { action: 'approve_admin', label: 'Approve as second Admin', from: ['PENDING_ADMIN_APPROVAL'], to: 'ACTIVE', actors: ['ADMIN'], inputs: ['approvedBy'], guards: [{ field: 'approvedBy', op: 'truthy', message: 'Pick the approving Admin' }, { field: 'approvedBy', op: 'neqField', other: 'createdBy', message: 'The approving Admin must be different from the Admin who created the request (PD-012)' }], prdRef: 'PD-012, PD-019' },
@@ -85,17 +119,17 @@ export const employeeMeta: EntityMeta = {
 }
 
 export const employees: Employee[] = [
-  { id: 'emp-001', name: 'Vineet Kumar', companyEmail: 'vineet@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'ADMIN', status: 'ACTIVE', teamLeadId: '', createdBy: 'emp-001', approvedBy: 'emp-002', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-01T04:00:00.000Z' },
-  { id: 'emp-002', name: 'Ananya Rath', companyEmail: 'ananya@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'ADMIN', status: 'ACTIVE', teamLeadId: '', createdBy: 'emp-001', approvedBy: 'emp-001', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-01T04:10:00.000Z' },
-  { id: 'emp-003', name: 'Subhash Mishra', companyEmail: 'subhash@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'VERIFICATION_LEAD', status: 'ACTIVE', teamLeadId: 'emp-001', createdBy: 'emp-001', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-03T04:00:00.000Z' },
-  { id: 'emp-004', name: 'Kavya Pradhan', companyEmail: 'kavya@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'VERIFIER', status: 'ACTIVE', teamLeadId: 'emp-003', createdBy: 'emp-001', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-03T05:00:00.000Z' },
-  { id: 'emp-005', name: 'Rohit Swain', companyEmail: 'rohit@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'SUPPORT', status: 'ACTIVE', teamLeadId: 'emp-001', createdBy: 'emp-002', approvedBy: '', linkedAccountId: 'acc-005', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-04T05:00:00.000Z' },
-  { id: 'emp-006', name: 'Meera Biswal', companyEmail: 'meera@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'BROKER_OPS', status: 'ACTIVE', teamLeadId: 'emp-001', createdBy: 'emp-002', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-05T05:00:00.000Z' },
-  { id: 'emp-007', name: 'Bikash Rout', companyEmail: '', employeeType: 'EXTERNAL_FIELD_AGENT', mobile: '9348090123', role: 'FIELD_AGENT', status: 'ACTIVE', teamLeadId: 'emp-001', createdBy: 'emp-001', approvedBy: '', linkedAccountId: '', company: 'Utkal Field Services', area: 'Khordha', idProof: 'DL-OD02-2019-0045', deactivationReason: '', createdAt: '2026-10-08T05:00:00.000Z' },
-  { id: 'emp-008', name: 'Nisha Senapati', companyEmail: 'nisha@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'FINANCE', status: 'ACTIVE', teamLeadId: 'emp-001', createdBy: 'emp-001', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-08T06:00:00.000Z' },
-  { id: 'emp-009', name: 'Arjun Panda', companyEmail: 'arjun@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'CONTENT_ADMIN', status: 'ACTIVE', teamLeadId: 'emp-001', createdBy: 'emp-002', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-09T06:00:00.000Z' },
-  { id: 'emp-010', name: 'Sneha Mahapatra', companyEmail: 'sneha@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'LEGAL_RISK', status: 'ACTIVE', teamLeadId: 'emp-001', createdBy: 'emp-001', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-09T07:00:00.000Z' },
-  { id: 'emp-011', name: 'Gaurav Tripathy', companyEmail: 'gaurav@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'LEADERSHIP', status: 'ACTIVE', teamLeadId: '', createdBy: 'emp-001', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-10T07:00:00.000Z' },
-  { id: 'emp-013', name: 'Prakash Barik', companyEmail: '', employeeType: 'EXTERNAL_FIELD_AGENT', mobile: '7978123456', role: 'FIELD_AGENT', status: 'PENDING_APPROVAL', teamLeadId: '', createdBy: 'emp-013', approvedBy: '', linkedAccountId: '', company: 'Kalinga Survey Partners', area: 'Puri', idProof: 'VOTER-OD-PRI-778812', deactivationReason: '', createdAt: '2026-12-17T08:00:00.000Z' },
-  { id: 'emp-012', name: 'Pooja Acharya', companyEmail: 'pooja@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'ADMIN', status: 'PENDING_ADMIN_APPROVAL', teamLeadId: '', createdBy: 'emp-001', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-12-16T07:00:00.000Z' },
+  { id: 'emp-001', name: 'Vineet Kumar', companyEmail: 'vineet@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'ADMIN', status: 'ACTIVE', teamLeadId: '', createdBy: 'emp-001', approvedBy: 'emp-002', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-01T04:00:00.000Z', userId: "acc-001", roleId: "rol-admin", source: "ADMIN_GRANT", grantedBy: "acc-001", changeRequestId: "pcr-001", causedByRef: "emp-001-ref", grantedAt: "2026-11-28T05:30:00.000Z", expiresAt: "2026-11-28T05:30:00.000Z", revokedAt: "2026-11-28T05:30:00.000Z", revokedBy: "acc-001", revokeReason: "Checked against the ROR and seller documents." },
+  { id: 'emp-002', name: 'Ananya Rath', companyEmail: 'ananya@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'ADMIN', status: 'ACTIVE', teamLeadId: '', createdBy: 'emp-001', approvedBy: 'emp-001', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-01T04:10:00.000Z', userId: "acc-002", roleId: "rol-admin", source: "JOURNEY_DERIVED", grantedBy: "acc-002", changeRequestId: "pcr-001", causedByRef: "emp-002-ref", grantedAt: "2026-12-04T09:15:00.000Z", expiresAt: "2026-12-04T09:15:00.000Z", revokedAt: "2026-12-04T09:15:00.000Z", revokedBy: "acc-002", revokeReason: "Duplicate of an earlier entry; merged." },
+  { id: 'emp-003', name: 'Subhash Mishra', companyEmail: 'subhash@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'VERIFICATION_LEAD', status: 'ACTIVE', teamLeadId: 'emp-001', createdBy: 'emp-001', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-03T04:00:00.000Z', userId: "acc-003", roleId: "rol-vlead", source: "SYSTEM_SEED", grantedBy: "acc-003", changeRequestId: "pcr-001", causedByRef: "emp-003-ref", grantedAt: "2026-12-11T11:40:00.000Z", expiresAt: "", revokedAt: "", revokedBy: "acc-003", revokeReason: "Customer asked by phone; recorded by support." },
+  { id: 'emp-004', name: 'Kavya Pradhan', companyEmail: 'kavya@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'VERIFIER', status: 'ACTIVE', teamLeadId: 'emp-003', createdBy: 'emp-001', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-03T05:00:00.000Z', userId: "acc-004", roleId: "rol-verifier", source: "ADMIN_GRANT", grantedBy: "acc-004", changeRequestId: "pcr-001", causedByRef: "emp-004-ref", grantedAt: "2026-12-16T07:05:00.000Z", expiresAt: "2026-12-16T07:05:00.000Z", revokedAt: "2026-12-16T07:05:00.000Z", revokedBy: "acc-004", revokeReason: "Documents did not match the listing details." },
+  { id: 'emp-005', name: 'Rohit Swain', companyEmail: 'rohit@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'SUPPORT', status: 'ACTIVE', teamLeadId: 'emp-001', createdBy: 'emp-002', approvedBy: '', linkedAccountId: 'acc-005', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-04T05:00:00.000Z', userId: "acc-005", roleId: "rol-support", source: "JOURNEY_DERIVED", grantedBy: "acc-005", changeRequestId: "pcr-001", causedByRef: "emp-005-ref", grantedAt: "2026-11-28T05:30:00.000Z", expiresAt: "2026-11-28T05:30:00.000Z", revokedAt: "2026-11-28T05:30:00.000Z", revokedBy: "acc-005", revokeReason: "Checked against the ROR and seller documents." },
+  { id: 'emp-006', name: 'Meera Biswal', companyEmail: 'meera@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'BROKER_OPS', status: 'ACTIVE', teamLeadId: 'emp-001', createdBy: 'emp-002', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-05T05:00:00.000Z', userId: "acc-006", roleId: "rol-bops", source: "SYSTEM_SEED", grantedBy: "acc-006", changeRequestId: "pcr-001", causedByRef: "emp-006-ref", grantedAt: "2026-12-04T09:15:00.000Z", expiresAt: "2026-12-04T09:15:00.000Z", revokedAt: "2026-12-04T09:15:00.000Z", revokedBy: "acc-006", revokeReason: "Duplicate of an earlier entry; merged." },
+  { id: 'emp-007', name: 'Bikash Rout', companyEmail: '', employeeType: 'EXTERNAL_FIELD_AGENT', mobile: '9348090123', role: 'FIELD_AGENT', status: 'ACTIVE', teamLeadId: 'emp-001', createdBy: 'emp-001', approvedBy: '', linkedAccountId: '', company: 'Utkal Field Services', area: 'Khordha', idProof: 'DL-OD02-2019-0045', deactivationReason: '', createdAt: '2026-10-08T05:00:00.000Z', userId: "acc-007", roleId: "rol-field", source: "ADMIN_GRANT", grantedBy: "acc-007", changeRequestId: "pcr-001", causedByRef: "emp-007-ref", grantedAt: "2026-12-11T11:40:00.000Z", expiresAt: "2026-12-11T11:40:00.000Z", revokedAt: "2026-12-11T11:40:00.000Z", revokedBy: "acc-007", revokeReason: "Customer asked by phone; recorded by support." },
+  { id: 'emp-008', name: 'Nisha Senapati', companyEmail: 'nisha@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'FINANCE', status: 'ACTIVE', teamLeadId: 'emp-001', createdBy: 'emp-001', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-08T06:00:00.000Z', userId: "acc-008", roleId: "rol-finance", source: "JOURNEY_DERIVED", grantedBy: "acc-008", changeRequestId: "pcr-001", causedByRef: "emp-008-ref", grantedAt: "2026-12-16T07:05:00.000Z", expiresAt: "2026-12-16T07:05:00.000Z", revokedAt: "2026-12-16T07:05:00.000Z", revokedBy: "acc-008", revokeReason: "Documents did not match the listing details." },
+  { id: 'emp-009', name: 'Arjun Panda', companyEmail: 'arjun@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'CONTENT_ADMIN', status: 'ACTIVE', teamLeadId: 'emp-001', createdBy: 'emp-002', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-09T06:00:00.000Z', userId: "acc-009", roleId: "rol-content", source: "SYSTEM_SEED", grantedBy: "acc-009", changeRequestId: "pcr-001", causedByRef: "emp-009-ref", grantedAt: "2026-11-28T05:30:00.000Z", expiresAt: "2026-11-28T05:30:00.000Z", revokedAt: "2026-11-28T05:30:00.000Z", revokedBy: "acc-009", revokeReason: "Checked against the ROR and seller documents." },
+  { id: 'emp-010', name: 'Sneha Mahapatra', companyEmail: 'sneha@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'LEGAL_RISK', status: 'ACTIVE', teamLeadId: 'emp-001', createdBy: 'emp-001', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-09T07:00:00.000Z', userId: "acc-010", roleId: "rol-legal", source: "ADMIN_GRANT", grantedBy: "acc-010", changeRequestId: "pcr-001", causedByRef: "emp-010-ref", grantedAt: "2026-12-04T09:15:00.000Z", expiresAt: "2026-12-04T09:15:00.000Z", revokedAt: "2026-12-04T09:15:00.000Z", revokedBy: "acc-010", revokeReason: "Duplicate of an earlier entry; merged." },
+  { id: 'emp-011', name: 'Gaurav Tripathy', companyEmail: 'gaurav@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'LEADERSHIP', status: 'ACTIVE', teamLeadId: '', createdBy: 'emp-001', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-10-10T07:00:00.000Z', userId: "acc-011", roleId: "rol-leadership", source: "JOURNEY_DERIVED", grantedBy: "acc-011", changeRequestId: "pcr-001", causedByRef: "emp-011-ref", grantedAt: "2026-12-11T11:40:00.000Z", expiresAt: "2026-12-11T11:40:00.000Z", revokedAt: "2026-12-11T11:40:00.000Z", revokedBy: "acc-011", revokeReason: "Customer asked by phone; recorded by support." },
+  { id: 'emp-013', name: 'Prakash Barik', companyEmail: '', employeeType: 'EXTERNAL_FIELD_AGENT', mobile: '7978123456', role: 'FIELD_AGENT', status: 'PENDING_APPROVAL', teamLeadId: '', createdBy: 'emp-013', approvedBy: '', linkedAccountId: '', company: 'Kalinga Survey Partners', area: 'Puri', idProof: 'VOTER-OD-PRI-778812', deactivationReason: '', createdAt: '2026-12-17T08:00:00.000Z', userId: "acc-012", roleId: "rol-field", source: "SYSTEM_SEED", grantedBy: "acc-012", changeRequestId: "pcr-001", causedByRef: "emp-013-ref", grantedAt: "2026-12-16T07:05:00.000Z", expiresAt: "2026-12-16T07:05:00.000Z", revokedAt: "2026-12-16T07:05:00.000Z", revokedBy: "acc-012", revokeReason: "Documents did not match the listing details." },
+  { id: 'emp-012', name: 'Pooja Acharya', companyEmail: 'pooja@bhoomipe.in', employeeType: 'INTERNAL', mobile: '', role: 'ADMIN', status: 'PENDING_ADMIN_APPROVAL', teamLeadId: '', createdBy: 'emp-001', approvedBy: '', linkedAccountId: '', company: '', area: '', idProof: '', deactivationReason: '', createdAt: '2026-12-16T07:00:00.000Z', userId: "acc-013", roleId: "rol-admin", source: "ADMIN_GRANT", grantedBy: "acc-013", changeRequestId: "pcr-001", causedByRef: "emp-012-ref", grantedAt: "2026-11-28T05:30:00.000Z", expiresAt: "2026-11-28T05:30:00.000Z", revokedAt: "2026-11-28T05:30:00.000Z", revokedBy: "acc-013", revokeReason: "Checked against the ROR and seller documents." },
 ]

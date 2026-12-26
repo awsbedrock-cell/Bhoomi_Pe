@@ -15,6 +15,12 @@ export type MonitoringFieldTask = {
   status: (typeof MFT_STATUSES)[number]
   requestedByOwner: boolean
   createdAt: string
+  taskType: string
+  assigneeId: string
+  recheckRequestId: string
+  alertId: string
+  sameAgentOverrideReason: string
+  createdBy: string
 }
 
 export const monitoringFieldTaskSpec: EntitySpec = {
@@ -22,10 +28,17 @@ export const monitoringFieldTaskSpec: EntitySpec = {
   listingId: { label: 'Property', required: true },
   kind: { label: 'Visit type', required: true, enum: MFT_KINDS },
   dueDate: { label: 'Due date', required: true, type: 'date' },
+  taskType: { label: "Task type" },
+  assigneeId: { label: "Assignee" },
+  recheckRequestId: { label: "Recheck request" },
+  alertId: { label: "Alert" },
+  sameAgentOverrideReason: { label: "Same agent override reason" },
+  createdBy: { label: "Created by" },
 }
 
 export const monitoringFieldTaskMeta: EntityMeta = {
   key: 'monitoringFieldTask',
+  table: 'MonitoringFieldTask',
   label: 'Monitoring visit',
   labelPlural: 'Monitoring visits',
   titleField: 'dueDate',
@@ -39,6 +52,12 @@ export const monitoringFieldTaskMeta: EntityMeta = {
     { key: 'assignedTo', input: 'ref', ref: 'employee' },
     { key: 'status', input: 'readonly', locked: true },
     { key: 'requestedByOwner', input: 'checkbox', locked: true },
+    { key: 'taskType', input: 'text', locked: true },
+    { key: 'assigneeId', input: 'ref', ref: 'account', locked: true },
+    { key: 'recheckRequestId', input: 'ref', ref: 'documentAccessRequest', locked: true },
+    { key: 'alertId', input: 'text', locked: true },
+    { key: 'sameAgentOverrideReason', input: 'textarea', locked: true },
+    { key: 'createdBy', input: 'ref', ref: 'employee', locked: true },
   ],
   transitions: [
     { action: 'assign', label: 'Assign field agent', from: ['SCHEDULED'], to: 'ASSIGNED', actors: ['ADMIN'], inputs: ['assignedTo'], guards: [{ field: 'assignedTo', op: 'truthy', message: 'Pick a field agent' }], prdRef: 'Remote Monitoring FR-004' },
@@ -53,7 +72,7 @@ export const monitoringFieldTaskMeta: EntityMeta = {
 }
 
 export const monitoringFieldTasks: MonitoringFieldTask[] = [
-  { id: 'mft-001', subscriptionId: 'mon-001', listingId: 'lst-001', kind: 'SETUP_WALK', dueDate: '2026-11-16', assignedTo: 'emp-007', status: 'SUBMITTED', requestedByOwner: false, createdAt: '2026-11-15T06:00:00.000Z' },
-  { id: 'mft-002', subscriptionId: 'mon-001', listingId: 'lst-001', kind: 'ROUTINE', dueDate: '2026-12-15', assignedTo: 'emp-007', status: 'SUBMITTED', requestedByOwner: false, createdAt: '2026-11-16T06:00:00.000Z' },
-  { id: 'mft-003', subscriptionId: 'mon-001', listingId: 'lst-001', kind: 'ROUTINE', dueDate: '2026-12-10', assignedTo: '', status: 'SCHEDULED', requestedByOwner: false, createdAt: '2026-11-16T06:00:00.000Z' },
+  { id: 'mft-001', subscriptionId: 'mon-001', listingId: 'lst-001', kind: 'SETUP_WALK', dueDate: '2026-11-16', assignedTo: 'emp-007', status: 'SUBMITTED', requestedByOwner: false, createdAt: '2026-11-15T06:00:00.000Z', taskType: "SETUP_WALK", assigneeId: "acc-001", recheckRequestId: "dar-001", alertId: "", sameAgentOverrideReason: "Checked against the ROR and seller documents.", createdBy: "emp-001" },
+  { id: 'mft-002', subscriptionId: 'mon-001', listingId: 'lst-001', kind: 'ROUTINE', dueDate: '2026-12-15', assignedTo: 'emp-007', status: 'SUBMITTED', requestedByOwner: false, createdAt: '2026-11-16T06:00:00.000Z', taskType: "ROUTINE_VISIT", assigneeId: "acc-002", recheckRequestId: "dar-002", alertId: "", sameAgentOverrideReason: "Duplicate of an earlier entry; merged.", createdBy: "emp-002" },
+  { id: 'mft-003', subscriptionId: 'mon-001', listingId: 'lst-001', kind: 'ROUTINE', dueDate: '2026-12-10', assignedTo: '', status: 'SCHEDULED', requestedByOwner: false, createdAt: '2026-11-16T06:00:00.000Z', taskType: "RECHECK", assigneeId: "acc-003", recheckRequestId: "dar-003", alertId: "", sameAgentOverrideReason: "Customer asked by phone; recorded by support.", createdBy: "emp-003" },
 ]

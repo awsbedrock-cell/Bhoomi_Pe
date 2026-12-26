@@ -10,15 +10,22 @@ export type NotifySubscription = {
   sessionId: string
   status: 'ACTIVE' | 'SENT'
   createdAt: string
+  buyerId: string
+  documentType: string
+  subscribedAt: string
 }
 
 export const notifySubscriptionSpec: EntitySpec = {
   docId: { label: 'Document', required: true },
   listingId: { label: 'Listing', required: true },
+  buyerId: { label: "Buyer" },
+  documentType: { label: "Document type" },
+  subscribedAt: { label: "Subscribed at" },
 }
 
 export const notifySubscriptionMeta: EntityMeta = {
   key: 'notifySubscription',
+  table: 'DocumentNotifySubscription',
   label: 'Notify-me request',
   labelPlural: 'Notify-me requests',
   titleField: 'docId',
@@ -29,6 +36,9 @@ export const notifySubscriptionMeta: EntityMeta = {
     { key: 'listingId', input: 'ref', ref: 'listing' },
     { key: 'accountId', input: 'ref', ref: 'account' },
     { key: 'status', input: 'readonly', locked: true },
+    { key: 'buyerId', input: 'ref', ref: 'account', locked: true },
+    { key: 'documentType', input: 'text', locked: true },
+    { key: 'subscribedAt', input: 'datetime', locked: true },
   ],
   transitions: [],
   rules: [],
@@ -37,5 +47,5 @@ export const notifySubscriptionMeta: EntityMeta = {
 }
 
 export const notifySubscriptions: NotifySubscription[] = [
-  { id: 'nsb-001', docId: 'doc-003', listingId: 'lst-001', accountId: 'acc-002', sessionId: '', status: 'ACTIVE', createdAt: '2026-12-04T06:00:00.000Z' },
+  { id: 'nsb-001', docId: 'doc-003', listingId: 'lst-001', accountId: 'acc-002', sessionId: '', status: 'ACTIVE', createdAt: '2026-12-04T06:00:00.000Z', buyerId: "acc-002", documentType: "OTHER", subscribedAt: "2026-12-04T06:00:00.000Z" },
 ]

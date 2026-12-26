@@ -60,6 +60,7 @@ const stamp = { updatedAt: { now: true } } as const
 
 export const transactionMilestoneMeta: EntityMeta = {
   key: 'transactionMilestone',
+  table: 'TransactionMilestone',
   label: 'Transaction milestone',
   labelPlural: 'Transaction milestones',
   titleField: 'listingId',

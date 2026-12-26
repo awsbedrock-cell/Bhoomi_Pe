@@ -18,6 +18,7 @@ export const savedListingSpec: EntitySpec = {
 
 export const savedListingMeta: EntityMeta = {
   key: 'savedListing',
+  table: 'SavedListing',
   label: 'Saved listing',
   labelPlural: 'Saved listings',
   titleField: 'listingId',

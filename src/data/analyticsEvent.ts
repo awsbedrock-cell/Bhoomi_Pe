@@ -24,6 +24,7 @@ export const analyticsEventSpec: EntitySpec = {
 
 export const analyticsEventMeta: EntityMeta = {
   key: 'analyticsEvent',
+  table: '',
   label: 'Analytics event',
   labelPlural: 'Analytics events',
   titleField: 'type',

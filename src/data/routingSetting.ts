@@ -33,6 +33,7 @@ export const routingSettingSpec: EntitySpec = {
 
 export const routingSettingMeta: EntityMeta = {
   key: 'routingSetting',
+  table: '',
   label: 'Routing settings',
   labelPlural: 'Routing settings',
   titleField: 'id',

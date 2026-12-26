@@ -15,6 +15,16 @@ export type PermissionChangeRequest = {
   approvedBy: string
   status: (typeof PCR_STATUSES)[number]
   createdAt: string
+  changeType: string
+  subjectUserId: string
+  roleId: string
+  permissionId: string
+  tempEndAt: string
+  isAdminLevel: boolean
+  decidedBy: string
+  decisionReason: string
+  expiresAt: string
+  decidedAt: string
 }
 
 export const permissionChangeRequestSpec: EntitySpec = {
@@ -22,10 +32,21 @@ export const permissionChangeRequestSpec: EntitySpec = {
   toRole: { label: 'New role', required: true, enum: EMPLOYEE_ROLES },
   reason: { label: 'Reason', required: true, min: 10, max: 500 },
   requestedBy: { label: 'Requested by', required: true },
+  changeType: { label: "Change type" },
+  subjectUserId: { label: "Subject user" },
+  roleId: { label: "Role" },
+  permissionId: { label: "Permission" },
+  tempEndAt: { label: "Temp end at" },
+  isAdminLevel: { label: "Is admin level" },
+  decidedBy: { label: "Decided by" },
+  decisionReason: { label: "Decision reason" },
+  expiresAt: { label: "Expires at" },
+  decidedAt: { label: "Decided at" },
 }
 
 export const permissionChangeRequestMeta: EntityMeta = {
   key: 'permissionChangeRequest',
+  table: 'PermissionChangeRequest',
   label: 'Permission change',
   labelPlural: 'Permission changes',
   titleField: 'employeeId',
@@ -39,6 +60,16 @@ export const permissionChangeRequestMeta: EntityMeta = {
     { key: 'requestedBy', input: 'ref', ref: 'employee' },
     { key: 'approvedBy', input: 'ref', ref: 'employee', locked: true },
     { key: 'status', input: 'readonly', locked: true },
+    { key: 'changeType', input: 'text', locked: true },
+    { key: 'subjectUserId', input: 'ref', ref: 'account', locked: true },
+    { key: 'roleId', input: 'ref', ref: 'role', locked: true },
+    { key: 'permissionId', input: 'text', locked: true },
+    { key: 'tempEndAt', input: 'datetime', locked: true },
+    { key: 'isAdminLevel', input: 'checkbox', locked: true },
+    { key: 'decidedBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'decisionReason', input: 'textarea', locked: true },
+    { key: 'expiresAt', input: 'datetime', locked: true },
+    { key: 'decidedAt', input: 'datetime', locked: true },
   ],
   transitions: [
     { action: 'apply', label: 'Approve & apply', from: ['PENDING'], to: 'APPLIED', actors: ['ADMIN'], inputs: ['approvedBy'], guards: [{ field: 'approvedBy', op: 'truthy', message: 'Pick the approving Admin' }, { field: 'approvedBy', op: 'neqField', other: 'requestedBy', message: 'A second Admin must approve — not the requester (PD-019)' }], tone: 'primary', prdRef: 'PD-019' },
@@ -53,5 +84,5 @@ export const permissionChangeRequestMeta: EntityMeta = {
 }
 
 export const permissionChangeRequests: PermissionChangeRequest[] = [
-  { id: 'pcr-001', employeeId: 'emp-004', fromRole: 'VERIFIER', toRole: 'VERIFICATION_LEAD', reason: 'Covering the verification lead role during leave in January.', requestedBy: 'emp-003', approvedBy: '', status: 'PENDING', createdAt: '2026-12-16T06:00:00.000Z' },
+  { id: 'pcr-001', employeeId: 'emp-004', fromRole: 'VERIFIER', toRole: 'VERIFICATION_LEAD', reason: 'Covering the verification lead role during leave in January.', requestedBy: 'emp-003', approvedBy: '', status: 'PENDING', createdAt: '2026-12-16T06:00:00.000Z', changeType: "ROLE_ADD", subjectUserId: "acc-001", roleId: "rol-guest", permissionId: "", tempEndAt: "2026-11-28T05:30:00.000Z", isAdminLevel: false, decidedBy: "acc-001", decisionReason: "Checked against the ROR and seller documents.", expiresAt: "2026-11-28T05:30:00.000Z", decidedAt: "2026-11-28T05:30:00.000Z" },
 ]

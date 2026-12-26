@@ -14,16 +14,21 @@ export type FieldCheckTask = {
   outcome: 'MATCHES' | 'CROSSES' | 'INCONCLUSIVE' | ''
   note: string
   createdAt: string
+  createdBy: string
+  priority: string
 }
 
 export const fieldCheckTaskSpec: EntitySpec = {
   listingId: { label: 'Listing', required: true },
   reason: { label: 'Reason', required: true, enum: FIELD_CHECK_REASONS },
   note: { label: 'Note', max: 1000 },
+  createdBy: { label: "Created by" },
+  priority: { label: "Priority" },
 }
 
 export const fieldCheckTaskMeta: EntityMeta = {
   key: 'fieldCheckTask',
+  table: 'FieldCheckTask',
   label: 'Field check task',
   labelPlural: 'Field check tasks',
   titleField: 'listingId',
@@ -36,6 +41,8 @@ export const fieldCheckTaskMeta: EntityMeta = {
     { key: 'assignedTo', input: 'ref', ref: 'employee' },
     { key: 'outcome', input: 'select', options: ['MATCHES', 'CROSSES', 'INCONCLUSIVE'], locked: true },
     { key: 'note', input: 'textarea' },
+    { key: 'createdBy', input: 'ref', ref: 'employee', locked: true },
+    { key: 'priority', input: 'text', locked: true },
   ],
   transitions: [
     { action: 'assign', label: 'Assign to field team', from: ['OPEN'], to: 'ASSIGNED', actors: ['ADMIN', 'VERIFIER', 'VERIFICATION_LEAD'], inputs: ['assignedTo'], guards: [{ field: 'assignedTo', op: 'truthy', message: 'Pick a field agent' }], prdRef: 'Boundary Validation FR-004' },
@@ -48,6 +55,6 @@ export const fieldCheckTaskMeta: EntityMeta = {
 }
 
 export const fieldCheckTasks: FieldCheckTask[] = [
-  { id: 'fct-001', listingId: 'lst-004', reason: 'RAISE_CONFIDENCE', status: 'ASSIGNED', assignedTo: 'emp-007', outcome: '', note: 'Only a GPS pin so far — walk the frontage.', createdAt: '2026-12-02T06:00:00.000Z' },
-  { id: 'fct-002', listingId: 'lst-005', reason: 'OVERLAP_SUSPECTED', status: 'OPEN', assignedTo: '', outcome: '', note: 'Owner sketch overlaps the neighbouring khata.', createdAt: '2026-12-11T06:00:00.000Z' },
+  { id: 'fct-001', listingId: 'lst-004', reason: 'RAISE_CONFIDENCE', status: 'ASSIGNED', assignedTo: 'emp-007', outcome: '', note: 'Only a GPS pin so far — walk the frontage.', createdAt: '2026-12-02T06:00:00.000Z', createdBy: "emp-001", priority: "NORMAL" },
+  { id: 'fct-002', listingId: 'lst-005', reason: 'OVERLAP_SUSPECTED', status: 'OPEN', assignedTo: '', outcome: '', note: 'Owner sketch overlaps the neighbouring khata.', createdAt: '2026-12-11T06:00:00.000Z', createdBy: "emp-002", priority: "URGENT" },
 ]

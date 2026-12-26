@@ -23,6 +23,17 @@ export type AiSuggestion = {
   reviewerNote: string
   requestedBy: string
   createdAt: string
+  subjectVersionHash: string
+  stateReason: string
+  minSignalsSnapshot: number
+  guardrailConfigId: string
+  modelRef: string
+  modelVersion: string
+  promptTemplateVersion: string
+  inputRefs: string
+  inputHash: string
+  requestedVia: string
+  completedAt: string
 }
 
 export const aiSuggestionSpec: EntitySpec = {
@@ -31,12 +42,24 @@ export const aiSuggestionSpec: EntitySpec = {
   suggestionType: { label: 'Suggestion type', required: true, enum: AI_SUGGESTION_TYPES },
   reviewerNote: { label: 'Reviewer note', max: 1000 },
   correctedValue: { label: 'Corrected value', max: 500 },
+  subjectVersionHash: { label: "Subject version hash" },
+  stateReason: { label: "State reason" },
+  minSignalsSnapshot: { label: "Min signals snapshot", type: 'number' },
+  guardrailConfigId: { label: "Guardrail config" },
+  modelRef: { label: "Model ref" },
+  modelVersion: { label: "Model version" },
+  promptTemplateVersion: { label: "Prompt template version" },
+  inputRefs: { label: "Input refs" },
+  inputHash: { label: "Input hash" },
+  requestedVia: { label: "Requested via" },
+  completedAt: { label: "Completed at" },
 }
 
 const REVIEWERS = ['VERIFIER', 'VERIFICATION_LEAD', 'ADMIN', 'SUPPORT'] as const
 
 export const aiSuggestionMeta: EntityMeta = {
   key: 'aiSuggestion',
+  table: 'AiSuggestion',
   label: 'AI suggestion',
   labelPlural: 'AI suggestions',
   titleField: 'suggestionType',
@@ -55,6 +78,17 @@ export const aiSuggestionMeta: EntityMeta = {
     { key: 'reviewerAction', input: 'select', options: REVIEWER_ACTIONS, locked: true },
     { key: 'correctedValue', input: 'text', locked: true },
     { key: 'reviewerNote', input: 'textarea', locked: true },
+    { key: 'subjectVersionHash', input: 'text', locked: true },
+    { key: 'stateReason', input: 'text', locked: true },
+    { key: 'minSignalsSnapshot', input: 'number', locked: true },
+    { key: 'guardrailConfigId', input: 'ref', ref: 'aiGuardrail', locked: true },
+    { key: 'modelRef', input: 'text', locked: true },
+    { key: 'modelVersion', input: 'text', locked: true },
+    { key: 'promptTemplateVersion', input: 'text', locked: true },
+    { key: 'inputRefs', input: 'readonly', locked: true },
+    { key: 'inputHash', input: 'text', locked: true },
+    { key: 'requestedVia', input: 'text', locked: true },
+    { key: 'completedAt', input: 'datetime', locked: true },
   ],
   transitions: [
     { action: 'confirm', label: 'Confirm suggestion', from: ['READY'], to: 'READY', actors: REVIEWERS, set: { reviewerAction: { literal: 'CONFIRMED' } }, prdRef: 'AI Assist BR-006' },
@@ -71,7 +105,7 @@ export const aiSuggestionMeta: EntityMeta = {
 }
 
 export const aiSuggestions: AiSuggestion[] = [
-  { id: 'ai-001', surface: 'LISTING_REVIEW', subjectType: 'LISTING', subjectId: 'lst-005', listingId: 'lst-005', suggestionType: 'EXTRACTED_FIELDS', state: 'READY', content: 'ROR owner name: "Lakshmi Das (for Hari Das)"; khata 63; area 0.80 acre', distinctSourceFamilies: 2, minSignals: 2, reviewerAction: '', correctedValue: '', reviewerNote: '', requestedBy: 'emp-004', createdAt: '2026-12-11T06:00:00.000Z' },
-  { id: 'ai-002', surface: 'LISTING_REVIEW', subjectType: 'LISTING', subjectId: 'lst-010', listingId: 'lst-010', suggestionType: 'DUPLICATE_HINTS', state: 'CONFLICTING_SIGNALS', content: 'Possible overlap with an archived listing on khata 902 (map) — text match disagrees.', distinctSourceFamilies: 2, minSignals: 2, reviewerAction: '', correctedValue: '', reviewerNote: '', requestedBy: 'emp-004', createdAt: '2026-12-16T07:00:00.000Z' },
-  { id: 'ai-003', surface: 'DOCUMENT_REVIEW', subjectType: 'DOCUMENT', subjectId: 'doc-007', listingId: 'lst-003', suggestionType: 'DOCUMENT_FLAG', state: 'READY', content: 'Patta scan shows signs of editing around the survey number.', distinctSourceFamilies: 2, minSignals: 2, reviewerAction: 'CONFIRMED', correctedValue: '', reviewerNote: '', requestedBy: 'emp-004', createdAt: '2026-11-12T06:00:00.000Z' },
+  { id: 'ai-001', surface: 'LISTING_REVIEW', subjectType: 'LISTING', subjectId: 'lst-005', listingId: 'lst-005', suggestionType: 'EXTRACTED_FIELDS', state: 'READY', content: 'ROR owner name: "Lakshmi Das (for Hari Das)"; khata 63; area 0.80 acre', distinctSourceFamilies: 2, minSignals: 2, reviewerAction: '', correctedValue: '', reviewerNote: '', requestedBy: 'emp-004', createdAt: '2026-12-11T06:00:00.000Z', subjectVersionHash: "a3f9c2e1", stateReason: "UNREADABLE", minSignalsSnapshot: 1, guardrailConfigId: "gr-001", modelRef: "ai-001-ref", modelVersion: "v1", promptTemplateVersion: "v1", inputRefs: "[]", inputHash: "a3f9c2e1", requestedVia: "TASK_OPEN", completedAt: "2026-11-28T05:30:00.000Z" },
+  { id: 'ai-002', surface: 'LISTING_REVIEW', subjectType: 'LISTING', subjectId: 'lst-010', listingId: 'lst-010', suggestionType: 'DUPLICATE_HINTS', state: 'CONFLICTING_SIGNALS', content: 'Possible overlap with an archived listing on khata 902 (map) — text match disagrees.', distinctSourceFamilies: 2, minSignals: 2, reviewerAction: '', correctedValue: '', reviewerNote: '', requestedBy: 'emp-004', createdAt: '2026-12-16T07:00:00.000Z', subjectVersionHash: "7bd04e9a", stateReason: "UNCERTAIN", minSignalsSnapshot: 2, guardrailConfigId: "gr-002", modelRef: "ai-002-ref", modelVersion: "v1", promptTemplateVersion: "v1", inputRefs: "[]", inputHash: "7bd04e9a", requestedVia: "REFRESH", completedAt: "2026-12-04T09:15:00.000Z" },
+  { id: 'ai-003', surface: 'DOCUMENT_REVIEW', subjectType: 'DOCUMENT', subjectId: 'doc-007', listingId: 'lst-003', suggestionType: 'DOCUMENT_FLAG', state: 'READY', content: 'Patta scan shows signs of editing around the survey number.', distinctSourceFamilies: 2, minSignals: 2, reviewerAction: 'CONFIRMED', correctedValue: '', reviewerNote: '', requestedBy: 'emp-004', createdAt: '2026-11-12T06:00:00.000Z', subjectVersionHash: "c51e88f0", stateReason: "INSUFFICIENT_SIGNALS", minSignalsSnapshot: 0, guardrailConfigId: "gr-003", modelRef: "ai-003-ref", modelVersion: "v1", promptTemplateVersion: "v1", inputRefs: "[]", inputHash: "c51e88f0", requestedVia: "TASK_OPEN", completedAt: "" },
 ]

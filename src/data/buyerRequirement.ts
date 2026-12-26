@@ -37,6 +37,7 @@ export const buyerRequirementSpec: EntitySpec = {
 
 export const buyerRequirementMeta: EntityMeta = {
   key: 'buyerRequirement',
+  table: 'BuyerRequirement',
   label: 'Buyer requirement',
   labelPlural: 'Buyer requirements',
   titleField: 'leadId',

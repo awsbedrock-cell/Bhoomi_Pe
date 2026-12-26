@@ -22,6 +22,7 @@ export const notificationSpec: EntitySpec = {
 
 export const notificationMeta: EntityMeta = {
   key: 'notification',
+  table: '',
   label: 'Notification',
   labelPlural: 'Notifications',
   titleField: 'title',

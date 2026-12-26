@@ -22,6 +22,19 @@ export type PartnerReferral = {
   closureOutcome: (typeof REFERRAL_OUTCOMES)[number] | ''
   closureNote: string
   createdAt: string
+  sourceRef: string
+  needCode: string
+  needApprovedBy: string
+  needApprovedAt: string
+  consentId: string
+  payloadHash: string
+  handedOffBy: string
+  handedOffAt: string
+  partnerAcknowledgedAt: string
+  closedBy: string
+  closedAt: string
+  createdBy: string
+  updatedAt: string
 }
 
 export const partnerReferralSpec: EntitySpec = {
@@ -30,10 +43,24 @@ export const partnerReferralSpec: EntitySpec = {
   customerUserId: { label: 'Customer', required: true },
   reason: { label: 'Reason', required: true, min: 20, max: 1000 },
   closureNote: { label: 'Closure note', max: 1000 },
+  sourceRef: { label: "Source ref" },
+  needCode: { label: "Need code" },
+  needApprovedBy: { label: "Need approved by" },
+  needApprovedAt: { label: "Need approved at" },
+  consentId: { label: "Consent" },
+  payloadHash: { label: "Payload hash" },
+  handedOffBy: { label: "Handed off by" },
+  handedOffAt: { label: "Handed off at" },
+  partnerAcknowledgedAt: { label: "Partner acknowledged at" },
+  closedBy: { label: "Closed by" },
+  closedAt: { label: "Closed at" },
+  createdBy: { label: "Created by" },
+  updatedAt: { label: "Updated at" },
 }
 
 export const partnerReferralMeta: EntityMeta = {
   key: 'partnerReferral',
+  table: 'PartnerReferral',
   label: 'Partner referral',
   labelPlural: 'Partner referrals',
   titleField: 'referralNo',
@@ -52,6 +79,19 @@ export const partnerReferralMeta: EntityMeta = {
     { key: 'handoffChannel', input: 'select', options: ['SECURE_LINK', 'ADMIN_MANUAL'], locked: true },
     { key: 'closureOutcome', input: 'select', options: REFERRAL_OUTCOMES, locked: true },
     { key: 'closureNote', input: 'textarea', locked: true },
+    { key: 'sourceRef', input: 'text', locked: true },
+    { key: 'needCode', input: 'text', locked: true },
+    { key: 'needApprovedBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'needApprovedAt', input: 'datetime', locked: true },
+    { key: 'consentId', input: 'text', locked: true },
+    { key: 'payloadHash', input: 'text', locked: true },
+    { key: 'handedOffBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'handedOffAt', input: 'datetime', locked: true },
+    { key: 'partnerAcknowledgedAt', input: 'datetime', locked: true },
+    { key: 'closedBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'closedAt', input: 'datetime', locked: true },
+    { key: 'createdBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'updatedAt', input: 'datetime', locked: true },
   ],
   transitions: [
     { action: 'select_partner', label: 'Select reviewed partner', from: ['NEED_OPEN'], to: 'PARTNER_SELECTED', actors: ['ADMIN'], inputs: ['partnerId'], guards: [{ field: 'partnerId', op: 'truthy', message: 'Pick a partner from the closed panel' }], prdRef: 'Partner Panel BR-001' },
@@ -69,6 +109,6 @@ export const partnerReferralMeta: EntityMeta = {
 }
 
 export const partnerReferrals: PartnerReferral[] = [
-  { id: 'prf-001', referralNo: 'R-000001', referralType: 'FINANCE', source: 'FINANCING_CANDIDATE', customerUserId: 'acc-005', listingId: 'lst-002', reason: 'Buyer needs about 60% financing for the Patia plot and agreed to a referral.', partnerId: 'ptn-001', status: 'CONSENT_GRANTED', consentGiven: true, handoffChannel: '', closureOutcome: '', closureNote: '', createdAt: '2026-11-27T06:00:00.000Z' },
-  { id: 'prf-002', referralNo: 'R-000002', referralType: 'LEGAL', source: 'SUPPORT_RAISED', customerUserId: 'acc-002', listingId: 'lst-001', reason: 'Buyer wants an independent title check before negotiating.', partnerId: '', status: 'NEED_OPEN', consentGiven: false, handoffChannel: '', closureOutcome: '', closureNote: '', createdAt: '2026-12-15T06:00:00.000Z' },
+  { id: 'prf-001', referralNo: 'R-000001', referralType: 'FINANCE', source: 'FINANCING_CANDIDATE', customerUserId: 'acc-005', listingId: 'lst-002', reason: 'Buyer needs about 60% financing for the Patia plot and agreed to a referral.', partnerId: 'ptn-001', status: 'CONSENT_GRANTED', consentGiven: true, handoffChannel: '', closureOutcome: '', closureNote: '', createdAt: '2026-11-27T06:00:00.000Z', sourceRef: "prf-001-source", needCode: "PAR-01", needApprovedBy: "acc-001", needApprovedAt: "2026-11-28T05:30:00.000Z", consentId: "", payloadHash: "a3f9c2e1", handedOffBy: "acc-001", handedOffAt: "2026-11-28T05:30:00.000Z", partnerAcknowledgedAt: "2026-11-28T05:30:00.000Z", closedBy: "acc-001", closedAt: "2026-11-28T05:30:00.000Z", createdBy: "acc-001", updatedAt: "2026-11-27T06:00:00.000Z" },
+  { id: 'prf-002', referralNo: 'R-000002', referralType: 'LEGAL', source: 'SUPPORT_RAISED', customerUserId: 'acc-002', listingId: 'lst-001', reason: 'Buyer wants an independent title check before negotiating.', partnerId: '', status: 'NEED_OPEN', consentGiven: false, handoffChannel: '', closureOutcome: '', closureNote: '', createdAt: '2026-12-15T06:00:00.000Z', sourceRef: "prf-002-source", needCode: "PAR-02", needApprovedBy: "acc-002", needApprovedAt: "2026-12-04T09:15:00.000Z", consentId: "", payloadHash: "7bd04e9a", handedOffBy: "acc-002", handedOffAt: "2026-12-04T09:15:00.000Z", partnerAcknowledgedAt: "2026-12-04T09:15:00.000Z", closedBy: "acc-002", closedAt: "2026-12-04T09:15:00.000Z", createdBy: "acc-002", updatedAt: "2026-12-15T06:00:00.000Z" },
 ]

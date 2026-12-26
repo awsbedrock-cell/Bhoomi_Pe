@@ -45,6 +45,7 @@ export const accountSpec: EntitySpec = {
 
 export const accountMeta: EntityMeta = {
   key: 'account',
+  table: 'User',
   label: 'Account',
   labelPlural: 'Accounts',
   titleField: 'name',

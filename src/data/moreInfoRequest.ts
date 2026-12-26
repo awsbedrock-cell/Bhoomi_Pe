@@ -29,6 +29,7 @@ export const moreInfoRequestSpec: EntitySpec = {
 
 export const moreInfoRequestMeta: EntityMeta = {
   key: 'moreInfoRequest',
+  table: 'MoreInfoRequest',
   label: 'More-info request',
   labelPlural: 'More-info requests',
   titleField: 'category',

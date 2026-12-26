@@ -24,6 +24,18 @@ export type MonitoringSubscription = {
   startDate: string
   endedReason: string
   createdAt: string
+  requestedBy: string
+  planId: string
+  ownershipReason: string
+  ownershipDecidedBy: string
+  capacityConfirmedAt: string
+  capacityNote: string
+  scopeAckVersion: string
+  scopeAckAt: string
+  activatedBy: string
+  activatedAt: string
+  endedAt: string
+  updatedAt: string
 }
 
 export const monitoringSubscriptionSpec: EntitySpec = {
@@ -32,12 +44,25 @@ export const monitoringSubscriptionSpec: EntitySpec = {
   visitFrequency: { label: 'Visit frequency', required: true, enum: VISIT_FREQUENCIES },
   limitationNote: { label: 'Limitation note', max: 500 },
   endedReason: { label: 'End reason', max: 500 },
+  requestedBy: { label: "Requested by" },
+  planId: { label: "Plan" },
+  ownershipReason: { label: "Ownership reason" },
+  ownershipDecidedBy: { label: "Ownership decided by" },
+  capacityConfirmedAt: { label: "Capacity confirmed at" },
+  capacityNote: { label: "Capacity note" },
+  scopeAckVersion: { label: "Scope ack version" },
+  scopeAckAt: { label: "Scope ack at" },
+  activatedBy: { label: "Activated by" },
+  activatedAt: { label: "Activated at" },
+  endedAt: { label: "Ended at" },
+  updatedAt: { label: "Updated at" },
 }
 
 const OPS = ['ADMIN', 'FIELD_AGENT'] as const
 
 export const monitoringSubscriptionMeta: EntityMeta = {
   key: 'monitoringSubscription',
+  table: 'MonitoringSubscription',
   label: 'Monitoring subscription',
   labelPlural: 'Monitoring subscriptions',
   titleField: 'listingId',
@@ -58,6 +83,18 @@ export const monitoringSubscriptionMeta: EntityMeta = {
     { key: 'paidServiceOrderId', input: 'ref', ref: 'paidServiceOrder', locked: true },
     { key: 'startDate', input: 'date', locked: true },
     { key: 'endedReason', input: 'textarea', locked: true },
+    { key: 'requestedBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'planId', input: 'text', locked: true },
+    { key: 'ownershipReason', input: 'textarea', locked: true },
+    { key: 'ownershipDecidedBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'capacityConfirmedAt', input: 'datetime', locked: true },
+    { key: 'capacityNote', input: 'textarea', locked: true },
+    { key: 'scopeAckVersion', input: 'text', locked: true },
+    { key: 'scopeAckAt', input: 'datetime', locked: true },
+    { key: 'activatedBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'activatedAt', input: 'datetime', locked: true },
+    { key: 'endedAt', input: 'datetime', locked: true },
+    { key: 'updatedAt', input: 'datetime', locked: true },
   ],
   transitions: [
     { action: 'request_authority', label: 'Request ownership proof', from: ['PENDING_SETUP'], to: 'AUTHORITY_PENDING', actors: OPS, set: { ownershipStatus: { literal: 'PROOF_REQUESTED' } }, prdRef: 'Remote Monitoring §17' },
@@ -74,8 +111,8 @@ export const monitoringSubscriptionMeta: EntityMeta = {
 }
 
 export const monitoringSubscriptions: MonitoringSubscription[] = [
-  { id: 'mon-001', listingId: 'lst-001', ownerUserId: 'acc-001', source: 'OWNER_REQUEST', planName: 'Standard field monitoring', visitFrequency: 'QUARTERLY', status: 'ACTIVE', ownershipStatus: 'VERIFIED', serviceable: true, limited: false, limitationNote: '', opsOwnerId: 'emp-007', paidServiceOrderId: 'pso-004', startDate: '2026-11-15T00:00:00.000Z', endedReason: '', createdAt: '2026-11-10T06:00:00.000Z' },
-  { id: 'mon-002', listingId: 'lst-003', ownerUserId: 'acc-004', source: 'SUPPORT_CREATED', planName: 'Standard field monitoring', visitFrequency: 'MONTHLY', status: 'AUTHORITY_PENDING', ownershipStatus: 'PROOF_REQUESTED', serviceable: true, limited: false, limitationNote: '', opsOwnerId: '', paidServiceOrderId: '', startDate: '', endedReason: '', createdAt: '2026-12-08T06:00:00.000Z' },
-  { id: 'mon-003', listingId: 'lst-020', ownerUserId: 'acc-009', source: 'OWNER_REQUEST', planName: 'Standard field monitoring', visitFrequency: 'QUARTERLY', status: 'ACTIVE', ownershipStatus: 'VERIFIED', serviceable: true, limited: false, limitationNote: '', opsOwnerId: 'emp-007', paidServiceOrderId: '', startDate: '2026-11-08T06:00:00.000Z', endedReason: '', createdAt: '2026-11-03T06:00:00.000Z' },
-  { id: 'mon-004', listingId: 'lst-011', ownerUserId: 'acc-010', source: 'OWNER_REQUEST', planName: 'Standard field monitoring', visitFrequency: 'QUARTERLY', status: 'ACTIVE', ownershipStatus: 'VERIFIED', serviceable: true, limited: false, limitationNote: '', opsOwnerId: 'emp-007', paidServiceOrderId: '', startDate: '2026-11-08T06:00:00.000Z', endedReason: '', createdAt: '2026-11-03T06:00:00.000Z' },
+  { id: 'mon-001', listingId: 'lst-001', ownerUserId: 'acc-001', source: 'OWNER_REQUEST', planName: 'Standard field monitoring', visitFrequency: 'QUARTERLY', status: 'ACTIVE', ownershipStatus: 'VERIFIED', serviceable: true, limited: false, limitationNote: '', opsOwnerId: 'emp-007', paidServiceOrderId: 'pso-004', startDate: '2026-11-15T00:00:00.000Z', endedReason: '', createdAt: '2026-11-10T06:00:00.000Z', requestedBy: "acc-001", planId: "", ownershipReason: "Checked against the ROR and seller documents.", ownershipDecidedBy: "acc-001", capacityConfirmedAt: "2026-11-28T05:30:00.000Z", capacityNote: "Called the buyer; will visit on Saturday.", scopeAckVersion: "v1", scopeAckAt: "2026-11-28T05:30:00.000Z", activatedBy: "acc-001", activatedAt: "2026-11-28T05:30:00.000Z", endedAt: "2026-11-28T05:30:00.000Z", updatedAt: "2026-11-10T06:00:00.000Z" },
+  { id: 'mon-002', listingId: 'lst-003', ownerUserId: 'acc-004', source: 'SUPPORT_CREATED', planName: 'Standard field monitoring', visitFrequency: 'MONTHLY', status: 'AUTHORITY_PENDING', ownershipStatus: 'PROOF_REQUESTED', serviceable: true, limited: false, limitationNote: '', opsOwnerId: '', paidServiceOrderId: '', startDate: '', endedReason: '', createdAt: '2026-12-08T06:00:00.000Z', requestedBy: "acc-002", planId: "", ownershipReason: "Duplicate of an earlier entry; merged.", ownershipDecidedBy: "acc-002", capacityConfirmedAt: "2026-12-04T09:15:00.000Z", capacityNote: "Owner confirmed boundary stones on the north side.", scopeAckVersion: "v1", scopeAckAt: "2026-12-04T09:15:00.000Z", activatedBy: "acc-002", activatedAt: "2026-12-04T09:15:00.000Z", endedAt: "2026-12-04T09:15:00.000Z", updatedAt: "2026-12-08T06:00:00.000Z" },
+  { id: 'mon-003', listingId: 'lst-020', ownerUserId: 'acc-009', source: 'OWNER_REQUEST', planName: 'Standard field monitoring', visitFrequency: 'QUARTERLY', status: 'ACTIVE', ownershipStatus: 'VERIFIED', serviceable: true, limited: false, limitationNote: '', opsOwnerId: 'emp-007', paidServiceOrderId: '', startDate: '2026-11-08T06:00:00.000Z', endedReason: '', createdAt: '2026-11-03T06:00:00.000Z', requestedBy: "acc-003", planId: "", ownershipReason: "Customer asked by phone; recorded by support.", ownershipDecidedBy: "acc-003", capacityConfirmedAt: "", capacityNote: "Waiting for the clear scan from the seller.", scopeAckVersion: "v1", scopeAckAt: "", activatedBy: "acc-003", activatedAt: "", endedAt: "", updatedAt: "2026-11-03T06:00:00.000Z" },
+  { id: 'mon-004', listingId: 'lst-011', ownerUserId: 'acc-010', source: 'OWNER_REQUEST', planName: 'Standard field monitoring', visitFrequency: 'QUARTERLY', status: 'ACTIVE', ownershipStatus: 'VERIFIED', serviceable: true, limited: false, limitationNote: '', opsOwnerId: 'emp-007', paidServiceOrderId: '', startDate: '2026-11-08T06:00:00.000Z', endedReason: '', createdAt: '2026-11-03T06:00:00.000Z', requestedBy: "acc-004", planId: "", ownershipReason: "Documents did not match the listing details.", ownershipDecidedBy: "acc-004", capacityConfirmedAt: "2026-12-16T07:05:00.000Z", capacityNote: "Escalated to the verification lead.", scopeAckVersion: "v1", scopeAckAt: "2026-12-16T07:05:00.000Z", activatedBy: "acc-004", activatedAt: "2026-12-16T07:05:00.000Z", endedAt: "2026-12-16T07:05:00.000Z", updatedAt: "2026-11-03T06:00:00.000Z" },
 ]

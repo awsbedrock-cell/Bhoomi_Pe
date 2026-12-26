@@ -23,6 +23,7 @@ export const roadmapItemSpec: EntitySpec = {
 
 export const roadmapItemMeta: EntityMeta = {
   key: 'roadmapItem',
+  table: '',
   label: 'Deferred capability',
   labelPlural: 'Deferred capabilities',
   titleField: 'title',

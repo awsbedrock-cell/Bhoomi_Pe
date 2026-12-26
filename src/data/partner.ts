@@ -17,6 +17,11 @@ export type Partner = {
   contactMobile: string
   suspendedReason: string
   createdBy: string
+  agreementSignedAt: string
+  reviewedUntil: string
+  suspendedBy: string
+  suspendedAt: string
+  createdAt: string
 }
 
 export const partnerSpec: EntitySpec = {
@@ -26,10 +31,16 @@ export const partnerSpec: EntitySpec = {
   contactName: { label: 'Contact name', required: true, min: 2, max: 100 },
   contactMobile: { label: 'Contact mobile', required: true, type: 'phone' },
   suspendedReason: { label: 'Suspension reason', max: 1000 },
+  agreementSignedAt: { label: "Agreement signed at" },
+  reviewedUntil: { label: "Reviewed until" },
+  suspendedBy: { label: "Suspended by" },
+  suspendedAt: { label: "Suspended at" },
+  createdAt: { label: "Created at" },
 }
 
 export const partnerMeta: EntityMeta = {
   key: 'partner',
+  table: 'Partner',
   label: 'Partner',
   labelPlural: 'Partners',
   titleField: 'legalName',
@@ -45,6 +56,11 @@ export const partnerMeta: EntityMeta = {
     { key: 'contactMobile', input: 'phone' },
     { key: 'status', input: 'readonly', locked: true },
     { key: 'suspendedReason', input: 'textarea', locked: true },
+    { key: 'agreementSignedAt', input: 'datetime', locked: true },
+    { key: 'reviewedUntil', input: 'date', locked: true },
+    { key: 'suspendedBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'suspendedAt', input: 'datetime', locked: true },
+    { key: 'createdAt', input: 'datetime', locked: true },
   ],
   transitions: [
     { action: 'review', label: 'Mark reviewed', from: ['PENDING_REVIEW'], to: 'REVIEWED', actors: ['ADMIN'], guards: [{ field: 'agreementRef', op: 'truthy', message: 'A signed data agreement is required before a partner joins the panel' }, { field: 'agreementValidUntil', op: 'future', message: 'The data agreement must still be valid' }], tone: 'primary', prdRef: 'Partner Panel BR-001' },
@@ -60,7 +76,7 @@ export const partnerMeta: EntityMeta = {
 }
 
 export const partners: Partner[] = [
-  { id: 'ptn-001', legalName: 'Kalinga Rural Finance Pvt Ltd', categories: ['FINANCE'], districts: ['geo-khordha', 'geo-cuttack', 'geo-puri'], status: 'REVIEWED', agreementRef: 'DA-2026-014', agreementValidUntil: '2027-10-31', contactName: 'Prakash Dash', contactMobile: '9437550011', suspendedReason: '', createdBy: 'emp-001' },
-  { id: 'ptn-002', legalName: 'Mohanty & Associates (Advocates)', categories: ['LEGAL', 'DOCUMENT_HELP'], districts: ['geo-khordha', 'geo-cuttack'], status: 'REVIEWED', agreementRef: 'DA-2026-015', agreementValidUntil: '2027-10-31', contactName: 'Adv. Rashmi Mohanty', contactMobile: '9861550022', suspendedReason: '', createdBy: 'emp-001' },
-  { id: 'ptn-003', legalName: 'Utkal Land Records Services', categories: ['DOCUMENT_HELP'], districts: ['geo-puri'], status: 'PENDING_REVIEW', agreementRef: '', agreementValidUntil: '', contactName: 'Sibani Jena', contactMobile: '7008550033', suspendedReason: '', createdBy: 'emp-002' },
+  { id: 'ptn-001', legalName: 'Kalinga Rural Finance Pvt Ltd', categories: ['FINANCE'], districts: ['geo-khordha', 'geo-cuttack', 'geo-puri'], status: 'REVIEWED', agreementRef: 'DA-2026-014', agreementValidUntil: '2027-10-31', contactName: 'Prakash Dash', contactMobile: '9437550011', suspendedReason: '', createdBy: 'emp-001', agreementSignedAt: "2026-11-28T05:30:00.000Z", reviewedUntil: "2026-11-28", suspendedBy: "acc-001", suspendedAt: "2026-11-28T05:30:00.000Z", createdAt: "2026-11-28T05:30:00.000Z" },
+  { id: 'ptn-002', legalName: 'Mohanty & Associates (Advocates)', categories: ['LEGAL', 'DOCUMENT_HELP'], districts: ['geo-khordha', 'geo-cuttack'], status: 'REVIEWED', agreementRef: 'DA-2026-015', agreementValidUntil: '2027-10-31', contactName: 'Adv. Rashmi Mohanty', contactMobile: '9861550022', suspendedReason: '', createdBy: 'emp-001', agreementSignedAt: "2026-12-04T09:15:00.000Z", reviewedUntil: "2026-12-04", suspendedBy: "acc-002", suspendedAt: "2026-12-04T09:15:00.000Z", createdAt: "2026-12-04T09:15:00.000Z" },
+  { id: 'ptn-003', legalName: 'Utkal Land Records Services', categories: ['DOCUMENT_HELP'], districts: ['geo-puri'], status: 'PENDING_REVIEW', agreementRef: '', agreementValidUntil: '', contactName: 'Sibani Jena', contactMobile: '7008550033', suspendedReason: '', createdBy: 'emp-002', agreementSignedAt: "", reviewedUntil: "2026-12-11", suspendedBy: "acc-003", suspendedAt: "", createdAt: "2026-12-11T11:40:00.000Z" },
 ]

@@ -26,6 +26,11 @@ export interface FieldMeta {
 
 export interface EntityMeta {
   key: string
+  /**
+   * The table this entity becomes downstream, as named in the BhoomiPe project hub (Tables and fields).
+   * Empty for site-only entities the hub does not define (demo personas, roadmap, analytics, notifications…).
+   */
+  table: string
   label: string
   labelPlural: string
   /** Field used as the record's display title. */

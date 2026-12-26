@@ -39,6 +39,7 @@ const REVIEWERS = ['ADMIN', 'VERIFICATION_LEAD', 'VERIFIER'] as const
 
 export const sellerMeta: EntityMeta = {
   key: 'seller',
+  table: 'Seller',
   label: 'Seller',
   labelPlural: 'Sellers',
   titleField: 'accountId',

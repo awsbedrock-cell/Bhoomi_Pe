@@ -8,15 +8,18 @@ export type InterestLead = {
   locationQuery: string
   sessionId: string
   createdAt: string
+  mobileHash: string
 }
 
 export const interestLeadSpec: EntitySpec = {
   mobile: { label: 'Mobile number', required: true, type: 'phone' },
   locationQuery: { label: 'Searched for', required: true, min: 2, max: 120 },
+  mobileHash: { label: "Mobile hash" },
 }
 
 export const interestLeadMeta: EntityMeta = {
   key: 'interestLead',
+  table: 'InterestLead',
   label: 'Search interest',
   labelPlural: 'Search interests',
   titleField: 'locationQuery',
@@ -25,6 +28,7 @@ export const interestLeadMeta: EntityMeta = {
     { key: 'locationQuery', input: 'text' },
     { key: 'mobile', input: 'phone', staffOnly: true },
     { key: 'sessionId', input: 'readonly', locked: true },
+    { key: 'mobileHash', input: 'text', locked: true },
   ],
   transitions: [],
   rules: [
@@ -35,6 +39,6 @@ export const interestLeadMeta: EntityMeta = {
 }
 
 export const interestLeads: InterestLead[] = [
-  { id: 'il-001', mobile: '9437990011', locationQuery: 'Balasore', sessionId: 'gs-demo1', createdAt: '2026-12-09T08:00:00.000Z' },
-  { id: 'il-002', mobile: '7008990022', locationQuery: 'Sambalpur', sessionId: 'gs-demo2', createdAt: '2026-12-13T08:00:00.000Z' },
+  { id: 'il-001', mobile: '9437990011', locationQuery: 'Balasore', sessionId: 'gs-demo1', createdAt: '2026-12-09T08:00:00.000Z', mobileHash: "df9d0d457f9e7293" },
+  { id: 'il-002', mobile: '7008990022', locationQuery: 'Sambalpur', sessionId: 'gs-demo2', createdAt: '2026-12-13T08:00:00.000Z', mobileHash: "7a8b5ddd12c117f1" },
 ]

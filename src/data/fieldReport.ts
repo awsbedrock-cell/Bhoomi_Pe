@@ -23,6 +23,16 @@ export type FieldReport = {
   rejectReason: string
   submittedAt: string
   mediaRetainUntil: string
+  boundaryWalkOutcome: string
+  recheckStatus: string
+  taskId: string
+  location: string
+  locationAccuracyM: number | null
+  locationCapturedAt: string
+  boundaryPoints: string
+  siteCheckOutcome: string
+  reviewedAt: string
+  clientRequestId: string
 }
 
 export const fieldReportSpec: EntitySpec = {
@@ -33,10 +43,21 @@ export const fieldReportSpec: EntitySpec = {
   fieldNotes: { label: 'Field notes', max: 4000 },
   summary: { label: 'Owner summary', max: 1000 },
   rejectReason: { label: 'Reject reason', max: 500 },
+  boundaryWalkOutcome: { label: "Boundary walk outcome" },
+  recheckStatus: { label: "Recheck status" },
+  taskId: { label: "Task" },
+  location: { label: "Location" },
+  locationAccuracyM: { label: "Location accuracy m", type: 'number' },
+  locationCapturedAt: { label: "Location captured at" },
+  boundaryPoints: { label: "Boundary points" },
+  siteCheckOutcome: { label: "Site check outcome" },
+  reviewedAt: { label: "Reviewed at" },
+  clientRequestId: { label: "Client request" },
 }
 
 export const fieldReportMeta: EntityMeta = {
   key: 'fieldReport',
+  table: 'FieldReport',
   label: 'Field report',
   labelPlural: 'Field reports',
   titleField: 'visitDate',
@@ -56,6 +77,16 @@ export const fieldReportMeta: EntityMeta = {
     { key: 'adminStatus', input: 'readonly', locked: true },
     { key: 'reviewedBy', input: 'ref', ref: 'employee', locked: true },
     { key: 'rejectReason', input: 'textarea', staffOnly: true, locked: true },
+    { key: 'boundaryWalkOutcome', input: 'text', locked: true },
+    { key: 'recheckStatus', input: 'text', locked: true },
+    { key: 'taskId', input: 'ref', ref: 'monitoringFieldTask', locked: true },
+    { key: 'location', input: 'readonly', locked: true },
+    { key: 'locationAccuracyM', input: 'number', locked: true },
+    { key: 'locationCapturedAt', input: 'datetime', locked: true },
+    { key: 'boundaryPoints', input: 'readonly', locked: true },
+    { key: 'siteCheckOutcome', input: 'text', locked: true },
+    { key: 'reviewedAt', input: 'datetime', locked: true },
+    { key: 'clientRequestId', input: 'ref', ref: 'documentAccessRequest', locked: true },
   ],
   transitions: [
     { action: 'approve', label: 'Approve for owner', from: ['PENDING'], to: 'APPROVED', actors: ['ADMIN'], inputs: ['summary'], guards: [{ field: 'summary', op: 'minLength', value: 20, message: 'Write the owner summary (20 to 1000 characters)' }], tone: 'primary', prdRef: 'Alerts always get a human review before reaching the owner' },
@@ -70,8 +101,8 @@ export const fieldReportMeta: EntityMeta = {
 }
 
 export const fieldReports: FieldReport[] = [
-  { id: 'frp-001', listingId: 'lst-001', subscriptionId: 'mon-001', reportKind: 'SETUP_WALK', reportedBy: 'emp-007', visitDate: '2026-11-16', statusFlags: ['OK'], geoCheck: 'WITHIN_TOLERANCE', fieldNotes: 'All four boundary stones present.', summary: 'Setup walk done. All four boundary stones are in place and the land is unoccupied.', adminStatus: 'APPROVED', reviewedBy: 'emp-001', rejectReason: '', submittedAt: '2026-11-16T09:00:00.000Z', mediaRetainUntil: '2029-11-15T00:00:00.000Z' },
-  { id: 'frp-002', listingId: 'lst-001', subscriptionId: 'mon-001', reportKind: 'ROUTINE', reportedBy: 'emp-007', visitDate: '2026-12-15', statusFlags: ['NEEDS_ATTENTION'], geoCheck: 'WITHIN_TOLERANCE', fieldNotes: 'Fresh cattle shed poles near the west edge — may be a neighbour.', summary: '', adminStatus: 'PENDING', reviewedBy: '', rejectReason: '', submittedAt: '2026-12-15T09:00:00.000Z', mediaRetainUntil: '2029-12-14T00:00:00.000Z' },
-  { id: 'frp-003', listingId: 'lst-020', subscriptionId: 'mon-003', reportKind: 'SETUP_WALK', reportedBy: 'emp-007', visitDate: '2026-11-10', statusFlags: ['OK'], geoCheck: 'WITHIN_TOLERANCE', fieldNotes: 'All four boundary stones present.', summary: 'Setup walk done. Boundary stones present; no new construction nearby.', adminStatus: 'APPROVED', reviewedBy: 'emp-001', rejectReason: '', submittedAt: '2026-11-10T06:00:00.000Z', mediaRetainUntil: '2029-11-09T00:00:00.000Z' },
-  { id: 'frp-004', listingId: 'lst-011', subscriptionId: 'mon-004', reportKind: 'SETUP_WALK', reportedBy: 'emp-007', visitDate: '2026-11-10', statusFlags: ['OK'], geoCheck: 'WITHIN_TOLERANCE', fieldNotes: 'All four boundary stones present.', summary: 'Setup walk done. Boundary stones present; no new construction nearby.', adminStatus: 'APPROVED', reviewedBy: 'emp-001', rejectReason: '', submittedAt: '2026-11-10T06:00:00.000Z', mediaRetainUntil: '2029-11-09T00:00:00.000Z' },
+  { id: 'frp-001', listingId: 'lst-001', subscriptionId: 'mon-001', reportKind: 'SETUP_WALK', reportedBy: 'emp-007', visitDate: '2026-11-16', statusFlags: ['OK'], geoCheck: 'WITHIN_TOLERANCE', fieldNotes: 'All four boundary stones present.', summary: 'Setup walk done. All four boundary stones are in place and the land is unoccupied.', adminStatus: 'APPROVED', reviewedBy: 'emp-001', rejectReason: '', submittedAt: '2026-11-16T09:00:00.000Z', mediaRetainUntil: '2029-11-15T00:00:00.000Z', boundaryWalkOutcome: "", recheckStatus: "NONE", taskId: "mft-001", location: "{\"type\": \"Point\", \"coordinates\": [85.71, 20.17]}", locationAccuracyM: 0.82, locationCapturedAt: "2026-11-28T05:30:00.000Z", boundaryPoints: "[]", siteCheckOutcome: "MATCHES", reviewedAt: "2026-11-28T05:30:00.000Z", clientRequestId: "dar-001" },
+  { id: 'frp-002', listingId: 'lst-001', subscriptionId: 'mon-001', reportKind: 'ROUTINE', reportedBy: 'emp-007', visitDate: '2026-12-15', statusFlags: ['NEEDS_ATTENTION'], geoCheck: 'WITHIN_TOLERANCE', fieldNotes: 'Fresh cattle shed poles near the west edge — may be a neighbour.', summary: '', adminStatus: 'PENDING', reviewedBy: '', rejectReason: '', submittedAt: '2026-12-15T09:00:00.000Z', mediaRetainUntil: '2029-12-14T00:00:00.000Z', boundaryWalkOutcome: "", recheckStatus: "REQUESTED", taskId: "mft-002", location: "{\"type\": \"Point\", \"coordinates\": [76.65, 12.18]}", locationAccuracyM: 0.64, locationCapturedAt: "2026-12-04T09:15:00.000Z", boundaryPoints: "[]", siteCheckOutcome: "CROSSES", reviewedAt: "2026-12-04T09:15:00.000Z", clientRequestId: "dar-002" },
+  { id: 'frp-003', listingId: 'lst-020', subscriptionId: 'mon-003', reportKind: 'SETUP_WALK', reportedBy: 'emp-007', visitDate: '2026-11-10', statusFlags: ['OK'], geoCheck: 'WITHIN_TOLERANCE', fieldNotes: 'All four boundary stones present.', summary: 'Setup walk done. Boundary stones present; no new construction nearby.', adminStatus: 'APPROVED', reviewedBy: 'emp-001', rejectReason: '', submittedAt: '2026-11-10T06:00:00.000Z', mediaRetainUntil: '2029-11-09T00:00:00.000Z', boundaryWalkOutcome: "", recheckStatus: "IN_PROGRESS", taskId: "mft-003", location: "{\"type\": \"Point\", \"coordinates\": [80.44, 16.31]}", locationAccuracyM: 0.91, locationCapturedAt: "", boundaryPoints: "[]", siteCheckOutcome: "INCONCLUSIVE", reviewedAt: "", clientRequestId: "dar-003" },
+  { id: 'frp-004', listingId: 'lst-011', subscriptionId: 'mon-004', reportKind: 'SETUP_WALK', reportedBy: 'emp-007', visitDate: '2026-11-10', statusFlags: ['OK'], geoCheck: 'WITHIN_TOLERANCE', fieldNotes: 'All four boundary stones present.', summary: 'Setup walk done. Boundary stones present; no new construction nearby.', adminStatus: 'APPROVED', reviewedBy: 'emp-001', rejectReason: '', submittedAt: '2026-11-10T06:00:00.000Z', mediaRetainUntil: '2029-11-09T00:00:00.000Z', boundaryWalkOutcome: "", recheckStatus: "COMPLETED", taskId: "mft-001", location: "{\"type\": \"Point\", \"coordinates\": [85.71, 20.17]}", locationAccuracyM: 0.82, locationCapturedAt: "2026-12-16T07:05:00.000Z", boundaryPoints: "[]", siteCheckOutcome: "MATCHES", reviewedAt: "2026-12-16T07:05:00.000Z", clientRequestId: "dar-004" },
 ]

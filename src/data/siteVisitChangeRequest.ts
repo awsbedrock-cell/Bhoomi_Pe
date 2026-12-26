@@ -11,6 +11,12 @@ export type SiteVisitChangeRequest = {
   reason: string
   status: 'OPEN' | 'HANDLED'
   createdAt: string
+  type: string
+  preferredSlotAt: string
+  note: string
+  createdBy: string
+  handledBy: string
+  handledAt: string
 }
 
 export const siteVisitChangeRequestSpec: EntitySpec = {
@@ -18,10 +24,17 @@ export const siteVisitChangeRequestSpec: EntitySpec = {
   kind: { label: 'Request', required: true, enum: ['RESCHEDULE', 'CANCEL'] },
   preferredSlot: { label: 'Preferred new slot', type: 'date' },
   reason: { label: 'Reason', required: true, min: 5, max: 500 },
+  type: { label: "Type" },
+  preferredSlotAt: { label: "Preferred slot at" },
+  note: { label: "Note" },
+  createdBy: { label: "Created by" },
+  handledBy: { label: "Handled by" },
+  handledAt: { label: "Handled at" },
 }
 
 export const siteVisitChangeRequestMeta: EntityMeta = {
   key: 'siteVisitChangeRequest',
+  table: 'SiteVisitChangeRequest',
   label: 'Visit change request',
   labelPlural: 'Visit change requests',
   titleField: 'kind',
@@ -33,6 +46,12 @@ export const siteVisitChangeRequestMeta: EntityMeta = {
     { key: 'preferredSlot', input: 'datetime' },
     { key: 'reason', input: 'textarea' },
     { key: 'status', input: 'readonly', locked: true },
+    { key: 'type', input: 'text', locked: true },
+    { key: 'preferredSlotAt', input: 'datetime', locked: true },
+    { key: 'note', input: 'textarea', locked: true },
+    { key: 'createdBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'handledBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'handledAt', input: 'datetime', locked: true },
   ],
   transitions: [
     { action: 'handle', label: 'Mark handled (called buyer)', from: ['OPEN'], to: 'HANDLED', actors: ['SUPPORT', 'ADMIN'], prdRef: 'Site Visit FR-007 (Support follows up by call)' },
@@ -45,5 +64,5 @@ export const siteVisitChangeRequestMeta: EntityMeta = {
 }
 
 export const siteVisitChangeRequests: SiteVisitChangeRequest[] = [
-  { id: 'svc-001', visitId: 'vis-004', buyerId: 'acc-002', kind: 'RESCHEDULE', preferredSlot: '2026-12-27T05:00:00.000Z', reason: 'Family can only come on the weekend', status: 'OPEN', createdAt: '2026-12-18T05:00:00.000Z' },
+  { id: 'svc-001', visitId: 'vis-004', buyerId: 'acc-002', kind: 'RESCHEDULE', preferredSlot: '2026-12-27T05:00:00.000Z', reason: 'Family can only come on the weekend', status: 'OPEN', createdAt: '2026-12-18T05:00:00.000Z', type: "RESCHEDULE", preferredSlotAt: "2026-11-28T05:30:00.000Z", note: "Called the buyer; will visit on Saturday.", createdBy: "acc-001", handledBy: "acc-001", handledAt: "2026-11-28T05:30:00.000Z" },
 ]

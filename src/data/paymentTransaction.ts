@@ -12,16 +12,47 @@ export type PaymentTransaction = {
   status: (typeof TXN_STATUSES)[number]
   duplicateOf: string
   createdAt: string
+  attemptNo: number
+  amountMinor: number
+  currency: string
+  gateway: string
+  gatewayOrderId: string
+  gatewayPaymentId: string
+  idempotencyKey: string
+  failureCode: string
+  flags: string
+  isDuplicate: boolean
+  disputeStatus: string
+  refundedMinor: number
+  initiatedAt: string
+  completedAt: string
+  lastCheckedAt: string
 }
 
 export const paymentTransactionSpec: EntitySpec = {
   orderId: { label: 'Order', required: true },
   gatewayRef: { label: 'Gateway reference', required: true, pattern: /^[A-Z0-9_-]{6,40}$/, patternName: 'must be 6–40 letters, digits, _ or -' },
   amountInr: { label: 'Amount (INR)', required: true, type: 'number', min: 1 },
+  attemptNo: { label: "Attempt no", type: 'number' },
+  amountMinor: { label: "Amount minor", type: 'number' },
+  currency: { label: "Currency" },
+  gateway: { label: "Gateway" },
+  gatewayOrderId: { label: "Gateway order" },
+  gatewayPaymentId: { label: "Gateway payment" },
+  idempotencyKey: { label: "Idempotency key" },
+  failureCode: { label: "Failure code" },
+  flags: { label: "Flags" },
+  isDuplicate: { label: "Is duplicate" },
+  disputeStatus: { label: "Dispute status" },
+  refundedMinor: { label: "Refunded minor", type: 'number' },
+  initiatedAt: { label: "Initiated at" },
+  completedAt: { label: "Completed at" },
+  lastCheckedAt: { label: "Last checked at" },
 }
 
 export const paymentTransactionMeta: EntityMeta = {
   key: 'paymentTransaction',
+  table: 'PaymentTransaction',
   label: 'Payment transaction',
   labelPlural: 'Payment transactions',
   titleField: 'gatewayRef',
@@ -33,6 +64,21 @@ export const paymentTransactionMeta: EntityMeta = {
     { key: 'amountInr', input: 'money' },
     { key: 'status', input: 'readonly', locked: true },
     { key: 'duplicateOf', input: 'ref', ref: 'paymentTransaction', locked: true },
+    { key: 'attemptNo', input: 'number', locked: true },
+    { key: 'amountMinor', input: 'number', locked: true },
+    { key: 'currency', input: 'text', locked: true },
+    { key: 'gateway', input: 'text', locked: true },
+    { key: 'gatewayOrderId', input: 'text', locked: true },
+    { key: 'gatewayPaymentId', input: 'text', locked: true },
+    { key: 'idempotencyKey', input: 'text', locked: true },
+    { key: 'failureCode', input: 'text', locked: true },
+    { key: 'flags', input: 'readonly', locked: true },
+    { key: 'isDuplicate', input: 'checkbox', locked: true },
+    { key: 'disputeStatus', input: 'text', locked: true },
+    { key: 'refundedMinor', input: 'number', locked: true },
+    { key: 'initiatedAt', input: 'datetime', locked: true },
+    { key: 'completedAt', input: 'datetime', locked: true },
+    { key: 'lastCheckedAt', input: 'datetime', locked: true },
   ],
   transitions: [
     { action: 'confirm', label: 'Gateway: success', from: ['CREATED', 'PENDING'], to: 'SUCCESS', actors: ['SYSTEM', 'FINANCE'], prdRef: 'Paid Services FR-002' },
@@ -45,8 +91,8 @@ export const paymentTransactionMeta: EntityMeta = {
 }
 
 export const paymentTransactions: PaymentTransaction[] = [
-  { id: 'txn-001', orderId: 'pso-001', gatewayRef: 'PAY_8H2K1Q9', amountInr: 999, status: 'SUCCESS', duplicateOf: '', createdAt: '2026-12-03T10:06:00.000Z' },
-  { id: 'txn-002', orderId: 'pso-002', gatewayRef: 'PAY_7Z1M4C2', amountInr: 999, status: 'SUCCESS', duplicateOf: '', createdAt: '2026-11-26T09:01:00.000Z' },
-  { id: 'txn-003', orderId: 'pso-002', gatewayRef: 'PAY_7Z1M4C3', amountInr: 999, status: 'SUCCESS', duplicateOf: 'txn-002', createdAt: '2026-11-26T09:01:30.000Z' },
-  { id: 'txn-004', orderId: 'pso-004', gatewayRef: 'PAY_5R8D2W7', amountInr: 4800, status: 'SUCCESS', duplicateOf: '', createdAt: '2026-11-12T06:00:00.000Z' },
+  { id: 'txn-001', orderId: 'pso-001', gatewayRef: 'PAY_8H2K1Q9', amountInr: 999, status: 'SUCCESS', duplicateOf: '', createdAt: '2026-12-03T10:06:00.000Z', attemptNo: 1, amountMinor: 99900, currency: "INR", gateway: "Payment transaction gateway 1", gatewayOrderId: "Payment transaction gateway order id 1", gatewayPaymentId: "", idempotencyKey: "txn-001-idempo", failureCode: "PAY-01", flags: "[]", isDuplicate: false, disputeStatus: "NONE", refundedMinor: 99900, initiatedAt: "2026-11-28T05:30:00.000Z", completedAt: "2026-11-28T05:30:00.000Z", lastCheckedAt: "2026-11-28T05:30:00.000Z" },
+  { id: 'txn-002', orderId: 'pso-002', gatewayRef: 'PAY_7Z1M4C2', amountInr: 999, status: 'SUCCESS', duplicateOf: '', createdAt: '2026-11-26T09:01:00.000Z', attemptNo: 2, amountMinor: 99900, currency: "INR", gateway: "Payment transaction gateway 2", gatewayOrderId: "Payment transaction gateway order id 2", gatewayPaymentId: "", idempotencyKey: "txn-002-idempo", failureCode: "PAY-02", flags: "[]", isDuplicate: true, disputeStatus: "OPENED", refundedMinor: 99900, initiatedAt: "2026-12-04T09:15:00.000Z", completedAt: "2026-12-04T09:15:00.000Z", lastCheckedAt: "2026-12-04T09:15:00.000Z" },
+  { id: 'txn-003', orderId: 'pso-002', gatewayRef: 'PAY_7Z1M4C3', amountInr: 999, status: 'SUCCESS', duplicateOf: 'txn-002', createdAt: '2026-11-26T09:01:30.000Z', attemptNo: 0, amountMinor: 99900, currency: "INR", gateway: "Payment transaction gateway 3", gatewayOrderId: "Payment transaction gateway order id 3", gatewayPaymentId: "", idempotencyKey: "txn-003-idempo", failureCode: "PAY-03", flags: "[]", isDuplicate: false, disputeStatus: "WON", refundedMinor: 99900, initiatedAt: "2026-12-11T11:40:00.000Z", completedAt: "", lastCheckedAt: "" },
+  { id: 'txn-004', orderId: 'pso-004', gatewayRef: 'PAY_5R8D2W7', amountInr: 4800, status: 'SUCCESS', duplicateOf: '', createdAt: '2026-11-12T06:00:00.000Z', attemptNo: 1, amountMinor: 480000, currency: "INR", gateway: "Payment transaction gateway 4", gatewayOrderId: "Payment transaction gateway order id 4", gatewayPaymentId: "", idempotencyKey: "txn-004-idempo", failureCode: "PAY-04", flags: "[]", isDuplicate: true, disputeStatus: "LOST", refundedMinor: 480000, initiatedAt: "2026-12-16T07:05:00.000Z", completedAt: "2026-12-16T07:05:00.000Z", lastCheckedAt: "2026-12-16T07:05:00.000Z" },
 ]

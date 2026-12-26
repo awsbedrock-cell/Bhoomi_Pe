@@ -30,6 +30,7 @@ export const commissionRuleSpec: EntitySpec = {
 
 export const commissionRuleMeta: EntityMeta = {
   key: 'commissionRule',
+  table: '',
   label: 'Commission rule',
   labelPlural: 'Commission rules',
   titleField: 'name',

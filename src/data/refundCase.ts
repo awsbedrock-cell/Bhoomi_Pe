@@ -18,6 +18,15 @@ export type RefundCase = {
   executedBy: string
   failureCode: string
   createdAt: string
+  transactionId: string
+  source: string
+  amountMinor: number
+  requestedBy: string
+  decidedAt: string
+  executedAt: string
+  refundIdempotencyKey: string
+  gatewayRefundId: string
+  updatedAt: string
 }
 
 export const refundCaseSpec: EntitySpec = {
@@ -25,10 +34,20 @@ export const refundCaseSpec: EntitySpec = {
   reason: { label: 'Reason', required: true, enum: REFUND_REASONS },
   amountInr: { label: 'Amount (INR)', required: true, type: 'number', min: 1 },
   decisionReason: { label: 'Decision reason', max: 2000 },
+  transactionId: { label: "Transaction" },
+  source: { label: "Source" },
+  amountMinor: { label: "Amount minor", type: 'number' },
+  requestedBy: { label: "Requested by" },
+  decidedAt: { label: "Decided at" },
+  executedAt: { label: "Executed at" },
+  refundIdempotencyKey: { label: "Refundempotency key" },
+  gatewayRefundId: { label: "Gateway refund" },
+  updatedAt: { label: "Updated at" },
 }
 
 export const refundCaseMeta: EntityMeta = {
   key: 'refundCase',
+  table: 'RefundCase',
   label: 'Refund case',
   labelPlural: 'Refund cases',
   titleField: 'orderId',
@@ -45,6 +64,15 @@ export const refundCaseMeta: EntityMeta = {
     { key: 'decisionReason', input: 'textarea', locked: true },
     { key: 'executedBy', input: 'ref', ref: 'employee', locked: true },
     { key: 'failureCode', input: 'readonly', locked: true },
+    { key: 'transactionId', input: 'ref', ref: 'paymentTransaction', locked: true },
+    { key: 'source', input: 'text', locked: true },
+    { key: 'amountMinor', input: 'number', locked: true },
+    { key: 'requestedBy', input: 'ref', ref: 'employee', locked: true },
+    { key: 'decidedAt', input: 'datetime', locked: true },
+    { key: 'executedAt', input: 'datetime', locked: true },
+    { key: 'refundIdempotencyKey', input: 'text', locked: true },
+    { key: 'gatewayRefundId', input: 'text', locked: true },
+    { key: 'updatedAt', input: 'datetime', locked: true },
   ],
   transitions: [
     { action: 'review', label: 'Start review', from: ['REQUESTED'], to: 'UNDER_REVIEW', actors: ['FINANCE'], prdRef: 'Refunds §17' },
@@ -60,6 +88,6 @@ export const refundCaseMeta: EntityMeta = {
 }
 
 export const refundCases: RefundCase[] = [
-  { id: 'ref-001', orderId: 'pso-002', reason: 'DUPLICATE_PAYMENT', complaintRef: 'cmp-003', amountInr: 999, status: 'REFUNDED', accessStatus: 'ACCESSED', decidedBy: 'emp-008', decisionReason: 'Duplicate capture confirmed in the gateway report.', executedBy: 'emp-001', failureCode: '', createdAt: '2026-12-01T10:30:00.000Z' },
-  { id: 'ref-002', orderId: 'pso-001', reason: 'SERVICE_NOT_DELIVERABLE', complaintRef: '', amountInr: 999, status: 'REQUESTED', accessStatus: 'NOT_ACCESSED', decidedBy: '', decisionReason: '', executedBy: '', failureCode: '', createdAt: '2026-12-17T11:00:00.000Z' },
+  { id: 'ref-001', orderId: 'pso-002', reason: 'DUPLICATE_PAYMENT', complaintRef: 'cmp-003', amountInr: 999, status: 'REFUNDED', accessStatus: 'ACCESSED', decidedBy: 'emp-008', decisionReason: 'Duplicate capture confirmed in the gateway report.', executedBy: 'emp-001', failureCode: '', createdAt: '2026-12-01T10:30:00.000Z', transactionId: "txn-001", source: "SYSTEM_DUPLICATE", amountMinor: 99900, requestedBy: "emp-001", decidedAt: "2026-11-28T05:30:00.000Z", executedAt: "2026-11-28T05:30:00.000Z", refundIdempotencyKey: "ref-001-refund", gatewayRefundId: "", updatedAt: "2026-12-01T10:30:00.000Z" },
+  { id: 'ref-002', orderId: 'pso-001', reason: 'SERVICE_NOT_DELIVERABLE', complaintRef: '', amountInr: 999, status: 'REQUESTED', accessStatus: 'NOT_ACCESSED', decidedBy: '', decisionReason: '', executedBy: '', failureCode: '', createdAt: '2026-12-17T11:00:00.000Z', transactionId: "txn-002", source: "STAFF", amountMinor: 99900, requestedBy: "emp-002", decidedAt: "2026-12-04T09:15:00.000Z", executedAt: "2026-12-04T09:15:00.000Z", refundIdempotencyKey: "ref-002-refund", gatewayRefundId: "", updatedAt: "2026-12-17T11:00:00.000Z" },
 ]

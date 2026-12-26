@@ -32,6 +32,7 @@ export const commissionPayoutSpec: EntitySpec = {
 
 export const commissionPayoutMeta: EntityMeta = {
   key: 'commissionPayout',
+  table: '',
   label: 'Commission payout',
   labelPlural: 'Commission payouts',
   titleField: 'dealId',

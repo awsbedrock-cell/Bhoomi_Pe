@@ -19,6 +19,7 @@ export type Deal = {
   blockerCategory: (typeof BLOCKER_CATEGORIES)[number] | ''
   internalNotes: string
   updatedAt: string
+  lastUpdatedByAdminId: string
 }
 
 export const dealSpec: EntitySpec = {
@@ -26,6 +27,7 @@ export const dealSpec: EntitySpec = {
   brokerId: { label: 'Broker', required: true },
   listingId: { label: 'Listing', required: true },
   internalNotes: { label: 'Internal notes', max: 2000 },
+  lastUpdatedByAdminId: { label: "Last updated by admin" },
 }
 
 const STAFF = ['ADMIN', 'SUPPORT'] as const
@@ -33,6 +35,7 @@ const stamp = { updatedAt: { now: true } } as const
 
 export const dealMeta: EntityMeta = {
   key: 'deal',
+  table: 'Deal',
   label: 'Deal',
   labelPlural: 'Deals',
   titleField: 'listingId',
@@ -47,6 +50,7 @@ export const dealMeta: EntityMeta = {
     { key: 'commissionStatus', input: 'readonly', locked: true },
     { key: 'blockerCategory', input: 'select', options: BLOCKER_CATEGORIES, staffOnly: true },
     { key: 'internalNotes', input: 'textarea', staffOnly: true },
+    { key: 'lastUpdatedByAdminId', input: 'text', locked: true },
   ],
   transitions: [
     { action: 'commission_rule_set', label: 'Commission: rule defined', from: '*', to: { field: 'stage' }, actors: ['ADMIN', 'FINANCE'], guards: [{ field: 'commissionStatus', op: 'eq', value: 'PENDING_RULE', message: 'Commission is already past this step' }], set: { ...stamp, commissionStatus: { literal: 'PENDING_PAYMENT' } }, prdRef: 'Deal Dashboard FR-002/FR-003 commission status' },
@@ -75,9 +79,9 @@ export const dealMeta: EntityMeta = {
 }
 
 export const deals: Deal[] = [
-  { id: 'del-001', attributionClaimId: 'clm-002', brokerId: 'brk-001', listingId: 'lst-002', stage: 'NEGOTIATION', previousStage: '', status: 'ACTIVE', commissionStatus: 'PENDING_RULE', blockerCategory: 'PRICE_GAP', internalNotes: 'Buyer 10% below ask; owner thinking it over.', updatedAt: '2026-12-10T06:00:00.000Z' },
-  { id: 'del-002', attributionClaimId: 'clm-001', brokerId: 'brk-001', listingId: 'lst-002', stage: 'VISIT_COMPLETED', previousStage: '', status: 'ACTIVE', commissionStatus: 'PENDING_RULE', blockerCategory: '', internalNotes: '', updatedAt: '2026-11-28T08:00:00.000Z' },
-  { id: 'del-003', attributionClaimId: 'clm-004', brokerId: 'brk-001', listingId: 'lst-007', stage: 'DISPUTED', previousStage: 'LEAD', status: 'ON_HOLD', commissionStatus: 'PENDING_RULE', blockerCategory: 'ATTRIBUTION_DISPUTE', internalNotes: 'Competing claim from brk-003; listing also on hold.', updatedAt: '2026-11-21T06:00:00.000Z' },
-  { id: 'del-004', attributionClaimId: 'clm-007', brokerId: 'brk-004', listingId: 'lst-015', stage: 'NEGOTIATION', previousStage: '', status: 'ACTIVE', commissionStatus: 'PENDING_RULE', blockerCategory: '', internalNotes: 'Buyer engaged; follow up weekly.', updatedAt: '2026-12-15T06:00:00.000Z' },
-  { id: 'del-006', attributionClaimId: 'clm-009', brokerId: 'brk-006', listingId: 'lst-019', stage: 'NEGOTIATION', previousStage: '', status: 'ACTIVE', commissionStatus: 'PENDING_RULE', blockerCategory: '', internalNotes: 'Buyer engaged; follow up weekly.', updatedAt: '2026-12-13T06:00:00.000Z' },
+  { id: 'del-001', attributionClaimId: 'clm-002', brokerId: 'brk-001', listingId: 'lst-002', stage: 'NEGOTIATION', previousStage: '', status: 'ACTIVE', commissionStatus: 'PENDING_RULE', blockerCategory: 'PRICE_GAP', internalNotes: 'Buyer 10% below ask; owner thinking it over.', updatedAt: '2026-12-10T06:00:00.000Z', lastUpdatedByAdminId: "" },
+  { id: 'del-002', attributionClaimId: 'clm-001', brokerId: 'brk-001', listingId: 'lst-002', stage: 'VISIT_COMPLETED', previousStage: '', status: 'ACTIVE', commissionStatus: 'PENDING_RULE', blockerCategory: '', internalNotes: '', updatedAt: '2026-11-28T08:00:00.000Z', lastUpdatedByAdminId: "" },
+  { id: 'del-003', attributionClaimId: 'clm-004', brokerId: 'brk-001', listingId: 'lst-007', stage: 'DISPUTED', previousStage: 'LEAD', status: 'ON_HOLD', commissionStatus: 'PENDING_RULE', blockerCategory: 'ATTRIBUTION_DISPUTE', internalNotes: 'Competing claim from brk-003; listing also on hold.', updatedAt: '2026-11-21T06:00:00.000Z', lastUpdatedByAdminId: "" },
+  { id: 'del-004', attributionClaimId: 'clm-007', brokerId: 'brk-004', listingId: 'lst-015', stage: 'NEGOTIATION', previousStage: '', status: 'ACTIVE', commissionStatus: 'PENDING_RULE', blockerCategory: '', internalNotes: 'Buyer engaged; follow up weekly.', updatedAt: '2026-12-15T06:00:00.000Z', lastUpdatedByAdminId: "" },
+  { id: 'del-006', attributionClaimId: 'clm-009', brokerId: 'brk-006', listingId: 'lst-019', stage: 'NEGOTIATION', previousStage: '', status: 'ACTIVE', commissionStatus: 'PENDING_RULE', blockerCategory: '', internalNotes: 'Buyer engaged; follow up weekly.', updatedAt: '2026-12-13T06:00:00.000Z', lastUpdatedByAdminId: "" },
 ]

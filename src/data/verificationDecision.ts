@@ -13,6 +13,8 @@ export type VerificationDecision = {
   secondReviewerId: string
   checklist: string[]
   decidedAt: string
+  requiredFields: string
+  reviewChecklistSnapshot: string
 }
 
 export const verificationDecisionSpec: EntitySpec = {
@@ -20,10 +22,13 @@ export const verificationDecisionSpec: EntitySpec = {
   adminId: { label: 'Decided by', required: true },
   decision: { label: 'Decision', required: true, enum: DECISIONS },
   reason: { label: 'Reason', required: true, min: 20, max: 2000 },
+  requiredFields: { label: "Required fields" },
+  reviewChecklistSnapshot: { label: "Review checklist snapshot" },
 }
 
 export const verificationDecisionMeta: EntityMeta = {
   key: 'verificationDecision',
+  table: 'VerificationDecision',
   label: 'Verification decision',
   labelPlural: 'Verification decisions',
   titleField: 'decision',
@@ -36,6 +41,8 @@ export const verificationDecisionMeta: EntityMeta = {
     { key: 'secondReviewerId', input: 'ref', ref: 'employee' },
     { key: 'checklist', input: 'multiselect', options: ['KYC_APPROVED', 'ROR_MATCHES_OWNER', 'BOUNDARY_REVIEWED', 'MEDIA_REVIEWED', 'NO_OPEN_COMPLAINT', 'NO_DUPLICATE'] },
     { key: 'decidedAt', input: 'readonly', locked: true },
+    { key: 'requiredFields', input: 'readonly', locked: true },
+    { key: 'reviewChecklistSnapshot', input: 'readonly', locked: true },
   ],
   transitions: [],
   rules: [
@@ -46,8 +53,8 @@ export const verificationDecisionMeta: EntityMeta = {
 }
 
 export const verificationDecisions: VerificationDecision[] = [
-  { id: 'vd-001', listingId: 'lst-001', adminId: 'emp-003', decision: 'VERIFIED', reason: 'ROR matches owner KYC; boundary field-checked; no encumbrance found.', secondReviewerId: '', checklist: ['KYC_APPROVED', 'ROR_MATCHES_OWNER', 'BOUNDARY_REVIEWED', 'MEDIA_REVIEWED', 'NO_OPEN_COMPLAINT', 'NO_DUPLICATE'], decidedAt: '2026-11-04T09:00:00.000Z' },
-  { id: 'vd-002', listingId: 'lst-002', adminId: 'emp-003', decision: 'VERIFIED', reason: 'High-value urban plot; title chain checked by second reviewer.', secondReviewerId: 'emp-010', checklist: ['KYC_APPROVED', 'ROR_MATCHES_OWNER', 'BOUNDARY_REVIEWED', 'MEDIA_REVIEWED', 'NO_OPEN_COMPLAINT', 'NO_DUPLICATE'], decidedAt: '2026-11-12T09:00:00.000Z' },
-  { id: 'vd-003', listingId: 'lst-007', adminId: 'emp-003', decision: 'HOLD', reason: 'Complaint C-000002 alleges a competing family claim on the same khata.', secondReviewerId: '', checklist: ['KYC_APPROVED'], decidedAt: '2026-11-21T06:00:00.000Z' },
-  { id: 'vd-004', listingId: 'lst-008', adminId: 'emp-003', decision: 'REJECTED', reason: 'No ROR supplied and the seller is not the recorded owner.', secondReviewerId: '', checklist: [], decidedAt: '2026-11-05T06:00:00.000Z' },
+  { id: 'vd-001', listingId: 'lst-001', adminId: 'emp-003', decision: 'VERIFIED', reason: 'ROR matches owner KYC; boundary field-checked; no encumbrance found.', secondReviewerId: '', checklist: ['KYC_APPROVED', 'ROR_MATCHES_OWNER', 'BOUNDARY_REVIEWED', 'MEDIA_REVIEWED', 'NO_OPEN_COMPLAINT', 'NO_DUPLICATE'], decidedAt: '2026-11-04T09:00:00.000Z', requiredFields: "[]", reviewChecklistSnapshot: "{}" },
+  { id: 'vd-002', listingId: 'lst-002', adminId: 'emp-003', decision: 'VERIFIED', reason: 'High-value urban plot; title chain checked by second reviewer.', secondReviewerId: 'emp-010', checklist: ['KYC_APPROVED', 'ROR_MATCHES_OWNER', 'BOUNDARY_REVIEWED', 'MEDIA_REVIEWED', 'NO_OPEN_COMPLAINT', 'NO_DUPLICATE'], decidedAt: '2026-11-12T09:00:00.000Z', requiredFields: "[]", reviewChecklistSnapshot: "{}" },
+  { id: 'vd-003', listingId: 'lst-007', adminId: 'emp-003', decision: 'HOLD', reason: 'Complaint C-000002 alleges a competing family claim on the same khata.', secondReviewerId: '', checklist: ['KYC_APPROVED'], decidedAt: '2026-11-21T06:00:00.000Z', requiredFields: "[]", reviewChecklistSnapshot: "{}" },
+  { id: 'vd-004', listingId: 'lst-008', adminId: 'emp-003', decision: 'REJECTED', reason: 'No ROR supplied and the seller is not the recorded owner.', secondReviewerId: '', checklist: [], decidedAt: '2026-11-05T06:00:00.000Z', requiredFields: "[]", reviewChecklistSnapshot: "{}" },
 ]

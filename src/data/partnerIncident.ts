@@ -10,16 +10,27 @@ export type PartnerIncident = {
   description: string
   status: 'OPEN' | 'CONTAINED' | 'RESOLVED'
   createdAt: string
+  incidentType: string
+  actionsTaken: string
+  openedBy: string
+  closedBy: string
+  updatedAt: string
 }
 
 export const partnerIncidentSpec: EntitySpec = {
   partnerId: { label: 'Partner', required: true },
   kind: { label: 'Incident type', required: true, enum: ['OVER_SHARING', 'MISUSE', 'UNRESPONSIVE', 'OTHER'] },
   description: { label: 'What happened', required: true, min: 10, max: 2000 },
+  incidentType: { label: "Incident type" },
+  actionsTaken: { label: "Actions taken" },
+  openedBy: { label: "Opened by" },
+  closedBy: { label: "Closed by" },
+  updatedAt: { label: "Updated at" },
 }
 
 export const partnerIncidentMeta: EntityMeta = {
   key: 'partnerIncident',
+  table: 'PartnerIncident',
   label: 'Partner incident',
   labelPlural: 'Partner incidents',
   titleField: 'kind',
@@ -31,6 +42,11 @@ export const partnerIncidentMeta: EntityMeta = {
     { key: 'kind', input: 'select', options: ['OVER_SHARING', 'MISUSE', 'UNRESPONSIVE', 'OTHER'] },
     { key: 'description', input: 'textarea' },
     { key: 'status', input: 'readonly', locked: true },
+    { key: 'incidentType', input: 'text', locked: true },
+    { key: 'actionsTaken', input: 'textarea', locked: true },
+    { key: 'openedBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'closedBy', input: 'ref', ref: 'account', locked: true },
+    { key: 'updatedAt', input: 'datetime', locked: true },
   ],
   transitions: [
     { action: 'contain', label: 'Contain (suspend partner)', from: ['OPEN'], to: 'CONTAINED', actors: ['ADMIN'], effects: [{ kind: 'update', entity: 'partner', foreignKey: 'id', localKey: 'partnerId', where: [{ field: 'status', op: 'eq', value: 'REVIEWED' }], values: { status: { literal: 'SUSPENDED' }, suspendedReason: { template: 'Incident {id}: {description}' } } }], tone: 'danger', prdRef: 'Partner Panel FR-006 (stopped and reviewed)' },
@@ -42,6 +58,6 @@ export const partnerIncidentMeta: EntityMeta = {
 }
 
 export const partnerIncidents: PartnerIncident[] = [
-  { id: 'pin-001', partnerId: 'ptn-001', referralId: 'prf-001', kind: 'UNRESPONSIVE', description: 'Partner did not call the customer back within 3 working days.', status: 'RESOLVED', createdAt: '2026-12-03T06:00:00.000Z' },
-  { id: 'pin-002', partnerId: 'ptn-002', referralId: '', kind: 'OVER_SHARING', description: 'Partner asked support for the owner’s full ROR copy, beyond the minimum details.', status: 'OPEN', createdAt: '2026-12-15T08:00:00.000Z' },
+  { id: 'pin-001', partnerId: 'ptn-001', referralId: 'prf-001', kind: 'UNRESPONSIVE', description: 'Partner did not call the customer back within 3 working days.', status: 'RESOLVED', createdAt: '2026-12-03T06:00:00.000Z', incidentType: "OVER_SHARED", actionsTaken: "", openedBy: "acc-001", closedBy: "acc-001", updatedAt: "2026-12-03T06:00:00.000Z" },
+  { id: 'pin-002', partnerId: 'ptn-002', referralId: '', kind: 'OVER_SHARING', description: 'Partner asked support for the owner’s full ROR copy, beyond the minimum details.', status: 'OPEN', createdAt: '2026-12-15T08:00:00.000Z', incidentType: "MISUSE", actionsTaken: "", openedBy: "acc-002", closedBy: "acc-002", updatedAt: "2026-12-15T08:00:00.000Z" },
 ]

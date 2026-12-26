@@ -27,6 +27,7 @@ export const personaSpec: EntitySpec = {
 
 export const personaMeta: EntityMeta = {
   key: 'persona',
+  table: '',
   label: 'Persona',
   labelPlural: 'Personas',
   titleField: 'label',

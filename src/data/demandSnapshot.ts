@@ -35,6 +35,7 @@ export const demandSnapshotSpec: EntitySpec = {
 
 export const demandSnapshotMeta: EntityMeta = {
   key: 'demandSnapshot',
+  table: 'DemandMaterialisedView',
   label: 'Demand snapshot',
   labelPlural: 'Demand snapshots',
   titleField: 'listingId',
