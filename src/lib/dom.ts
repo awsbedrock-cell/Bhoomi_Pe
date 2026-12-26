@@ -1,6 +1,25 @@
 /**
  * lib/dom.ts — DOM helpers. The ONLY file (with persist/api) that touches document/window/navigator.
+ * Also provides the web storage backend injected into lib/persist.ts at app entry.
  */
+import type { PersistAdapter } from './persist'
+
+/** Browser localStorage as the persist backend (web target). Returns null when storage is blocked. */
+export function localStorageAdapter(): PersistAdapter | null {
+  try {
+    const s = window.localStorage
+    s.setItem('app:__probe', '1')
+    s.removeItem('app:__probe')
+    return {
+      getItem: (k) => s.getItem(k),
+      setItem: (k, v) => s.setItem(k, v),
+      removeItem: (k) => s.removeItem(k),
+      keys: () => Object.keys(s),
+    }
+  } catch {
+    return null
+  }
+}
 export function setDocumentTitle(title: string): void {
   if (typeof document !== 'undefined') document.title = title
 }

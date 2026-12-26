@@ -1,3 +1,4 @@
+import './bootstrap'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { brand } from './config/brand'

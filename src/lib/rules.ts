@@ -9,6 +9,8 @@
  * New domain rule = new data entry on the entity, never an ad-hoc check in a component.
  */
 
+import { evalCondition, type Condition as CanonicalCondition } from './validation'
+
 export type Op =
   | 'eq' | 'neq' | 'in' | 'notIn'
   | 'truthy' | 'falsy'
@@ -133,33 +135,59 @@ const isEmpty = (v: unknown) => v == null || v === '' || (Array.isArray(v) && v.
 const num = (v: unknown) => (typeof v === 'number' ? v : Number(v))
 const time = (v: unknown) => (v ? Date.parse(String(v)) : Number.NaN)
 
-export function evaluate(c: Condition, r: Rec, now: number = Date.now()): boolean {
+/**
+ * Every condition is evaluated by the canonical engine (lib/validation.ts → evalCondition).
+ * Operators the canonical engine does not have (field-to-field, dates, lengths, array contains) are
+ * rewritten here into canonical conditions over a derived view of the record: `<field>__len`
+ * (trimmed length), `<field>__ms` (epoch ms), `<field>__has` (array membership), and literals taken
+ * from the record or the clock at evaluation time. No condition is ever eval'd.
+ */
+export function toCanonical(c: Condition, r: Rec, now: number = Date.now()): { cond: CanonicalCondition; view: Rec } {
   const v = r[c.field]
+  const view: Rec = { ...r }
+  const f = c.field
+  const other = typeof c.other === 'string' ? c.other : ''
+  const emptyOr = (cond: CanonicalCondition): CanonicalCondition => ({ any: [{ field: f, op: 'empty' }, cond] })
   switch (c.op) {
-    case 'eq': return v === c.value
-    case 'neq': return v !== c.value
-    case 'in': return Array.isArray(c.value) && c.value.includes(v)
-    case 'notIn': return Array.isArray(c.value) && !c.value.includes(v)
-    case 'truthy': return !isEmpty(v) && v !== false && v !== 0
-    case 'falsy': return isEmpty(v) || v === false || v === 0
-    case 'gt': return num(v) > num(c.value)
-    case 'gte': return num(v) >= num(c.value)
-    case 'lt': return num(v) < num(c.value)
-    case 'lte': return num(v) <= num(c.value)
-    case 'minLength': return String(v ?? '').trim().length >= num(c.value)
-    case 'maxLength': return String(v ?? '').trim().length <= num(c.value)
-    case 'future': return time(v) > now
-    case 'past': return time(v) <= now
-    case 'neqField': return isEmpty(v) || v !== r[String(c.other)]
-    case 'gteField': return isEmpty(v) || isEmpty(r[String(c.other)]) || num(v) >= num(r[String(c.other)])
-    case 'lteField': return isEmpty(v) || isEmpty(r[String(c.other)]) || num(v) <= num(r[String(c.other)])
-    case 'includes': return Array.isArray(v) && v.includes(c.value)
-    case 'excludes': return !Array.isArray(v) || !v.includes(c.value)
-    case 'olderThanDays': return Boolean(v) && time(v) < now - num(c.value) * 86_400_000
-    case 'notOlderThanDays': return !v || time(v) >= now - num(c.value) * 86_400_000
-    case 'anyOf': return (Array.isArray(c.other) ? c.other : [c.field]).some((f) => !isEmpty(r[f]))
-    default: return false
+    case 'eq': case 'neq': case 'in': case 'gt': case 'gte': case 'lt': case 'lte':
+      return { cond: { field: f, op: c.op, value: c.value }, view }
+    case 'notIn': return { cond: { field: f, op: 'nin', value: c.value }, view }
+    case 'truthy':
+      return { cond: { all: [{ field: f, op: 'notEmpty' }, { field: f, op: 'truthy' }] }, view }
+    case 'falsy':
+      return { cond: { any: [{ field: f, op: 'empty' }, { field: f, op: 'falsy' }] }, view }
+    case 'minLength': case 'maxLength':
+      view[`${f}__len`] = String(v ?? '').trim().length
+      return { cond: { field: `${f}__len`, op: c.op === 'minLength' ? 'gte' : 'lte', value: num(c.value) }, view }
+    case 'future': case 'past':
+      view[`${f}__ms`] = time(v)
+      return { cond: { field: `${f}__ms`, op: c.op === 'future' ? 'gt' : 'lte', value: now }, view }
+    case 'olderThanDays':
+      view[`${f}__ms`] = time(v)
+      return { cond: { all: [{ field: f, op: 'notEmpty' }, { field: `${f}__ms`, op: 'lt', value: now - num(c.value) * 86_400_000 }] }, view }
+    case 'notOlderThanDays':
+      view[`${f}__ms`] = time(v)
+      return { cond: emptyOr({ field: `${f}__ms`, op: 'gte', value: now - num(c.value) * 86_400_000 }), view }
+    case 'neqField':
+      return { cond: emptyOr({ field: f, op: 'neq', value: r[other] }), view }
+    case 'gteField': case 'lteField':
+      return {
+        cond: isEmpty(r[other]) ? { field: f, op: 'exists' } : emptyOr({ field: f, op: c.op === 'gteField' ? 'gte' : 'lte', value: num(r[other]) }),
+        view: isEmpty(r[other]) ? { ...view, [f]: v ?? '' } : view,
+      }
+    case 'includes': case 'excludes':
+      view[`${f}__has`] = Array.isArray(v) ? v : []
+      return { cond: { field: 'ctx.needle', op: c.op === 'includes' ? 'in' : 'nin', value: view[`${f}__has`] }, view: { ...view, __needle: c.value } }
+    case 'anyOf':
+      return { cond: { any: (Array.isArray(c.other) ? c.other : [f]).map((k) => ({ field: String(k), op: 'notEmpty' as const })) }, view }
+    default:
+      return { cond: { not: {} }, view }
   }
+}
+
+export function evaluate(c: Condition, r: Rec, now: number = Date.now()): boolean {
+  const { cond, view } = toCanonical(c, r, now)
+  return evalCondition(cond, view, { needle: view.__needle })
 }
 
 export const allHold = (conds: readonly Condition[] | undefined, r: Rec, now?: number) =>
