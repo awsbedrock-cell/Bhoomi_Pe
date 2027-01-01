@@ -4,7 +4,8 @@ export type Device = {
   copy: (text: string) => Promise<boolean>
   open: (url: string) => void
   save: (name: string, text: string) => void
-  pickPhoto: () => Promise<PickedPhoto | null>
+  /** `place`: also where the picture was taken. Asked only where it is used: it needs a permission and can take seconds. */
+  pickPhoto: (place?: boolean) => Promise<PickedPhoto | null>
   pickVideo: () => Promise<PickedPhoto | null>
   origin: () => string
   /** Google sign-in in live mode: the signed answer, or nothing. */
@@ -12,4 +13,4 @@ export type Device = {
 }
 let app: Device = { copy: async () => false, open: () => undefined, save: () => undefined, pickPhoto: async () => null, pickVideo: async () => null, origin: () => '', google: async () => '' }
 export const setDevice = (d: Partial<Device>): void => { app = { ...app, ...d } }
-export const device: Device = { copy: (x) => app.copy(x), open: (u) => app.open(u), save: (n, x) => app.save(n, x), pickPhoto: () => app.pickPhoto(), pickVideo: () => app.pickVideo(), origin: () => app.origin(), google: () => app.google() }
+export const device: Device = { copy: (x) => app.copy(x), open: (u) => app.open(u), save: (n, x) => app.save(n, x), pickPhoto: (place) => app.pickPhoto(place), pickVideo: () => app.pickVideo(), origin: () => app.origin(), google: () => app.google() }

@@ -70,9 +70,12 @@ export function onKey(key: string, handler: () => void): () => void {
   return () => window.removeEventListener('keydown', fn)
 }
 
+export const pageBody = (): HTMLElement => document.body
+
+/** The address of this site; the desktop app runs from a file and has none. */
 export function currentOrigin(): string {
   try {
-    return window.location.origin
+    return window.location.protocol.startsWith('http') ? window.location.origin : ''
   } catch {
     return ''
   }
@@ -173,7 +176,7 @@ export function focusHeading(): void {
   if (typeof document !== 'undefined') document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
 }
 /** Asks for a photo and, when allowed, the place it is taken. Nothing is asked for before the tap. */
-export function pickImage(accept = 'image/*'): Promise<{ file: File; geoLat: number | null; geoLng: number | null } | null> {
+export function pickImage(accept = 'image/*', place = false): Promise<{ file: File; geoLat: number | null; geoLng: number | null } | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input')
     input.type = 'file'
@@ -183,7 +186,7 @@ export function pickImage(accept = 'image/*'): Promise<{ file: File; geoLat: num
       const file = input.files?.[0]
       if (!file) return resolve(null)
       const without = () => resolve({ file, geoLat: null, geoLng: null })
-      if (!navigator.geolocation) return without()
+      if (!place || !navigator.geolocation) return without()
       navigator.geolocation.getCurrentPosition((p) => resolve({ file, geoLat: p.coords.latitude, geoLng: p.coords.longitude }), without, { timeout: 4000 })
     }
     input.click()

@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'react'
 import { HashRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { env } from '@shared/config/env'
 import { setDevice } from '@shared/lib/device'
 import { t } from '@shared/lib/i18n'
 import { setNavigator } from '@shared/lib/nav'
@@ -11,14 +12,14 @@ import EmptyState from './components/EmptyState'
 import { copyText, currentOrigin, downloadText, openExternal, pickImage, readImageAsDataUrl, videoStill } from './lib/dom'
 
 setDevice({
-  copy: copyText, open: openExternal, save: downloadText, origin: () => `${currentOrigin()}/#`,
+  copy: copyText, open: openExternal, save: downloadText, origin: () => { const at = currentOrigin() || env.publicBaseUrl; return at ? `${at}/#` : '' },
   google: googleCredential,
-  pickPhoto: async () => {
-    const got = await pickImage()
+  pickPhoto: async (place) => {
+    const got = await pickImage('image/*', place)
     return got ? { src: await readImageAsDataUrl(got.file, 640), name: got.file.name, geoLat: got.geoLat, geoLng: got.geoLng } : null
   },
   pickVideo: async () => {
-    const got = await pickImage('video/*')
+    const got = await pickImage('video/*', true)
     return got ? { src: await videoStill(got.file, 640).catch(() => ''), name: got.file.name, geoLat: got.geoLat, geoLng: got.geoLng } : null
   },
 })

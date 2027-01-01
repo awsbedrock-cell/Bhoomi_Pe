@@ -274,8 +274,9 @@ export function usePhotoPlan(p: BlockProps) {
   const videos = stored.filter((x) => x.kind === 'VIDEO')
   const add = async (view: string, kind: 'PHOTO' | 'VIDEO' = 'PHOTO') => {
     if ((kind === 'PHOTO' ? photos.length : videos.length) >= (kind === 'PHOTO' ? 10 : 3)) return setMessage(t('Up to 10 photos and 3 videos.'))
-    const got = await (kind === 'VIDEO' ? device.pickVideo() : device.pickPhoto())
-    if (!got) return
+    setMessage(t('Adding it. This can take a few seconds.')) // the place is looked up too
+    const got = await (kind === 'VIDEO' ? device.pickVideo() : device.pickPhoto(true))
+    if (!got) return setMessage('')
     const next: DraftPhoto = { src: got.src, view, kind, caption: t(NEEDED[view]), geoLat: got.geoLat, geoLng: got.geoLng }
     if (now && row) { const o = runHandler('addPhoto', { values: { ...next, mediaType: kind }, ctx, row }); setMessage(o.ok ? t('Photo added. We check it before buyers see it.') : o.errors.map((e) => t(e)).join(' ')) }
     else { saveDraft(name, { photos: [...photosOf(name), next] }); setMessage('') }

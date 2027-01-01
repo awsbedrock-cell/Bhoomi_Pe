@@ -207,7 +207,7 @@ export default {
       await refuse(w)
       await broker(w, me)
       await w.see('rejected')
-      await w.noText('Do the check again')
+      if (/button: Do the check again/.test(await w.list())) throw new Error('the check can be done again before 24 hours')
       await w.text('It opens 24 hours after the decision')
     },
   ],

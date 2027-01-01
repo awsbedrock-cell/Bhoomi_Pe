@@ -3929,4 +3929,5 @@ export const hi: Record<string, string> = {
   "Go to the start page": "शुरुआती पेज पर जाएँ",
   "Not approved, and this is final": "मंज़ूर नहीं, और यह अंतिम है",
   "Reason: {listingId.statusReasonCategory}. This decision cannot be appealed. Talk to us if you have questions.": "कारण: {listingId.statusReasonCategory}। इस फ़ैसले पर अपील नहीं हो सकती। सवाल हों तो हमसे बात करें।",
+  "Adding it. This can take a few seconds.": "जोड़ रहे हैं। इसमें कुछ सेकंड लग सकते हैं।",
 }

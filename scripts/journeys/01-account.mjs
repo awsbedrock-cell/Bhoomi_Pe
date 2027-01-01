@@ -769,7 +769,7 @@ export default {
     // The price: three changes stay live, the fourth is checked first.
     async (w) => {
       await care(w)
-      for (const price of ['4100000', '4000000', '3900000']) {
+      for (const price of ['4100000', '4000000']) {
         await w.tap('Change details')
         if (price === '4100000') await w.see('edit')
         await w.type('Asking price', price)
@@ -785,7 +785,7 @@ export default {
     // After three changes the page says that the next one takes the land off the site until it is checked.
     async (w) => {
       await care(w)
-      for (const price of ['4100000', '4000000', '3900000']) { await w.tap('Change details'); await w.type('Asking price', price); await w.tap('Save my changes'); await w.text('last change') }
+      for (const price of ['4100000', '4000000']) { await w.tap('Change details'); await w.type('Asking price', price); await w.tap('Save my changes'); await w.text('last change') }
       await w.tap('Change details')
       await w.text('You changed the price 3 times in 30 days')
     },

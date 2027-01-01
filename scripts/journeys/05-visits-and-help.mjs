@@ -243,10 +243,10 @@ const closedOne = async (w) => {
 const PARTNER = 'Mohanty & Associates'
 const NEED = 'The buyer wants a lawyer to read the old deeds'
 const panel = async (w) => { await w.as('per-admin', '/staff'); await w.tap('Partners'); await w.see('list') }
-const newNeed = async (w, type = 'Legal', land = '2.5 acre farmland near Jatni highway') => {
+const newNeed = async (w, type = 'Legal', land = '2.5 acre farmland near Jatni highway', customer = 'Ananya Iyer') => {
   await w.tap('New referral')
   await w.see('new')
-  await w.pick('Customer', 'Ananya Iyer')
+  await w.pick('Customer', customer)
   w.customer = { signedInAccountId: 'acc-018' }
   await w.pick('Which help?', type)
   await w.pick('Where does it come from?', 'Support raised')
@@ -593,9 +593,10 @@ export default {
       await w.text('The visit time has not come yet')
       await w.tap('Close')
       await w.later(72)
-      await agentOpens(w)
+      await w.as('per-field', '/staff')
+      await w.tap('Site visits')
+      await w.tap(LAND)
       await w.tap('Write the result')
-      await w.see('outcome')
       await done(w)
       await w.tap('Back')
       await w.see('done')
@@ -953,7 +954,7 @@ export default {
     // The same help for the same customer is open already (R-000002)
     async (w) => {
       await panel(w)
-      await newNeed(w)
+      await newNeed(w, 'Legal', undefined, 'Priya Mohanty')
       await w.see('refused')
       await w.text('already')
     },

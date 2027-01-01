@@ -37,11 +37,11 @@ async function opener() {
       const app = await _electron.launch({ cwd: join(root, 'apps/desktop'), args: ['.', '--no-sandbox', `--user-data-dir=${dir}`], env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: '1' } })
       const page = await app.firstWindow()
       // Nothing is really opened in the browser of this computer.
-      await app.evaluate(({ shell }) => { shell.openExternal = async () => undefined })
+      await app.evaluate(({ shell }) => { globalThis.sentOut = []; shell.openExternal = async (url) => { globalThis.sentOut.push(url) } })
       await app.evaluate(({ BrowserWindow }, s) => { const w = BrowserWindow.getAllWindows()[0]; w.setMinimumSize(300, 300); w.setContentSize(s.width, s.height) }, SIZE)
       await page.waitForSelector('main')
       const home = page.url().split('#')[0]
-      return { page, link: (at) => `${home}#${at}`, close: async () => { await app.close(); try { rmSync(dir, { recursive: true, force: true }) } catch { /* Windows may still hold a file */ } } }
+      return { page, sentOut: () => app.evaluate(() => globalThis.sentOut), link: (at) => `${home}#${at}`, close: async () => { await app.close(); try { rmSync(dir, { recursive: true, force: true }) } catch { /* Windows may still hold a file */ } } }
     }
   }
   const site = await serve(join(root, `apps/${target}/dist`))
@@ -49,9 +49,10 @@ async function opener() {
   const open = async () => {
     const context = await browser.newContext({ viewport: SIZE, geolocation: { latitude: 20.2961, longitude: 85.8245 }, permissions: ['geolocation', 'clipboard-write', 'clipboard-read'], ...(phone ? { hasTouch: true } : {}) })
     // Other apps (WhatsApp, maps of Google, SMS) stay closed: the walk goes on in this one.
-    await context.route(/wa\.me|whatsapp\.com|google\.[a-z]+\/maps|maps\.google/, (r) => r.fulfill({ status: 204 }))
+    const sent = []
+    await context.route(/wa\.me|whatsapp\.com|google\.[a-z]+\/maps|maps\.google/, (r) => { sent.push(r.request().url()); return r.fulfill({ status: 204 }) })
     const page = await context.newPage()
-    return { page, link: (at) => (phone ? `${site.base}${at}` : `${site.base}/#${at}`), close: () => context.close() }
+    return { page, sentOut: async () => sent, link: (at) => (phone ? `${site.base}${at}` : `${site.base}/#${at}`), close: () => context.close() }
   }
   open.end = async () => { await browser.close(); site.close() }
   return open
@@ -129,12 +130,14 @@ class Walk {
   /** The open question or sheet, or else the page. */
   async where() { const d = this.page.locator('[role=dialog]:visible').last(); return (await d.count()) ? d : this.page }
   async find(name, { role, nth = 0, page = false } = {}) {
+    // The desktop window always shows its menu: the page itself comes first, then the menu beside it.
     const at = page ? this.page : await this.where()
+    const areas = target === 'desktop' && at === this.page && !page ? [this.page.locator('main'), at] : [at]
     const roles = role ? [role] : ['button', 'link', 'radio', 'tab', 'checkbox']
     const end = Date.now() + 5000
     for (;;) {
-      for (const exact of name instanceof RegExp ? [false] : [true, false]) for (const r of roles) {
-        const hit = at.getByRole(r, { name: exact ? name : like(name), exact }).locator('visible=true')
+      for (const exact of name instanceof RegExp ? [false] : [true, false]) for (const area of areas) for (const r of roles) {
+        const hit = area.getByRole(r, { name: exact ? name : like(name), exact }).locator('visible=true')
         if ((await hit.count()) > nth) return hit.nth(nth)
       }
       const text = at.getByText(like(name)).locator('visible=true')
@@ -143,7 +146,13 @@ class Walk {
       await this.page.waitForTimeout(100)
     }
   }
-  async tap(name, options) { const el = await this.find(name, options); await el.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await el.click(); this.moved = true; await this.still() }
+  async tap(name, options) {
+    if (target === 'desktop' && name === 'Menu') return // it is open all the time
+    // The buttons at the bottom of a phone stand in the side menu of the window, with longer names.
+    const beside = target === 'desktop' && { Buy: 'Home', Saved: 'Saved land' }[name]
+    if (beside) { await this.page.locator('aside').getByRole('link', { name: beside, exact: true }).click(); this.moved = true; await this.still(); return }
+    const el = await this.find(name, options); await el.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await el.click(); this.moved = true; await this.still()
+  }
   /** Opens the menu and follows a link in it. */
   async menu(name) { if (target === 'web' && !(await this.page.getByRole('navigation', { name: 'Menu' }).locator('visible=true').count())) await this.tap(/^menu/i, { role: 'button', page: true }); await this.tap(name, { page: target !== 'web' }) }
   async type(label, value) {
@@ -180,9 +189,13 @@ class Walk {
       await sheet.getByRole('radio', { name: String(v), exact: true }).first().click(); await this.still()
     }
   }
-  async photo(name) { const [chooser] = await Promise.all([this.page.waitForEvent('filechooser'), this.tap(name)]); await chooser.setFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: PICTURE }); await this.page.waitForTimeout(700) }
+  async photo(name) { const [chooser] = await Promise.all([this.page.waitForEvent('filechooser'), this.tap(name)]); await chooser.setFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: PICTURE }); await this.page.waitForTimeout(700); await this.page.getByText('This can take a few seconds').waitFor({ state: 'hidden' }) }
   /** Words that must be on the screen now. */
-  async text(words) { const end = Date.now() + 5000; for (;;) { const all = (await this.page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' '); if (like(words).test(all)) return; if (Date.now() > end) throw new Error(`not on the screen: ${words}`); await this.page.waitForTimeout(100) } }
+  async text(words) {
+    // A card writes "Status Scheduled"; in the wide table the word stands under its head.
+    if (target === 'desktop' && typeof words === 'string') words = words.replace(/^Status /, '')
+    const end = Date.now() + 5000; for (;;) { const all = (await this.page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' '); if (like(words).test(all)) return; if (Date.now() > end) throw new Error(`not on the screen: ${words}`); await this.page.waitForTimeout(100) }
+  }
   async noText(words) { const all = (await this.page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' '); if (like(words).test(all)) throw new Error(`should not be on the screen: ${words}`) }
 
   /** The person is at this step now. */

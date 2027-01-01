@@ -115,7 +115,8 @@
               {
                 "key": "listingId",
                 "label": "Land on BhoomiPe",
-                "help": "Not listed? Leave it empty and tell us where the land is."
+                "help": "Not listed? Leave it empty and tell us where the land is.",
+                "required": false
               },
               {
                 "key": "village",

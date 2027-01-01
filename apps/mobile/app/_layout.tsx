@@ -28,7 +28,7 @@ setNavigator({
   replace: (to) => router.replace(to as never),
   back: (to) => (router.canGoBack() ? router.back() : router.replace(to as never)),
 })
-setDevice({ copy: (text) => shareText(text), open: (url) => void openExternal(url), save: (name, text) => void shareText(text, name), origin: () => env.publicBaseUrl || webOrigin(), pickPhoto: takePhoto, pickVideo: takeVideo })
+setDevice({ copy: (text) => shareText(text), open: (url) => void openExternal(url), save: (name, text) => void shareText(text, name), origin: () => (env.publicBaseUrl ? `${env.publicBaseUrl}/#` : webOrigin()), pickPhoto: takePhoto, pickVideo: takeVideo })
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false)

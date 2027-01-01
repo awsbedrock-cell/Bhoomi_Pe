@@ -1,7 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { StepsView } from '@shared/view/actions'
 import { t } from '@shared/lib/i18n'
-import { focusInside, onKey } from '../lib/dom'
+import { focusInside, onKey, pageBody } from '../lib/dom'
 import Button from './Button'
 import Field from './Field'
 import Icon from './Icon'
@@ -41,5 +42,6 @@ export default function Modal({ title = '', text = '', open = true, onClose, chi
       ) : footer ? <div className="border-t border-border p-s4">{footer}</div> : null}
     </div>
   )
-  return still ? body : <div className="fixed inset-0 z-50 flex items-end justify-center bg-overlay/60 sm:items-center sm:p-s4" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) close?.() }}>{body}</div>
+  // On the top of everything: inside the page, cards and the side menu would cover it.
+  return still ? body : createPortal(<div className="fixed inset-0 z-50 flex items-end justify-center bg-overlay/60 sm:items-center sm:p-s4" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) close?.() }}>{body}</div>, pageBody())
 }

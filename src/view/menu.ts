@@ -31,8 +31,9 @@ export function useMenu(ctx: Ctx) {
   const { dark, setDark } = useSession()
   const desks = useTiles({ ctx, rows: [], fields: [] } as unknown as Parameters<typeof useTiles>[0])
   const link = ([to, label, icon]: Item): Link => ({ to, label: t(label), icon, on: here(ctx, to), count: to === '/notifications' ? unreadFor(ctx) : 0 })
-  const groups = GROUPS.filter((g) => (ctx.user.isStaff ? g.title !== 'Buying' : g.title !== 'Staff') && !(ctx.user.isGuest && ['Buying', 'Account'].includes(g.title)))
-    .map((g) => ({ title: t(g.title), links: g.items.filter(([to]) => mayFollow(to, ctx.user.role)).map(link) })).filter((g) => g.links.length)
+  const groups = GROUPS.filter((g) => (ctx.user.isStaff ? g.title !== 'Buying' : g.title !== 'Staff') && !(ctx.user.isGuest && g.title === 'Account'))
+    // A guest keeps saved land on this device; the other pages for buyers need a sign-in.
+    .map((g) => ({ title: t(g.title), links: g.items.filter(([to]) => mayFollow(to, ctx.user.role) && !(ctx.user.isGuest && g.title === 'Buying' && to !== '/buyer/saved')).map(link) })).filter((g) => g.links.length)
   if (ctx.user.isStaff) groups.splice(-1, 0, { title: t('Desks'), links: desks.map((d) => ({ to: d.to, label: d.label, icon: d.icon as IconName, on: here(ctx, d.to), count: d.count })) })
   return { title: t('Menu'), groups, name: ctx.user.isGuest ? '' : ctx.user.name, dark, toggleDark: () => setDark(!dark), darkLabel: t(dark ? 'Light colours' : 'Dark colours'), signIn: ctx.user.isGuest ? () => nav.go('/login') : null, signOut: ctx.user.isGuest ? null : () => { const o = runHandler('signOut', { values: {}, ctx }); if (o.ok) nav.go(o.to ?? '/') } }
 }

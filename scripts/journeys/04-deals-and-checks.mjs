@@ -221,7 +221,7 @@ export default {
       await payments(w)
       await order(w, '28 decimal')
       await w.see('order')
-      await step(w, 'Open refund review', async () => { await w.type('Amount', '999'); await w.type('Reason', 'The owner does not share the paper') })
+      await step(w, 'Open refund review', async () => { await w.type('How much goes back', '499'); await w.pick('Why?', 'Package issue') })
       await w.see('decide')
     },
     // The bank fails first, then it works.

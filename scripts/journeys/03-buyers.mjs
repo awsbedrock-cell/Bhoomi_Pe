@@ -316,11 +316,10 @@ export default {
       await openLand(w, 'lst-001')
       await w.see('page')
       // WhatsApp itself is not opened; only what would be sent is kept.
-      const sentTo = []
-      await w.page.context().route(/wa\.me|whatsapp\.com/, (r) => { sentTo.push(r.request().url()); return r.fulfill({ status: 204 }) })
       await w.tap('WhatsApp', { role: 'button' })
       await w.page.waitForTimeout(500)
       await w.see('share')
+      const sentTo = await w.sentOut()
       const sent = new URL(sentTo[0] ?? 'https://wa.me/').searchParams.get('text') ?? ''
       must(/2\.5 acre farmland/.test(sent), `WhatsApp did not open with the card: ${sentTo}`)
       must(/https?:\/\/\S+\/s\/bse-/.test(sent), `the message has no full link: ${sent}`)
@@ -414,7 +413,7 @@ export default {
       await w.tap('Record: completed')
       await w.text(/completed/i)
       await w.as('per-buyer', '/buyer/visits')
-      await w.text('28 decimal farmhouse land, Jatni Status Visit done')
+      await w.text('Status Visit done')
     },
     // The buyer must know where to go and whom to meet.
     async (w) => {

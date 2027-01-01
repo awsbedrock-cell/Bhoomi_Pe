@@ -3929,4 +3929,5 @@ export const or: Record<string, string> = {
   "Go to the start page": "ଆରମ୍ଭ ପୃଷ୍ଠାକୁ ଯାଆନ୍ତୁ",
   "Not approved, and this is final": "ମଞ୍ଜୁର ହେଲା ନାହିଁ, ଏବଂ ଏହା ଅନ୍ତିମ",
   "Reason: {listingId.statusReasonCategory}. This decision cannot be appealed. Talk to us if you have questions.": "କାରଣ: {listingId.statusReasonCategory}। ଏହି ନିଷ୍ପତ୍ତି ବିରୁଦ୍ଧରେ ଅପିଲ୍ ହୋଇପାରିବ ନାହିଁ। ପ୍ରଶ୍ନ ଥିଲେ ଆମ ସହ କଥା ହୁଅନ୍ତୁ।",
+  "Adding it. This can take a few seconds.": "ଯୋଡ଼ାଯାଉଛି। ଏଥିରେ କିଛି ସେକେଣ୍ଡ ଲାଗିପାରେ।",
 }

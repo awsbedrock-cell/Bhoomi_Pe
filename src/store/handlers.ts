@@ -471,7 +471,7 @@ export const HANDLERS: Record<string, Handler> = {
   /** Approved words go out with the same link, and only now count as sent (Marketing Assets PD-010). */
   sendApproved: ({ row }) => {
     if (!row || row.messageStatus !== 'APPROVED') return no('This message is not approved.')
-    const text = `${s(row.personalMessage)}\n${device.origin()}/s/${row.id}`
+    const text = [s(row.personalMessage), device.origin() && `${device.origin()}/s/${row.id}`].filter(Boolean).join('\n')
     if (row.channel === 'SMS') device.open(`sms:?body=${encodeURIComponent(text)}`)
     else if (row.channel === 'COPY_LINK') void device.copy(text)
     else device.open(`https://wa.me/?text=${encodeURIComponent(text)}`)
