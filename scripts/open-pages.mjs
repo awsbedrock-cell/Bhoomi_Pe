@@ -68,11 +68,12 @@ const work = [...jobs]
 /** The desktop app: one window for each width, used again for page after page. */
 async function desktopWindow(width) {
   const dir = mkdtempSync(join(tmpdir(), 'open-'))
-  const app = await _electron.launch({ cwd: join(root, 'apps/desktop'), args: ['.', '--no-sandbox', `--user-data-dir=${dir}`], env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: '1' } })
+  const app = await _electron.launch({ cwd: join(root, 'apps/desktop'), args: ['.', '--no-sandbox', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', `--user-data-dir=${dir}`], env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: '1' } })
   const page = await app.firstWindow()
   // Nothing is really opened in the browser of this computer.
   await app.evaluate(({ shell }) => { shell.openExternal = async () => undefined })
-  await app.evaluate(({ BrowserWindow }, w) => { const win = BrowserWindow.getAllWindows()[0]; win.setMinimumSize(300, 300); win.setContentSize(w, 860) }, width)
+  // Not seen and not clickable, so nobody at this computer is disturbed or closes it by accident.
+  await app.evaluate(({ BrowserWindow }, w) => { const win = BrowserWindow.getAllWindows()[0]; win.setMinimumSize(300, 300); win.setOpacity(0); win.setIgnoreMouseEvents(true); win.setSkipTaskbar(true); win.blur(); win.setContentSize(w, 860) }, width)
   await page.waitForSelector('main')
   const size = await page.evaluate(() => innerWidth)
   if (size !== width) throw new Error(`the window is ${size} wide, not ${width}`)
@@ -100,12 +101,12 @@ async function worker() {
     if (!win) await page.addInitScript(signIn, job.persona)
     try {
       if (win) {
-        // The window is made ready on a page without data, then the app starts again at the address.
+        // The person is set first, then the app starts again at the address. Changing only the address would let
+        // the old person's app send the window to the sign-in before it starts again.
         await page.evaluate(() => sessionStorage.clear())
         await page.evaluate(signIn, job.persona)
-        await page.evaluate((at) => { location.hash = at }, job.at)
-        await page.evaluate(signIn, job.persona)
-        await page.reload({ waitUntil: 'load' })
+        await page.goto('about:blank').catch(() => {})
+        await page.goto(`${win.home}#${job.at}`, { waitUntil: 'load' })
       } else await page.goto(link(job.at), { waitUntil: 'load' })
       const mark = target !== 'mobile' ? (job.kind === 'page' ? `[data-page="${job.id}"] main` : `[data-component="${job.name}"]`) : `[data-testid="${job.kind === 'page' ? `page-${job.id}` : `component-${job.name}`}"]`
       await page.waitForSelector(mark, { timeout: 15000, state: 'attached' })

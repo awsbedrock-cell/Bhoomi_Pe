@@ -34,11 +34,12 @@ async function opener() {
   if (target === 'desktop') {
     return async () => {
       const dir = mkdtempSync(join(tmpdir(), 'walk-'))
-      const app = await _electron.launch({ cwd: join(root, 'apps/desktop'), args: ['.', '--no-sandbox', `--user-data-dir=${dir}`], env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: '1' } })
+      const app = await _electron.launch({ cwd: join(root, 'apps/desktop'), args: ['.', '--no-sandbox', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', `--user-data-dir=${dir}`], env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: '1' } })
       const page = await app.firstWindow()
       // Nothing is really opened in the browser of this computer.
       await app.evaluate(({ shell }) => { globalThis.sentOut = []; shell.openExternal = async (url) => { globalThis.sentOut.push(url) } })
-      await app.evaluate(({ BrowserWindow }, s) => { const w = BrowserWindow.getAllWindows()[0]; w.setMinimumSize(300, 300); w.setContentSize(s.width, s.height) }, SIZE)
+      // Not seen and not clickable, so nobody at this computer is disturbed or closes it by accident.
+      await app.evaluate(({ BrowserWindow }, s) => { const w = BrowserWindow.getAllWindows()[0]; w.setMinimumSize(300, 300); w.setOpacity(0); w.setIgnoreMouseEvents(true); w.setSkipTaskbar(true); w.blur(); w.setContentSize(s.width, s.height) }, SIZE)
       await page.waitForSelector('main')
       const home = page.url().split('#')[0]
       return { page, sentOut: () => app.evaluate(() => globalThis.sentOut), link: (at) => `${home}#${at}`, close: async () => { await app.close(); try { rmSync(dir, { recursive: true, force: true }) } catch { /* Windows may still hold a file */ } } }

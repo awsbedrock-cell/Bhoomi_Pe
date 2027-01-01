@@ -48,7 +48,7 @@ export default function Page({ id }: { id: string }) {
       <SafeAreaView testID={`page-${id}`} className="flex-1 bg-surface" edges={['top', 'bottom']}>
         <View className="min-h-[56px] flex-row items-center border-b border-border bg-surface px-s2">
           <View className="w-[92px] flex-row">{bar.back ? <Pressable testID="back" role="button" accessibilityLabel={t('Back')} onPress={bar.back} className={ROUND}><Icon name="back" /></Pressable> : <Text accessibilityLabel={brand.name} className="self-center pl-s2 text-base font-extrabold"><Text className="text-logo-blue">{brand.wordmark[0]}</Text><Text className="text-accent-ink">{brand.wordmark[1]}</Text></Text>}</View>
-          <Text testID="title" accessibilityRole="header" numberOfLines={2} className="flex-1 text-center text-base font-extrabold text-content">{bar.title}</Text>
+          <Text testID="title" accessibilityRole="header" numberOfLines={2} className="min-w-0 flex-1 text-center text-base font-extrabold text-content">{bar.title}</Text>
           <View className="w-[92px] flex-row justify-end">
             {alone ? null : (
               <>
