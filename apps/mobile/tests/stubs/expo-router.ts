@@ -4,3 +4,4 @@ export const setAddress = (params: Record<string, string>, path: string) => { no
 export const useLocalSearchParams = () => now.params
 export const useGlobalSearchParams = () => now.params
 export const usePathname = () => now.path
+export const useIsFocused = () => true

@@ -212,4 +212,12 @@ describe('accounts and papers', () => {
     expect(db.all('refundCase').filter((x) => x.orderId === order.id && x.status === 'REQUESTED')).toHaveLength(1)
     expect(db.get('paidServiceOrder', order.id)?.status).toBe('REFUND_REVIEW')
   })
+  it('a visit for a caller without an account can be cancelled, and a payment outside the platform becomes a ticket', () => {
+    db.update('siteVisit', 'vis-003', { status: 'PENDING_READINESS', buyerId: '' }, admin)
+    good(takeStep('siteVisit', 'vis-003', 'cancel', { outcomeReason: 'The caller changed the plan', nextAction: 'Nothing more to do' }, admin))
+    const deal = must(db.all('transactionMilestone').find((m) => ['INTERESTED', 'NEGOTIATION', 'SITE_VISIT_DONE'].includes(String(m.stage))))
+    const before = db.all('complaint').length
+    good(takeStep('transactionMilestone', deal.id, 'report_outside_payment', { note: 'Paid 50,000 in cash to the owner on Monday' }, admin))
+    expect(db.all('complaint')).toHaveLength(before + 1)
+  })
 })
