@@ -11,6 +11,7 @@
 
 import { evalCondition, type Condition as CanonicalCondition } from './validation'
 import { nowMs } from './clock'
+import { date } from './format'
 
 export type Op =
   | 'eq' | 'neq' | 'in' | 'notIn'
@@ -247,7 +248,7 @@ export function resolve(expr: ValueExpr, r: Rec, now: number = nowMs()): unknown
     return Number.isNaN(base) ? '' : new Date(base + expr.days * 86_400_000).toISOString()
   }
   if ('increment' in expr) return num(r[expr.increment] ?? 0) + 1
-  if ('template' in expr) return expr.template.replace(/\{(\w+)\}/g, (_, k: string) => String(r[k] ?? ''))
+  if ('template' in expr) return expr.template.replace(/\{(\w+)\}/g, (_, k: string) => (/^\d{4}-\d\d-\d\d$/.test(String(r[k])) ? date(r[k]) : String(r[k] ?? '')))
   if ('format' in expr) {
     const v = r[expr.field]
     if (isEmpty(v)) return ''

@@ -39,6 +39,7 @@ export function display(v: unknown): string {
   if (typeof v === 'number') return num(v)
   const s = String(v)
   if (/^\d{4}-\d{2}-\d{2}T/.test(s)) return dateTime(s)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return date(s)
   if (/^[A-Z][A-Z0-9_]+$/.test(s)) return humanize(s)
   return s
 }
