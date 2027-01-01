@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import { liveMode } from '../platform/live'
 import { ACCESS, type AccessKey } from '../config/access'
-import { nowIso } from '../lib/clock'
+import { nowIso, nowMs } from '../lib/clock'
 import { useLanguage } from '../lib/i18n'
 import { pages } from '../pages'
 import { api, matches } from '../store/api'
@@ -38,6 +38,13 @@ export function pageAt(path: string): SitePage | undefined {
 /** May this person follow the link? Links that lead to a refusal are not shown. */
 export const mayFollow = (to: string, role: string): boolean => { const p = pageAt(to); return Boolean(p && mayOpen(p, role)) }
 
+/** Moments that conditions on dates compare with; the hours come from the settings (Site Visit TR-011). */
+const moments = () => {
+  const s = db.all('appSetting')[0]
+  const at = (hours: number) => new Date(nowMs() + hours * 3_600_000).toISOString()
+  return { now: nowIso(), soon: at(24), resultDue: at(-Number(s?.visitNoOutcomeFlagHours ?? 24)), confirmBy: at(Number(s?.visitUnconfirmedFlagHours ?? 24)) }
+}
+
 export type PageState = 'ok' | 'signIn' | 'refused' | 'missing'
 export function usePage(id: string, params: Record<string, string>): { page: SitePage; ctx: Ctx; state: PageState } {
   useSession()
@@ -45,7 +52,7 @@ export function usePage(id: string, params: Record<string, string>): { page: Sit
   useSyncExternalStore(api.subscribe, api.version, api.version)
   const page = pageOf(id)
   const user = viewUser()
-  const ctx: Ctx = { params, user, page, now: nowIso() }
+  const ctx: Ctx = { params, user, page, ...moments() }
   let state: PageState = 'ok'
   if (!mayOpen(page, user.role)) state = user.isGuest ? 'signIn' : 'refused'
   else if (page.record) {

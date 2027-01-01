@@ -39,9 +39,11 @@
           "secondReviewerId",
           "decidedAt",
           "checklist",
-          "requiredFields"
+          "requiredFields",
+          "reviewChecklistSnapshot"
         ],
-        "param": "id"
+        "param": "id",
+        "props": {}
       }
     ],
     "side": [

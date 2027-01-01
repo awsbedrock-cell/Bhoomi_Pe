@@ -82,9 +82,42 @@
           "title": "You can read it until {expiresAt}",
           "text": "View only, with your name on every page.",
           "show": {
-            "field": "status",
-            "op": "eq",
-            "value": "APPROVED"
+            "all": [
+              {
+                "field": "status",
+                "op": "eq",
+                "value": "APPROVED"
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "field": "status",
+                      "op": "eq",
+                      "value": "EXPIRED"
+                    },
+                    {
+                      "all": [
+                        {
+                          "field": "status",
+                          "op": "eq",
+                          "value": "APPROVED"
+                        },
+                        {
+                          "field": "expiresAt",
+                          "op": "notEmpty"
+                        },
+                        {
+                          "field": "expiresAt",
+                          "op": "lt",
+                          "value": "ctx.now"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
           }
         }
       },
@@ -112,9 +145,31 @@
           "title": "Your reading time has ended",
           "text": "Ask again if you still need the paper.",
           "show": {
-            "field": "status",
-            "op": "eq",
-            "value": "EXPIRED"
+            "any": [
+              {
+                "field": "status",
+                "op": "eq",
+                "value": "EXPIRED"
+              },
+              {
+                "all": [
+                  {
+                    "field": "status",
+                    "op": "eq",
+                    "value": "APPROVED"
+                  },
+                  {
+                    "field": "expiresAt",
+                    "op": "notEmpty"
+                  },
+                  {
+                    "field": "expiresAt",
+                    "op": "lt",
+                    "value": "ctx.now"
+                  }
+                ]
+              }
+            ]
           }
         }
       }
@@ -133,20 +188,81 @@
               "to": "/buyer/documents/view/{id}",
               "tone": "primary",
               "show": {
-                "field": "status",
-                "op": "eq",
-                "value": "APPROVED"
+                "all": [
+                  {
+                    "field": "status",
+                    "op": "eq",
+                    "value": "APPROVED"
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "field": "status",
+                          "op": "eq",
+                          "value": "EXPIRED"
+                        },
+                        {
+                          "all": [
+                            {
+                              "field": "status",
+                              "op": "eq",
+                              "value": "APPROVED"
+                            },
+                            {
+                              "field": "expiresAt",
+                              "op": "notEmpty"
+                            },
+                            {
+                              "field": "expiresAt",
+                              "op": "lt",
+                              "value": "ctx.now"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
               }
             },
             {
               "label": "Ask again",
               "to": "/buyer/documents/{listingId}",
               "show": {
-                "field": "status",
-                "op": "in",
-                "value": [
-                  "EXPIRED",
-                  "REJECTED"
+                "any": [
+                  {
+                    "any": [
+                      {
+                        "field": "status",
+                        "op": "eq",
+                        "value": "EXPIRED"
+                      },
+                      {
+                        "all": [
+                          {
+                            "field": "status",
+                            "op": "eq",
+                            "value": "APPROVED"
+                          },
+                          {
+                            "field": "expiresAt",
+                            "op": "notEmpty"
+                          },
+                          {
+                            "field": "expiresAt",
+                            "op": "lt",
+                            "value": "ctx.now"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "field": "status",
+                    "op": "eq",
+                    "value": "REJECTED"
+                  }
                 ]
               }
             }

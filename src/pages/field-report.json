@@ -99,7 +99,33 @@
               "required": true,
               "max": 500
             }
-          ]
+          ],
+          "show": {
+            "field": "ctx.params.id.subscriptionId",
+            "op": "nin",
+            "value": {
+              "list": "monitoringFieldTask",
+              "field": "subscriptionId",
+              "where": {
+                "all": [
+                  {
+                    "field": "kind",
+                    "op": "eq",
+                    "value": "RECHECK"
+                  },
+                  {
+                    "field": "status",
+                    "op": "in",
+                    "value": [
+                      "SCHEDULED",
+                      "ASSIGNED",
+                      "SUBMITTED"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
         }
       }
     ]

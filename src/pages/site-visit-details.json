@@ -215,6 +215,10 @@
             "complete",
             "no_show",
             "fail"
+          ],
+          "editFor": [
+            "SUPPORT",
+            "ADMIN"
           ]
         }
       }

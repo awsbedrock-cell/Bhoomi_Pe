@@ -95,15 +95,35 @@ export const HANDLERS: Record<string, Handler> = {
   },
   notifyDocument: ({ values, ctx }) => out(flow.notifyMeForDocument(s(values.docId), s(values.listingId), ctx.user.id, ctx.user.sessionId, currentActor()), { message: 'We will tell you when it is available.' }),
   changeVisit: ({ values, row }) => out(db.create('siteVisitChangeRequest', { visitId: row?.id, kind: s(values.kind), preferredSlot: s(values.preferredSlot), reason: s(values.reason), status: 'OPEN' }, currentActor()), { message: 'Request sent. Support will call you.' }),
-  saveFinancing: ({ values, row }) => out(row ? db.update('financingNeed', row.id, values, currentActor()) : db.create('financingNeed', { ...values, status: 'PENDING_SUPPORT_CALL', handoffCandidate: false, supportNote: '' }, currentActor()), { message: 'Saved. Support calls you about it.' }),
-  recordPrice: ({ values, row, ctx }) => (row ? out(flow.recordAgreedPrice(row as EntityRecord, Number(values.agreedPriceInr), s(values.agreedOn), ctx.user.id || ctx.user.employeeId, currentActor()), { message: 'The price is recorded. The buyer can see it.' }) : no('Record not found')),
+  saveFinancing: ({ values: all, row }) => {
+    const papers = Object.entries(all).filter(([k, v]) => k.startsWith('paper_') && v).map(([k, v]) => [k.slice(6), s(v)])
+    const values: Values = { ...Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('paper_'))), ...(papers.length ? { checklistHave: papers.filter(([, v]) => v === 'HAVE').map(([k]) => k), checklist: JSON.stringify(Object.fromEntries(papers)) } : {}) }
+    return out(row ? db.update('financingNeed', row.id, values, currentActor()) : db.create('financingNeed', { ...values, status: 'PENDING_SUPPORT_CALL', handoffCandidate: false, supportNote: '' }, currentActor()), { message: 'Saved. Support calls you about it.' })
+  },
+  recordPrice: ({ values, row, ctx }) => (row && !sellsIt(row, ctx) ? no('Only the owner or the broker of this land records the price.') : row ? out(flow.recordAgreedPrice(row as EntityRecord, Number(values.agreedPriceInr), s(values.agreedOn), ctx.user.id || ctx.user.employeeId, currentActor()), { message: 'The price is recorded. The buyer can see it.' }) : no('Record not found')),
   disputePrice: ({ values, row }) => (row ? out(flow.disputeAgreedPrice(row as EntityRecord, s(values.note), currentActor()), { message: 'Support checks the price before the deal moves on.' }) : no('Record not found')),
   requestMonitoring: ({ values, ctx }) => out(flow.requestMonitoring(s(values.listingId), ctx.user.id, currentActor(), s(values.planId), values.scopeAccepted === true), { message: 'Request received. Our team will confirm the area and set up visits.' }),
+  openRefund: ({ values, ctx }) => {
+    const order = db.get('paidServiceOrder', s(values.orderId))
+    if (order?.paymentBasis !== 'PAID') return { ok: false, errors: [], fieldErrors: { orderId: 'Nothing was paid for this order, so nothing can be given back.' } }
+    if (!(Number(values.amountInr) > 0) || Number(values.amountInr) > Number(order.amountInr)) return { ok: false, errors: [], fieldErrors: { amountInr: `The buyer paid ${Number(order.amountInr)} INR. You cannot give back more.` } }
+    if (db.all('refundCase').some((r) => r.orderId === order.id && r.status !== 'DENIED')) return { ok: false, errors: [], fieldErrors: { orderId: 'This order has a refund case already.' } }
+    const tx = db.all('paymentTransaction').find((t) => t.orderId === order.id && t.status === 'SUCCESS')
+    return out(db.create('refundCase', { ...values, status: 'REQUESTED', decidedBy: '', executedBy: '', decisionReason: '', requestedBy: ctx.user.employeeId, transactionId: s(tx?.id) }, currentActor()), { message: 'Refund case opened.' })
+  },
   /** Support adds land for an owner who called (Monitoring FR-001); the plan brings its name and how often we visit. */
   addMonitoring: ({ values, ctx }) => {
-    const plan = db.get('monitoringPlan', s(values.planId))
-    return out(db.create('monitoringSubscription', { ...values, planName: s(plan?.name), source: 'SUPPORT_CREATED', status: 'PENDING_SETUP', ownershipStatus: 'NOT_CHECKED', requestedBy: ctx.user.employeeId }, currentActor()), { message: 'Added. Check who owns the land next.' })
+    return inOneStep(() => {
+      const r = flow.requestMonitoring(s(values.listingId), s(values.ownerUserId), currentActor(), s(values.planId))
+      if (!r.ok) return out(r)
+      // The owner reads and accepts what monitoring covers; support cannot do it for them.
+      const u = db.update('monitoringSubscription', r.record.id, { source: 'SUPPORT_CREATED', requestedBy: ctx.user.employeeId, scopeAckAt: '', scopeAckVersion: '' }, currentActor())
+      if (!u.ok) return out(u)
+      db.notify({ recipientAccountId: s(values.ownerUserId), title: 'We set up monitoring for your land', body: 'Read what it covers and accept it, then we go on.', link: '/buyer/monitoring' })
+      return { ok: true, message: 'Added. Check who owns the land next.' }
+    })
   },
+  acceptScope: ({ row }) => (row ? out(db.update('monitoringSubscription', row.id, { scopeAckAt: nowIso(), scopeAckVersion: `${s(row.planName)}-v${s(db.get('monitoringPlan', s(row.planId))?.version ?? 1)}` }, currentActor()), { message: 'Thank you. We go on with it.' }) : no('Record not found')),
   recheck: ({ values, row }) => {
     const sub = db.get('monitoringSubscription', s(row?.subscriptionId || row?.id))
     if (!sub) return no('Record not found')
@@ -114,7 +134,7 @@ export const HANDLERS: Record<string, Handler> = {
     })
   },
   recheckHere: ({ values, ctx }) => HANDLERS.recheck({ values, ctx, row: db.get('fieldReport', s(ctx.params.id)) }),
-  addOwnershipProof: ({ values, row }) => out(db.create('ownershipProofDocument', { subscriptionId: row?.id, docType: s(values.docType), gcsPath: `gs://bhoomipe-private/proof/${nowMs()}.jpg`, sha256: String(s(values.photo).length), uploadedBy: me().accountId, uploadedAt: nowIso() }, currentActor()), { message: 'Paper added. Our team checks it.' }),
+  addOwnershipProof: ({ values, row }) => out(db.create('ownershipProofDocument', { subscriptionId: row?.id, docType: s(values.docType), gcsPath: s(values.photo) || `gs://bhoomipe-private/proof/${nowMs()}.jpg`, sha256: String(s(values.photo).length), uploadedBy: me().accountId, uploadedAt: nowIso() }, currentActor()), { message: 'Paper added. Our team checks it.' }),
   /** Demo payment: the buyer chooses how the payment service answers. TODO(real): gateway checkout. */
   pay: ({ values, row }) => {
     if (!row) return no('Record not found')
@@ -191,7 +211,7 @@ export const HANDLERS: Record<string, Handler> = {
   signInStaff: ({ values }) => {
     signInPersona(s(values.personaId))
     const e = db.get('employee', me().employeeId)
-    if (e?.status === 'DEACTIVATED') { signOut(); return { ok: true, to: '/staff/access-off' } }
+    if (e?.status === 'DEACTIVATED' || (e?.accessEndsAt && Date.parse(s(e.accessEndsAt)) + 86_400_000 < nowMs())) { signOut(); return { ok: true, to: '/staff/access-off' } }
     db.create('auditLog', { actorLabel: me().label, actorRole: me().role, action: 'employee.sign_in', targetType: 'employee', targetId: me().employeeId, fromState: '', toState: '', result: 'ALLOWED', detail: 'Company login (demo)', createdAt: nowIso() }, currentActor())
     return { ok: true, to: '/staff' }
   },
@@ -430,9 +450,9 @@ export const HANDLERS: Record<string, Handler> = {
     if (!flags.length) return { ok: false, errors: [], fieldErrors: { statusFlags: 'Pick what you found.' } }
     if (!flags.includes('NOT_VISITED') && !flags.includes('ACCESS_ISSUE') && !photos.length) return no('Add at least one photo of the land.')
     if (flags.some((f) => f !== 'OK') && s(values.fieldNotes).length < 10) return { ok: false, errors: [], fieldErrors: { fieldNotes: 'Write what you saw, in at least 10 letters.' } }
-    const located = photos.some((p) => p.geoLat != null)
+    const geoCheck = flow.photoPlace(photos, db.get('listing', s(row.listingId)))
     const today = nowIso()
-    const r = db.create('fieldReport', { listingId: row.listingId, subscriptionId: row.subscriptionId, reportKind: s(row.kind), reportedBy: ctx.user.employeeId, visitDate: today.slice(0, 10), statusFlags: flags, geoCheck: located ? 'WITHIN_TOLERANCE' : 'UNKNOWN', fieldNotes: s(values.fieldNotes), boundaryWalkOutcome: s(values.boundaryWalkOutcome), summary: '', adminStatus: 'PENDING', reviewedBy: '', rejectReason: '', submittedAt: today, mediaRetainUntil: '', taskId: row.id }, currentActor())
+    const r = db.create('fieldReport', { listingId: row.listingId, subscriptionId: row.subscriptionId, reportKind: s(row.kind), reportedBy: ctx.user.employeeId, visitDate: today.slice(0, 10), statusFlags: flags, geoCheck, siteCheckOutcome: s(values.siteCheckOutcome), fieldNotes: s(values.fieldNotes), boundaryWalkOutcome: s(values.boundaryWalkOutcome), summary: '', adminStatus: 'PENDING', reviewedBy: '', rejectReason: '', submittedAt: today, mediaRetainUntil: '', taskId: row.id }, currentActor())
     if (!r.ok) return out(r)
     for (const [n, p] of photos.entries()) {
       const x = db.create('fieldReportPhoto', { reportId: r.record.id, gcsPath: p.src, geoLat: p.geoLat, geoLng: p.geoLng, geoAccuracyM: null, capturedAt: today, sha256: `${p.src.length}-${n}`, sizeBytes: p.src.length, contentType: 'image/jpeg', duplicateOfPhotoId: '', retentionUntil: '', purgedAt: '' }, currentActor())
@@ -454,6 +474,7 @@ export const HANDLERS: Record<string, Handler> = {
     const photos = (draftOf(`photos:${row.id}`).photos as DraftPhoto[] | undefined) ?? []
     const level = s(values.confidenceLevel)
     if (level === 'FIELD_CHECKED' && !photos.some((p) => p.geoLat != null)) return no('“Field checked” needs at least one photo taken on the land with its place.')
+    if (level === 'FIELD_CHECKED' && flow.photoPlace(photos, db.get('listing', s(row.listingId))) === 'OUTSIDE_TOLERANCE') return no('The photos were taken more than 500 metres from the pin. Move the pin, or take the photos on the land.')
     for (const p of photos) {
       const x = flow.addListingPhoto(s(row.listingId), p.src, p.caption, 50, 50, currentActor())
       if (!x.ok) return out(x)
@@ -461,6 +482,9 @@ export const HANDLERS: Record<string, Handler> = {
     }
     const bnd = db.all('boundaryGeometry').find((b) => b.listingId === row.listingId)
     const patch = { confidenceLevel: level, source: 'FIELD_GEO_TAG', polygon: s(values.polygon) || s(bnd?.polygon), verifierNote: s(values.note), displayApproved: false }
+    const points = s(values.boundaryPoints).trim()
+    if (points && !points.split(/\n+/).every((x) => /^\s*-?\d{1,3}(\.\d+)?\s*,\s*-?\d{1,3}(\.\d+)?\s*$/.test(x))) return { ok: false, errors: [], fieldErrors: { boundaryPoints: 'Write each corner as: 20.29, 85.82' } }
+    if (points) patch.verifierNote = [patch.verifierNote, `Corners: ${points.replace(/\n+/g, '; ')}`].filter(Boolean).join('\n')
     const b = bnd ? db.update('boundaryGeometry', bnd.id, patch, currentActor()) : db.create('boundaryGeometry', { listingId: row.listingId, overlapFlag: false, mismatchSeverity: 'NONE', documentMapUnclear: false, verifierId: '', ...patch }, currentActor())
     if (!b.ok) return out(b)
     if (row.status === 'OPEN') { const a = db.update('fieldCheckTask', row.id, { status: 'ASSIGNED', assignedTo: ctx.user.employeeId }, currentActor()); if (!a.ok) return out(a) }
@@ -469,6 +493,12 @@ export const HANDLERS: Record<string, Handler> = {
     dropDraft(`photos:${row.id}`)
     return { ok: true, to: '/field/checks', message: 'Sent to the verification team.' }
   }),
+  /** The decision about the line keeps who decided and when (Boundary Validation FR-005). */
+  decideBoundary: ({ values, row, ctx }) => {
+    if (!row) return no('Record not found')
+    if (values.mismatchSeverity && values.mismatchSeverity !== 'NONE' && s(values.verifierNote).length < 10) return { ok: false, errors: [], fieldErrors: { verifierNote: 'Say in at least 10 letters what does not match.' } }
+    return out(db.update('boundaryGeometry', row.id, { ...values, verifierId: ctx.user.employeeId, reviewedBy: ctx.user.employeeId, reviewedAt: nowIso(), approvedAt: values.displayApproved ? nowIso() : '' }, currentActor()), { message: 'Saved with your name and the time.' })
+  },
   askFieldCheck: ({ values, row }) => out(flow.requestFieldCheck(s(row?.id), s(values.reason) || 'BOUNDARY_UNCLEAR', s(values.note), currentActor()), { message: 'The field team has the task.' }),
   addLeadByHand: (c) => {
     if (['SITE_VISIT', 'BOOKING'].includes(s(c.values.actionType)) && !c.values.listingId) return { ok: false, errors: [], fieldErrors: { listingId: 'Pick the land first.' } }
@@ -524,11 +554,14 @@ export const HANDLERS: Record<string, Handler> = {
   askAccessChange: ({ values, ctx }) => {
     const e = db.get('employee', s(values.employeeId))
     if (values.employeeId === ctx.user.employeeId) return { ok: false, errors: [], fieldErrors: { employeeId: 'You cannot ask for a change of your own access here.' } }
-    const r = db.create('permissionChangeRequest', { ...values, fromRole: s(e?.role), requestedBy: ctx.user.employeeId, approvedBy: '', status: 'PENDING', isAdminLevel: values.toRole === 'ADMIN' }, currentActor())
+    const admin = values.toRole === 'ADMIN' || e?.role === 'ADMIN'
+    const r = db.create('permissionChangeRequest', { ...values, fromRole: s(e?.role), requestedBy: ctx.user.employeeId, approvedBy: '', status: 'PENDING', isAdminLevel: admin }, currentActor())
+    // Only a change to or from Admin waits for a second Admin (User Onboarding PD-019).
+    if (r.ok && !admin && ctx.user.role === 'ADMIN') return out(db.transition('permissionChangeRequest', r.record.id, 'apply', {}, { role: 'ADMIN', label: 'System' }), { message: 'Done. The person has the new team now.', to: `/admin/access/requests/${r.record.id}` })
     return out(r, { to: r.ok ? `/admin/access/requests/${r.record.id}` : undefined })
   },
-  grantPermission: ({ values, ctx }) => out(db.create('userPermissionGrant', { ...values, userId: s(db.get('employee', s(ctx.params.id))?.linkedAccountId) || s(ctx.params.id), grantedBy: ctx.user.employeeId, approvedBy: '', changeRequestId: '', grantedAt: nowIso(), revokedAt: '', revokedBy: '' }, currentActor()), { message: 'Saved with your name and the time.' }),
-  revokeGrant: ({ row, ctx }) => (row ? out(db.update('userPermissionGrant', row.id, { revokedAt: nowIso(), revokedBy: ctx.user.employeeId }, currentActor()), { message: 'Access removed.' }) : no('Record not found')),
+  grantPermission: ({ values, ctx }) => ctx.params.id === ctx.user.employeeId ? no('You cannot give yourself more access. Ask another Admin.') : out(db.create('userPermissionGrant', { ...values, userId: s(db.get('employee', s(ctx.params.id))?.linkedAccountId) || s(ctx.params.id), grantedBy: ctx.user.employeeId, approvedBy: '', changeRequestId: '', grantedAt: nowIso(), revokedAt: '', revokedBy: '' }, currentActor()), { message: 'Saved with your name and the time.' }),
+  revokeGrant: ({ values, row, ctx }) => (row ? out(db.update('userPermissionGrant', row.id, { reason: [s(row.reason), s(values.why) ? `Ended: ${s(values.why)}` : ''].filter(Boolean).join(' '), revokedAt: nowIso(), revokedBy: ctx.user.employeeId }, currentActor()), { message: 'Access removed.' }) : no('Record not found')),
   employeeStep: ({ values, ctx }) => {
     saveDraft('employee', values)
     const next: Record<string, string> = { 'new-employee-role': 'details', 'new-employee-details': 'access', 'new-employee-access': 'review' }
@@ -551,6 +584,14 @@ export const HANDLERS: Record<string, Handler> = {
     const cell = (v: unknown) => `"${s(v).replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`
     device.save('audit-log.csv', ['createdAt,actorLabel,actorRole,action,targetType,targetId,result', ...rows.map((a) => [a.createdAt, a.actorLabel, a.actorRole, a.action, a.targetType, a.targetId, a.result].map(cell).join(','))].join('\n'))
     return { ok: true, message: `Export recorded (${rows.length} rows).` }
+  },
+  /** An approved rule is never changed: the change is the next version, and another Admin approves it (AI Assist FR-007). */
+  editGuardrail: ({ values, row, ctx }) => {
+    if (!row) return no('Record not found')
+    if (row.status === 'DRAFT') return out(db.update('aiGuardrail', row.id, values, currentActor()), { message: 'Saved.' })
+    const { id: _, ...old } = row
+    const r = db.create('aiGuardrail', { ...old, ...values, version: Number(row.version ?? 1) + 1, status: 'DRAFT', draftedBy: ctx.user.employeeId, approvedBy: '', approvedAt: '', disabledBy: '', disabledAt: '', disabledReason: '' }, currentActor())
+    return out(r, { message: 'Saved as a new draft. The rule in use stays until another Admin approves the draft.', to: r.ok ? `/admin/ai/features/${r.record.id}` : undefined })
   },
   hideSuggestion: ({ values, ctx }) => out(db.create('aiSuppression', { ...values, createdBy: ctx.user.employeeId, liftedBy: '', liftedAt: '' }, currentActor()), { message: 'Hidden from reviewers.' }),
   liftSuppression: ({ row, ctx }) => (row ? out(db.update('aiSuppression', row.id, { liftedBy: ctx.user.employeeId, liftedAt: nowIso() }, currentActor()), { message: 'Shown again.' }) : no('Record not found')),
@@ -579,9 +620,10 @@ export const HANDLERS: Record<string, Handler> = {
       // The step makes the packet; who gets it, for how long and with which code is settled here.
       const packet = db.all('handoffPacket').filter((x) => x.referralId === row.id).sort((a, b) => s(b.createdAt).localeCompare(s(a.createdAt)))[0]
       if (!packet) return no('The packet could not be made.')
-      return out(db.update('handoffPacket', packet.id, { contactId: s(c?.id), expiresAt: new Date(nowMs() + 7 * 86_400_000).toISOString(), accessCode: String(100000 + (nowMs() % 900000)), viewLimit: 3, viewsUsed: 0 }, currentActor()), { message: 'Handed over. The partner gets a link and, separately, a code.' })
+      return out(db.update('handoffPacket', packet.id, { contactId: s(c?.id), expiresAt: new Date(nowMs() + 7 * 86_400_000).toISOString(), accessCode: String(100000 + (nowMs() % 900000)), viewLimit: 3, viewsUsed: 0 }, currentActor()), { message: values.handoffChannel === 'ADMIN_MANUAL' ? readOut(row) : 'Handed over. The partner gets a link and, separately, a code.' })
     })
   },
+  readOutDetails: ({ row }) => (row ? { ok: true, message: readOut(row) } : no('Record not found')),
   answerConsent: ({ values, row, ctx }) => inOneStep(() => {
     if (!row) return no('Record not found')
     if (row.customerUserId !== ctx.user.id) return no('Only the customer can answer this.')
@@ -594,8 +636,10 @@ export const HANDLERS: Record<string, Handler> = {
     return out(db.update('referralConsent', given.id, { fieldsShared: list(values.fields), payloadHash: list(values.fields).join('|'), shareProfileId: s(values.shareProfileId), sessionId: ctx.user.sessionId, expiresAt: yes ? new Date(nowMs() + 30 * 86_400_000).toISOString() : '' }, currentActor()), { message: 'Thanks — your answer was recorded.' })
   }),
   withdrawConsent: ({ row }) => (row ? out(db.transition('partnerReferral', row.id, 'withdraw', {}, currentActor()), { message: 'Withdrawn. Nothing more is shared.' }) : no('Record not found')),
-  openHandoff: ({ values, row }) => inOneStep(() => {
+  openHandoff: ({ values, row }) => {
     if (!row) return no('Record not found')
+    const wrong = db.all('handoffAccessLog').filter((x) => x.packetId === row.id && x.event === 'OTP_FAILED').length
+    if (wrong >= 5) return no('Too many wrong codes. Ask BhoomiPe for a new link.')
     const late = Date.parse(s(row.expiresAt)) < nowMs() || Number(row.viewsUsed) >= Number(row.viewLimit) || Boolean(row.revokedAt)
     const right = s(values.code) === s(row.accessCode)
     db.create('handoffAccessLog', { packetId: row.id, event: late ? 'EXPIRED' : right ? 'OPENED' : 'OTP_FAILED', networkPrefix: 'demo', occurredAt: nowIso() }, currentActor())
@@ -603,7 +647,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (!right) return no('That code is not right.')
     saveDraft(`handoff:${row.id}`, { open: true })
     return out(db.update('handoffPacket', row.id, { viewsUsed: Number(row.viewsUsed) + 1 }, currentActor()))
-  }),
+  },
   acknowledgeHandoff: ({ row }) => inOneStep(() => {
     if (!row) return no('Record not found')
     db.create('handoffAccessLog', { packetId: row.id, event: 'ACKNOWLEDGED', networkPrefix: 'demo', occurredAt: nowIso() }, currentActor())
@@ -614,6 +658,22 @@ export const HANDLERS: Record<string, Handler> = {
   }),
   savePlan: ({ values, ctx }) => out(db.create('monitoringPlan', { ...values, planKey: s(values.name).toLowerCase().replace(/\W+/g, '_'), version: 1, packageKey: 'servicepackage_2', status: 'DRAFT', createdBy: ctx.user.employeeId, draftedBy: ctx.user.employeeId, approvedBy: '', approvedAt: '' }, currentActor()), { message: 'Draft saved. Another Admin approves it.' }),
   readNotice: ({ row }) => (row ? out(db.update('notification', row.id, { read: true }, currentActor())) : no('Record not found')),
+}
+
+/** Exactly the details the customer agreed to share, for a hand-off by phone (Partner Panel TR-008). */
+function readOut(referral: Row): string {
+  const given = db.all('referralConsent').find((c) => c.referralId === referral.id && c.decision === 'GRANTED' && !c.withdrawnAt)
+  const person = db.get('account', s(referral.customerUserId))
+  const place = db.get('geography', s(db.get('listing', s(referral.listingId))?.district))
+  const all: Record<string, string> = { name: s(person?.name), mobile: s(person?.mobile), district: s(place?.name), need: s(referral.referralType).toLowerCase().replace(/_/g, ' '), reason: s(referral.reason) }
+  const shared = list(given?.fieldsShared).filter((k) => all[k])
+  return shared.length ? `Say only this on the phone: ${shared.map((k) => `${k}: ${all[k]}`).join('; ')}.` : 'The customer has not agreed to share anything.'
+}
+/** The owner of the land of a deal, its broker, or the broker whose claim counts (Milestone PD-006). */
+function sellsIt(m: Row, ctx: Ctx): boolean {
+  const land = db.get('listing', s(m.listingId))
+  const { sellerId, brokerId } = ctx.user
+  return Boolean((sellerId && land?.sellerId === sellerId) || (brokerId && (land?.brokerId === brokerId || db.get('attributionClaim', s(m.brokerAttributionId))?.brokerId === brokerId)))
 }
 
 /** Why this partner cannot take the referral now, checked when it is chosen and again at hand-off (Partner Panel TR-004). */

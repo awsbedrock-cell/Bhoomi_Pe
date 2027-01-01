@@ -68,7 +68,8 @@
             "requiresMultiSource",
             "minSignals",
             "inputAllowlist"
-          ]
+          ],
+          "editDo": "editGuardrail"
         }
       }
     ],

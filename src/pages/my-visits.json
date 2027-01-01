@@ -49,7 +49,11 @@
         "entity": "siteVisit",
         "fields": [
           "listingId",
-          "requestedSlotAt"
+          "requestedSlotAt",
+          "scheduledAt",
+          "meetingPointText",
+          "coordinatorType",
+          "coordinatorUserId"
         ],
         "where": {
           "field": "buyerId",
@@ -68,7 +72,11 @@
           "columns": [
             "listingId",
             "buyerLabel",
-            "requestedSlotAt"
+            "requestedSlotAt",
+            "scheduledAt",
+            "meetingPointText",
+            "coordinatorType",
+            "coordinatorUserId"
           ]
         }
       },

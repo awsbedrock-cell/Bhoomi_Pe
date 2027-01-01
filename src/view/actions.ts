@@ -5,9 +5,10 @@ import { nav } from '../lib/nav'
 import { allHold, availableTransitions, type Ask } from '../lib/rules'
 import { metaOf } from '../store/registry'
 import { api, matches } from '../store/api'
+import { db } from '../store/store'
 import { currentActor } from '../store/session'
 import { takeStep } from '../store/steps'
-import { runHandler } from '../store/handlers'
+import { partnerProblem, runHandler } from '../store/handlers'
 import { mayFollow } from './context'
 import { checkFields, cleanValues, fieldsFor, startFrom } from './form'
 import { fillFrom, linkFrom } from './text'
@@ -24,7 +25,12 @@ export function perform(a: Action, values: Values, { entity, row, ctx }: About):
   const to = o.to ?? (a.to ? linkFrom(a.to, made, ctx) : '')
   return { ...o, to: to || undefined, ...(o.later ? { later: o.later.then((x) => (x.ok && !x.to && to ? { ...x, to } : x)) } : {}) }
 }
-const askField = (a: Ask): FieldDef => ({ key: a.key, label: t(a.label), input: a.input, required: a.input !== 'checkbox', options: a.options?.map((o) => ({ value: o, label: t(o.charAt(0) + o.slice(1).toLowerCase().replace(/_/g, ' ')) })) })
+/** Choices the rules of the step refuse anyway are not offered. */
+const allowed = (f: FieldDef, guards: readonly { field: string; op: string; value?: unknown }[] = []): FieldDef => {
+  const no = guards.filter((g) => g.field === f.key && g.op === 'notIn').flatMap((g) => g.value as string[])
+  return no.length ? { ...f, options: f.options?.filter((o) => !no.includes(o.value)) } : f
+}
+const askField = (a: Ask): FieldDef => a.from ? { ...fieldsFor(undefined, [{ key: a.key, label: a.label, input: a.input, options: a.from as never }])[0], required: a.input !== 'checkbox' && !a.optional } : ({ key: a.key, label: t(a.label), input: a.input, required: a.input !== 'checkbox' && !a.optional, options: a.options?.map((o) => ({ value: o, label: t(o.charAt(0) + o.slice(1).toLowerCase().replace(/_/g, ' ')) })) })
 
 /** Values the button brings along; `{ctx.user.employeeId}` becomes the person. */
 const presetOf = (a: Action, row: Row | undefined, ctx: Ctx): Values => Object.fromEntries(Object.entries(a.set ?? {}).map(([k, v]) => [k, typeof v === 'string' && v.includes('{') ? linkFrom(v, row, ctx) : v]))
@@ -33,7 +39,8 @@ export function pageStep(a: Action, about: About, key: string): Step | null {
   const { entity, row, ctx } = about
   if (a.show && !(row ? matches(a.show, row, ctx) : matches(a.show, { id: '' }, ctx))) return null
   if (a.to && !a.do && !a.to.includes('{') && !mayFollow(a.to, ctx.user.role)) return null
-  const fields = fieldsFor(a.of ?? entity, a.ask ?? [])
+  // Only partners who can really take this referral are offered (Partner Panel TR-004).
+  const fields = fieldsFor(a.of ?? entity, a.ask ?? []).map((f) => (f.key === 'partnerId' && entity === 'partnerReferral' && row ? { ...f, options: f.options?.filter((o) => { const p = db.get('partner', o.value); return p && !partnerProblem(row, p) }) } : f))
   return { key, label: fillFrom(a.label, entity, row, ctx), tone: a.tone ?? 'secondary', icon: a.icon, fields, start: { ...startFrom(fields, row), ...presetOf(a, row, ctx) }, confirm: a.confirm ? fillFrom(a.confirm, entity, row, ctx) : '', run: (values) => perform(a, values, about) }
 }
 /** The steps of a record this role may take now (data/<entity>.ts transitions). */
@@ -44,7 +51,7 @@ export function recordSteps(entity: string, row: Row, ctx: Ctx, only?: readonly 
   return availableTransitions(meta.transitions, row[meta.statusField ?? ''], ctx.user.role)
     .filter((x) => allHold(x.show, facts) && (!only || only.includes(x.action)) && !hide.includes(x.action))
     .map((x) => {
-      const fields = [...fieldsFor(entity, x.inputs ?? []).map((f) => ({ ...f, required: false })), ...(x.ask ?? []).map(askField)]
+      const fields = [...fieldsFor(entity, x.inputs ?? []).map((f) => ({ ...allowed(f, x.guards), required: false })), ...(x.ask ?? []).map(askField)]
       return {
         key: x.action, label: t(x.label), tone: x.tone === 'danger' ? 'danger' as const : 'primary' as const, fields, start: startFrom(fields, row), confirm: !fields.length && x.tone === 'danger' ? t('{label}: are you sure?', { label: t(x.label) }) : '',
         run: (values: Values): Outcome => {

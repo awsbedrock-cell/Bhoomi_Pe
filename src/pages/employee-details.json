@@ -111,10 +111,20 @@
         "component": "RecordHistory",
         "entity": "auditLog",
         "where": {
-          "field": "actorId",
-          "op": "eq",
-          "value": "ctx.params.id"
-        }
+          "any": [
+            {
+              "field": "targetId",
+              "op": "eq",
+              "value": "ctx.params.id"
+            },
+            {
+              "field": "actorId",
+              "op": "eq",
+              "value": "ctx.params.id"
+            }
+          ]
+        },
+        "props": {}
       }
     ]
   }

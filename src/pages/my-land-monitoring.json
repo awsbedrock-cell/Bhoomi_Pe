@@ -45,6 +45,32 @@
       },
       {
         "component": "Notice",
+        "entity": "recheckRequest",
+        "where": {
+          "all": [
+            {
+              "field": "ownerId",
+              "op": "eq",
+              "value": "ctx.user.id"
+            },
+            {
+              "field": "status",
+              "op": "in",
+              "value": [
+                "SUBMITTED",
+                "SCHEDULED"
+              ]
+            }
+          ]
+        },
+        "props": {
+          "when": "some",
+          "title": "A new check is in progress",
+          "text": "You can ask for the next one when this report is here."
+        }
+      },
+      {
+        "component": "Notice",
         "entity": "monitoringSubscription",
         "props": {
           "title": "What this is, and what it is not",
@@ -97,12 +123,64 @@
           "title": "My plans",
           "rowActions": [
             {
+              "label": "I accept what monitoring covers",
+              "tone": "primary",
+              "do": "acceptScope",
+              "show": {
+                "all": [
+                  {
+                    "field": "scopeAckAt",
+                    "op": "empty"
+                  },
+                  {
+                    "field": "status",
+                    "op": "nin",
+                    "value": [
+                      "ENDED",
+                      "NOT_SERVICEABLE"
+                    ]
+                  }
+                ]
+              },
+              "confirm": "We visit, take photos and tell you what we see. We do not guard the land, we do not survey it and we give no legal protection. Do you accept this?"
+            },
+            {
               "label": "Ask for a new check",
               "do": "recheck",
               "show": {
-                "field": "status",
-                "op": "eq",
-                "value": "ACTIVE"
+                "all": [
+                  {
+                    "field": "status",
+                    "op": "eq",
+                    "value": "ACTIVE"
+                  },
+                  {
+                    "field": "id",
+                    "op": "nin",
+                    "value": {
+                      "list": "monitoringFieldTask",
+                      "field": "subscriptionId",
+                      "where": {
+                        "all": [
+                          {
+                            "field": "kind",
+                            "op": "eq",
+                            "value": "RECHECK"
+                          },
+                          {
+                            "field": "status",
+                            "op": "in",
+                            "value": [
+                              "SCHEDULED",
+                              "ASSIGNED",
+                              "SUBMITTED"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
               },
               "ask": [
                 {
@@ -145,6 +223,12 @@
                       "label": "Tax receipt"
                     }
                   ]
+                },
+                {
+                  "key": "photo",
+                  "label": "Photo of the paper",
+                  "input": "photo",
+                  "required": true
                 }
               ]
             },
@@ -245,7 +329,7 @@
             {
               "key": "planId",
               "label": "Which plan?",
-              "input": "select",
+              "input": "choice",
               "required": true,
               "options": "@plans"
             },

@@ -135,6 +135,84 @@
                 "op": "neq",
                 "value": "VERIFIED"
               }
+            },
+            {
+              "label": "No result yet",
+              "where": {
+                "all": [
+                  {
+                    "field": "status",
+                    "op": "eq",
+                    "value": "SCHEDULED"
+                  },
+                  {
+                    "field": "scheduledAt",
+                    "op": "lt",
+                    "value": "ctx.resultDue"
+                  }
+                ]
+              }
+            },
+            {
+              "label": "The day has passed",
+              "where": {
+                "all": [
+                  {
+                    "field": "status",
+                    "op": "in",
+                    "value": [
+                      "REQUESTED",
+                      "PENDING_READINESS"
+                    ]
+                  },
+                  {
+                    "field": "requestedSlotAt",
+                    "op": "lt",
+                    "value": "ctx.now"
+                  }
+                ]
+              }
+            },
+            {
+              "label": "Not confirmed, and soon",
+              "where": {
+                "all": [
+                  {
+                    "field": "status",
+                    "op": "in",
+                    "value": [
+                      "REQUESTED",
+                      "PENDING_READINESS"
+                    ]
+                  },
+                  {
+                    "field": "requestedSlotAt",
+                    "op": "gte",
+                    "value": "ctx.now"
+                  },
+                  {
+                    "field": "requestedSlotAt",
+                    "op": "lt",
+                    "value": "ctx.confirmBy"
+                  }
+                ]
+              }
+            },
+            {
+              "label": "Change asked for",
+              "where": {
+                "field": "id",
+                "op": "in",
+                "value": {
+                  "list": "siteVisitChangeRequest",
+                  "field": "visitId",
+                  "where": {
+                    "field": "status",
+                    "op": "eq",
+                    "value": "OPEN"
+                  }
+                }
+              }
             }
           ],
           "columns": [
@@ -159,9 +237,27 @@
           "status"
         ],
         "where": {
-          "field": "status",
-          "op": "eq",
-          "value": "OPEN"
+          "all": [
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "OPEN"
+            },
+            {
+              "any": [
+                {
+                  "field": "ctx.user.role",
+                  "op": "neq",
+                  "value": "FIELD_AGENT"
+                },
+                {
+                  "field": "visitId.coordinatorUserId",
+                  "op": "eq",
+                  "value": "ctx.user.employeeId"
+                }
+              ]
+            }
+          ]
         },
         "props": {
           "title": "Changes asked for",
@@ -179,12 +275,31 @@
           "flaggedAt"
         ],
         "where": {
-          "field": "holdDecision",
-          "op": "eq",
-          "value": "PENDING"
+          "all": [
+            {
+              "field": "holdDecision",
+              "op": "eq",
+              "value": "PENDING"
+            },
+            {
+              "any": [
+                {
+                  "field": "ctx.user.role",
+                  "op": "neq",
+                  "value": "FIELD_AGENT"
+                },
+                {
+                  "field": "visitId.coordinatorUserId",
+                  "op": "eq",
+                  "value": "ctx.user.employeeId"
+                }
+              ]
+            }
+          ]
         },
         "props": {
-          "title": "Problems to decide"
+          "title": "Problems to decide",
+          "steps": true
         }
       }
     ]

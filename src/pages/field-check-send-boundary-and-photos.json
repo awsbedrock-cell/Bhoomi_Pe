@@ -84,6 +84,12 @@
               "options": "@confidence"
             },
             {
+              "key": "boundaryPoints",
+              "label": "Corner points, one on each line (latitude, longitude)",
+              "input": "textarea",
+              "max": 1000
+            },
+            {
               "key": "note",
               "label": "Notes",
               "input": "textarea",

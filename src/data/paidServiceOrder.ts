@@ -110,7 +110,6 @@ export const paidServiceOrderMeta: EntityMeta = {
   ],
   transitions: [
     { action: 'pay', label: 'Accept terms & pay', from: ['AWAITING_PAYMENT'], to: 'PENDING_PERMISSION', actors: ['BUYER', 'SELLER', 'BROKER'], inputs: ['termsAccepted'], guards: [{ field: 'termsAccepted', op: 'truthy', message: 'Accept the fee and terms before paying (FR-001)' }], set: { paymentBasis: { literal: 'PAID' }, paidAt: { now: true } }, effects: [
-      { kind: 'create', entity: 'paymentTransaction', values: { orderId: { field: 'id' }, gatewayRef: { template: 'PAY_{id}' }, amountInr: { field: 'amountInr' }, status: { literal: 'SUCCESS' }, duplicateOf: { literal: '' } } },
       { kind: 'update', entity: 'documentAccessRequest', foreignKey: 'paidServiceOrderId', where: [{ field: 'status', op: 'eq', value: 'PENDING_PAYMENT' }], values: { status: { literal: 'UNDER_REVIEW' } } },
     ], tone: 'primary', prdRef: 'Paid Services FR-001, FR-002, FR-003 (demo gateway: success)' },
     { action: 'payment_success', label: 'Payment succeeded', from: ['AWAITING_PAYMENT'], to: 'PENDING_PERMISSION', actors: ['SYSTEM', 'FINANCE'], guards: [{ field: 'termsAccepted', op: 'truthy', message: 'The buyer must accept the terms before paying' }], set: { paymentBasis: { literal: 'PAID' }, paidAt: { now: true } }, prdRef: 'Paid Services §17' },

@@ -104,8 +104,11 @@ export interface Effect {
 export interface Ask {
   key: string
   label: string
-  input: 'text' | 'textarea' | 'date' | 'datetime' | 'select' | 'checkbox'
+  input: 'text' | 'textarea' | 'date' | 'datetime' | 'select' | 'choice' | 'checkbox'
   options?: readonly string[]
+  optional?: boolean
+  /** A named list of view/form.ts (e.g. `@templates`) instead of fixed options. */
+  from?: string
 }
 
 export interface Transition {

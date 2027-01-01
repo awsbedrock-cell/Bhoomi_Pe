@@ -121,7 +121,10 @@
       },
       {
         "component": "PhotoPlan",
-        "entity": "fieldReportPhoto"
+        "entity": "fieldReportPhoto",
+        "props": {
+          "before": true
+        }
       },
       {
         "component": "EntityForm",

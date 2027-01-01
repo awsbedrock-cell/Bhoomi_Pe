@@ -13,7 +13,7 @@ export type Link = { to: string; label: string; icon: IconName; on: boolean; cou
 const TAB_NAME: Record<string, string> = { buy: 'Buy', map: 'Map', saved: 'Saved', sell: 'Sell', profile: 'Profile', signIn: 'Sign in', staffHome: 'Home', queue: 'Queue', find: 'Find' }
 type Item = [string, string, IconName]
 const GROUPS: { title: string; items: Item[] }[] = [
-  { title: 'Explore', items: [['/', 'Home', 'home'], ['/search', 'Search land', 'search'], ['/map', 'Map', 'map'], ['/reels', 'Reels', 'play'], ['/contact', 'Contact us', 'phone']] },
+  { title: 'Explore', items: [['/', 'Home', 'home'], ['/search', 'Search land', 'search'], ['/map', 'Map', 'map'], ['/reels', 'Reels', 'play'], ['/contact', 'Contact us', 'phone'], ['/roadmap', 'What we do today', 'check']] },
   { title: 'Buying', items: [['/buyer/saved', 'Saved land', 'heart'], ['/buyer/activity', 'My activity', 'list'], ['/buyer/visits', 'My visits', 'pin'], ['/buyer/document-requests', 'My document requests', 'doc'], ['/buyer/payments', 'My payments', 'grid'], ['/buyer/deals', 'My deals', 'check'], ['/buyer/financing', 'Help with a loan', 'grid'], ['/buyer/monitoring', 'Land monitoring', 'map']] },
   { title: 'Selling', items: [['/seller', 'My seller page', 'sell'], ['/seller/listings', 'My land', 'list'], ['/seller/documents', 'My papers', 'doc'], ['/seller/demand', 'Interest in my land', 'heart']] },
   { title: 'Broker work', items: [['/broker', 'My broker page', 'user'], ['/broker/work', 'My work', 'grid'], ['/broker/leads', 'Leads in my area', 'phone'], ['/broker/claims', 'My claims', 'doc'], ['/broker/deals', 'My deals', 'check'], ['/broker/payouts', 'My commission', 'grid'], ['/broker/share', 'Share a plot', 'open']] },

@@ -311,7 +311,9 @@ export function useViewer(p: BlockProps) {
   const req = p.entity === 'documentAccessRequest' ? p.row : db.get('documentAccessRequest', s(ctx.params.requestId))
   const doc = req ? db.get('listingDocument', s(req.docId)) : p.entity === 'listingDocument' ? p.row : undefined
   const ended = req ? Boolean(req.expiresAt) && Date.parse(s(req.expiresAt)) < nowMs() : false
-  const open = ctx.user.isStaff ? Boolean(doc) : req?.buyerId === ctx.user.id && req?.status === 'APPROVED' && !ended
+  const order = req ? db.get('paidServiceOrder', s(req.paidServiceOrderId)) : undefined
+  const paid = !order || (['PAID', 'WAIVED'].includes(s(order.paymentBasis)) && !['REFUND_REVIEW', 'ESCALATION', 'REFUNDED', 'CANCELLED'].includes(s(order.status)))
+  const open = ctx.user.isStaff ? Boolean(doc) : req?.buyerId === ctx.user.id && req?.status === 'APPROVED' && !ended && paid
   const days = req?.expiresAt ? Math.max(0, Math.ceil((Date.parse(s(req.expiresAt)) - nowMs()) / 86_400_000)) : 0
   return {
     open, title: doc ? wordOf(doc.documentType) : t('Document'), land: doc ? t(api.get('listing', s(doc.listingId))?.title ?? '') : '', why: open ? '' : t(ended ? 'Your time to read this paper has ended. Ask again if you still need it.' : 'This paper is not open for you. It opens when the payment and our check are done.'),
@@ -396,7 +398,8 @@ export function useMatrix() {
 export function useAi(p: BlockProps) {
   const ctx = ctxOf(p)
   const rows = p.entity === 'aiSuggestion' ? p.rows : api.list('aiSuggestion', (a) => a.listingId === ctx.params.id)
-  const items = rows.map((a) => {
+  const hiddenNow = (a: Row) => a.state === 'SUPPRESSED' || a.state === 'DISCARDED' || db.all('aiSuppression').some((x) => !x.liftedAt && (x.suggestionId === a.id || (!x.suggestionId && (!x.surface || x.surface === a.surface) && (x.suggestionType ? x.suggestionType === a.suggestionType : Boolean(x.surface)))))
+  const items = rows.filter((a) => !hiddenNow(a)).map((a) => {
     const steps = recordSteps('aiSuggestion', a, ctx).map((x) => ({ ...x, key: `${a.id}:${x.key}` }))
     const sources = db.all('aiSignal').filter((g) => g.suggestionId === a.id)
     return { id: a.id, kind: wordOf(a.suggestionType), text: t(a.content), label: valueText('aiSuggestion', 'assistLabel', a), state: statusOf('aiSuggestion', a), land: t(api.get('listing', s(a.listingId))?.title ?? ''), sources: t('{n} different sources', { n: s(a.distinctSourceFamilies) }), evidence: sources.map((g) => `${wordOf(g.sourceKind)}: ${wordOf(g.verdict)}`), answer: a.reviewerAction ? t('Your team answered: {answer}', { answer: wordOf(a.reviewerAction) }) : '', steps, to: p.to ? linkFrom(s(p.to), a, ctx) : '' }
@@ -413,6 +416,7 @@ export function useChecklist(p: BlockProps) {
   const docs = db.all('listingDocument').filter((d) => d.listingId === l.id)
   const ror = docs.find((d) => d.documentType === 'ROR')
   const b = db.all('boundaryGeometry').find((x) => x.listingId === l.id)
+  const crossing = [...((b?.overlapListingIds as string[] | undefined) ?? []), ...db.all('boundaryOverlapFlag').filter((x) => x.sourceListingId === l.id).map((x) => s(x.overlappingListingId)), ...db.all('boundaryOverlapFlag').filter((x) => x.overlappingListingId === l.id).map((x) => s(x.sourceListingId))].map((id) => api.get('listing', id)).filter((x): x is Row => Boolean(x))
   const refs = s(l.plotRefs).trim().toLowerCase()
   const same = db.all('listing').filter((x) => x.id !== l.id && refs && s(x.plotRefs).trim().toLowerCase() === refs)
   const cases = db.all('complaint').filter((c) => c.listingId === l.id && c.status !== 'CLOSED')
@@ -424,8 +428,8 @@ export function useChecklist(p: BlockProps) {
     { key: 'kyc', label: t('Owner’s identity'), state: seller?.kycStatus === 'KYC_APPROVED' || !seller ? 'ok' : 'bad', text: seller ? valueText('seller', 'kycStatus', seller as Row) : t('Listed by a broker'), to: seller ? to(`/admin/kyc/${seller.id}`) : '' },
     { key: 'ror', label: t('ROR paper'), state: ror?.reviewStatus === 'APPROVED' ? 'ok' : ror ? 'warn' : 'bad', text: ror ? wordOf(ror.reviewStatus) : t('Not uploaded'), to: ror ? to(`/admin/documents/${ror.id}`) : '' },
     { key: 'plot', label: t('Plot number'), state: refs ? 'ok' : 'warn', text: s(l.plotRefs) || t('Not given'), to: '' },
-    { key: 'map', label: t('Boundary'), state: b?.mismatchSeverity === 'MAJOR' ? 'bad' : b?.displayApproved ? 'ok' : 'warn', text: b ? valueText('boundaryGeometry', 'confidenceLevel', b as Row) : t('Not drawn'), to: to('/admin/boundary') },
-    { key: 'overlap', label: t('Overlap with other land'), state: b?.overlapFlag ? 'bad' : 'ok', text: t(b?.overlapFlag ? 'The line crosses another plot' : 'None found'), to: '' },
+    { key: 'map', label: t('Boundary'), state: b?.mismatchSeverity === 'MAJOR' ? 'bad' : b?.displayApproved ? 'ok' : 'warn', text: b ? [valueText('boundaryGeometry', 'confidenceLevel', b as Row), b.mismatchSeverity && b.mismatchSeverity !== 'NONE' ? t('Does not match the paper: {how}', { how: wordOf(b.mismatchSeverity) }) : '', t(b.verifierNote ?? '')].filter(Boolean).join('. ') : t('Not drawn'), to: to(b ? `/admin/boundary/${b.id}` : '/admin/boundary') },
+    { key: 'overlap', label: t('Overlap with other land'), state: b?.overlapFlag ? 'bad' : 'ok', text: b?.overlapFlag ? crossing.length ? t('The line crosses {land}', { land: crossing.map((x) => t(x.title)).join(', ') }) : t('The line crosses another plot') : t('None found'), to: crossing[0] ? to(`/admin/verification/${crossing[0].id}`) : '' },
     { key: 'same', label: t('Listed twice'), state: same.length ? 'bad' : 'ok', text: same.length ? same.map((x) => s(x.listingId || x.id)).join(', ') : t('No other listing of this plot'), to: '' },
     { key: 'dispute', label: t('Dispute'), state: declared ? 'bad' : cases.length ? 'warn' : 'ok', text: declared ? t('The owner says there is a dispute') : cases.length ? t('{n} open complaints', { n: cases.length }) : t('None known'), to: '' },
     { key: 'photos', label: t('Photos'), state: photos.some((m) => m.reviewStatus === 'APPROVED') ? 'ok' : 'warn', text: t('{n} photos, {ok} approved', { n: photos.length, ok: photos.filter((m) => m.reviewStatus === 'APPROVED').length }), to: '' },
@@ -460,7 +464,7 @@ export function useConsent(p: BlockProps) {
   const r = partnerSide ? db.get('partnerReferral', s(packet?.referralId)) : api.get('partnerReferral', s(ctx.params.referralId))
   const partner = db.get('partner', s(r?.partnerId))
   const given = db.all('referralConsent').find((c) => c.referralId === r?.id && c.decision === 'GRANTED' && !c.withdrawnAt)
-  const rule = db.all('documentSharingRule').find((x) => x.referralType === r?.referralType)
+  const rule = db.all('documentSharingRule').find((x) => x.referralType === r?.referralType && x.status === 'APPROVED')
   const allowed = (given?.fieldsShared as string[] | undefined) ?? (rule?.allowedFields as string[] | undefined)
   const keys = Array.isArray(allowed) && allowed.length ? allowed : SHARED
   const person = db.get('account', s(r?.customerUserId))
@@ -470,7 +474,7 @@ export function useConsent(p: BlockProps) {
   const until = partnerSide ? s(packet?.expiresAt) : s(given?.expiresAt) || new Date(nowMs() + 30 * 86_400_000).toISOString()
   const answer = (v: string) => ({ do: 'answerConsent', set: { answer: v, shareProfileId: s(rule?.id), fields: keys } })
   return {
-    part: s(p.part), hidden: !r || (partnerSide && !gate.open), title: t(partnerSide ? 'What the customer shares with you' : 'What we would share'), to: partner ? t(partner.name) : t('a partner'), why: t(r?.reason ?? ''), until: dateText(until),
+    part: s(p.part), hidden: !r || (partnerSide && (!gate.open || Boolean(packet?.revokedAt) || Date.parse(s(packet?.expiresAt)) < nowMs())), title: t(partnerSide ? 'What the customer shares with you' : 'What we would share'), to: partner ? t(partner.legalName) : t('a partner'), why: t(r?.reason ?? ''), until: dateText(until),
     fields: keys.map((k) => ({ label: wordOf(k), value: value[k] || '—' })), state: partnerSide ? (gate.done ? t('You have confirmed this.') : '') : given ? t('You said yes.') : r && !asked ? t('Nothing is asked from you here now.') : '', note: t(partnerSide ? 'Use these details only for this need. BhoomiPe records every opening.' : 'You can say no. You can also take a yes back later.'),
     actions: useSteps(partnerSide ? [packet && !gate.done ? pageStep({ label: 'I have the details', tone: 'primary', do: 'acknowledgeHandoff' }, { row: packet as Row, ctx }, 'ok') : null] : [
       r && mine && asked ? pageStep({ label: 'Yes, share these details', tone: 'primary', ...answer('GRANTED') }, { row: r as Row, ctx }, 'yes') : null, r && mine && asked ? pageStep({ label: 'No, do not share', ...answer('DECLINED') }, { row: r as Row, ctx }, 'no') : null,

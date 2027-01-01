@@ -71,8 +71,99 @@
               "input": "money"
             },
             {
-              "key": "checklistHave",
-              "label": "Papers you have"
+              "key": "paper_SALARY_SLIPS",
+              "label": "Salary slips",
+              "input": "choice",
+              "options": [
+                {
+                  "value": "HAVE",
+                  "label": "I have it"
+                },
+                {
+                  "value": "NOT_YET",
+                  "label": "Not yet"
+                },
+                {
+                  "value": "NOT_SURE",
+                  "label": "Not sure"
+                }
+              ]
+            },
+            {
+              "key": "paper_BANK_STATEMENTS",
+              "label": "Bank statements",
+              "input": "choice",
+              "options": [
+                {
+                  "value": "HAVE",
+                  "label": "I have it"
+                },
+                {
+                  "value": "NOT_YET",
+                  "label": "Not yet"
+                },
+                {
+                  "value": "NOT_SURE",
+                  "label": "Not sure"
+                }
+              ]
+            },
+            {
+              "key": "paper_ITR",
+              "label": "Itr",
+              "input": "choice",
+              "options": [
+                {
+                  "value": "HAVE",
+                  "label": "I have it"
+                },
+                {
+                  "value": "NOT_YET",
+                  "label": "Not yet"
+                },
+                {
+                  "value": "NOT_SURE",
+                  "label": "Not sure"
+                }
+              ]
+            },
+            {
+              "key": "paper_ID_PROOF",
+              "label": "Id proof",
+              "input": "choice",
+              "options": [
+                {
+                  "value": "HAVE",
+                  "label": "I have it"
+                },
+                {
+                  "value": "NOT_YET",
+                  "label": "Not yet"
+                },
+                {
+                  "value": "NOT_SURE",
+                  "label": "Not sure"
+                }
+              ]
+            },
+            {
+              "key": "paper_ADDRESS_PROOF",
+              "label": "Address proof",
+              "input": "choice",
+              "options": [
+                {
+                  "value": "HAVE",
+                  "label": "I have it"
+                },
+                {
+                  "value": "NOT_YET",
+                  "label": "Not yet"
+                },
+                {
+                  "value": "NOT_SURE",
+                  "label": "Not sure"
+                }
+              ]
             },
             {
               "key": "propertyPapers",

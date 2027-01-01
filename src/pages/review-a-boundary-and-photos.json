@@ -64,7 +64,8 @@
             "documentMapUnclear",
             "displayApproved",
             "verifierNote"
-          ]
+          ],
+          "do": "decideBoundary"
         }
       },
       {

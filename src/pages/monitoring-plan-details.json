@@ -99,13 +99,23 @@
         "entity": "ownershipProofDocument",
         "fields": [
           "docType",
+          "gcsPath",
           "uploadedBy",
           "uploadedAt"
         ],
         "where": {
-          "field": "subscriptionId",
-          "op": "eq",
-          "value": "ctx.params.id"
+          "all": [
+            {
+              "field": "subscriptionId",
+              "op": "eq",
+              "value": "ctx.params.id"
+            },
+            {
+              "field": "ctx.user.role",
+              "op": "eq",
+              "value": "ADMIN"
+            }
+          ]
         },
         "props": {
           "title": "Papers that show who owns it"

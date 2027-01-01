@@ -47,28 +47,33 @@
       },
       {
         "component": "Notice",
-        "entity": "milestoneGateCheck",
-        "where": {
-          "all": [
-            {
-              "field": "milestoneId",
-              "op": "eq",
-              "value": "ctx.params.id"
-            },
-            {
-              "field": "visitGate",
-              "op": "in",
-              "value": [
-                "WARN",
-                "FAIL"
-              ]
-            }
-          ]
-        },
+        "entity": "transactionMilestone",
+        "param": "id",
         "props": {
           "tone": "warning",
           "title": "We have no visit on record",
           "text": "See the land yourself before you agree on anything.",
+          "show": {
+            "field": "visitGate",
+            "op": "in",
+            "value": [
+              "WARN",
+              "FAIL"
+            ]
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "milestoneGateCheck",
+        "where": {
+          "field": "milestoneId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "We checked this deal",
+          "text": "Papers: {documentGate}. Disputes: {disputeGate}. Visit: {visitGate}. ({checkedAt})",
           "when": "some"
         }
       },
@@ -131,6 +136,23 @@
           "show": {
             "field": "estimatedNextContact",
             "op": "notEmpty"
+          },
+          "action": {
+            "label": "Talk to us",
+            "to": "/contact"
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "transactionMilestone",
+        "param": "id",
+        "props": {
+          "title": "We call you when there is news",
+          "text": "No day is planned yet. Questions before that? Use “Talk to us”.",
+          "show": {
+            "field": "estimatedNextContact",
+            "op": "empty"
           },
           "action": {
             "label": "Talk to us",

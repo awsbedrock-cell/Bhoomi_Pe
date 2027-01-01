@@ -88,14 +88,7 @@
           "to": "/admin/payments/refunds/{id}",
           "create": {
             "label": "Open a refund",
-            "do": "create",
-            "set": {
-              "status": "REQUESTED",
-              "decidedBy": "",
-              "executedBy": "",
-              "decisionReason": "",
-              "requestedBy": "{ctx.user.employeeId}"
-            },
+            "do": "openRefund",
             "ask": [
               {
                 "key": "orderId",

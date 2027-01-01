@@ -64,7 +64,15 @@
                 "field": "revokedAt",
                 "op": "empty"
               },
-              "confirm": "End this access now?"
+              "ask": [
+                {
+                  "key": "why",
+                  "label": "Why does it end?",
+                  "input": "textarea",
+                  "required": true,
+                  "max": 300
+                }
+              ]
             }
           ],
           "create": {

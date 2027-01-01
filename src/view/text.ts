@@ -44,6 +44,7 @@ export function valueText(entity: string, key: string, row: Row): string {
   if (typeof raw === 'number') return raw.toLocaleString('en-IN')
   const s = String(raw)
   if (isPicture(s)) return t('Photo')
+  if (s.startsWith('gs://')) return t('Kept in the safe store')
   if (/^\d{4}-\d\d-\d\dT/.test(s)) return dateText(s, true)
   if (/^\d{4}-\d\d-\d\d$/.test(s)) return dateText(s)
   if (/^[A-Z][A-Z0-9_]*$/.test(s) && s.length > 1) return wordOf(s)

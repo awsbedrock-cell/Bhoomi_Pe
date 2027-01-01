@@ -14,6 +14,14 @@ export default function PhotoPlan(p: BlockProps) {
     <View className="gap-s3">
       <Text accessibilityRole="header" className={H2}>{v.title}</Text>
       <Text className={SMALL}>{v.text}</Text>
+      {v.before.length ? (
+        <View className="gap-s2">
+          <Text className={STRONG}>{t('From the visits before')}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-s2">
+            {v.before.map((x) => <Image key={x.slice(-40)} source={imageSource(x)} accessibilityLabel={t('A photo from a visit before')} className="h-24 w-32 rounded-md bg-muted" />)}
+          </ScrollView>
+        </View>
+      ) : null}
       {v.slots.map((s) => (
         <View key={s.view} className="gap-s2 rounded-lg border-2 border-border bg-surface-raised p-s3">
           <Pressable testID={`photo-${s.view}`} role="button" accessibilityLabel={`${s.label}. ${t(s.photos.length ? 'Add another photo' : 'Add a photo')}`} onPress={() => void v.add(s.view)} className="min-h-[56px] flex-row items-center gap-s3">

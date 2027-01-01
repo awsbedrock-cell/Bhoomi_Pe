@@ -12,7 +12,7 @@ import { photosOf, runHandler } from '../store/handlers'
 import { LISTING_DRAFT, type DraftPhoto } from '../store/land'
 import { db, derived } from '../store/store'
 import { fieldsFor, useForm, type FormView } from './form'
-import { dateText, labelOf, titleOf, valueText, wordOf } from './text'
+import { dateText, isPicture, labelOf, titleOf, valueText, wordOf } from './text'
 import { nav } from '../lib/nav'
 import type { BlockProps, Ctx, Option, Row } from './types'
 
@@ -279,6 +279,7 @@ export function usePhotoPlan(p: BlockProps) {
     else { saveDraft(name, { photos: [...photosOf(name), next] }); setMessage('') }
   }
   return {
+    before: p.before && row ? db.all('fieldReportPhoto').filter((x) => { const r = db.get('fieldReport', s(x.reportId)); return r?.listingId === row.listingId && r?.adminStatus === 'APPROVED' && isPicture(x.gcsPath) }).slice(-6).map((x) => s(x.gcsPath)) : [],
     hidden: fresh && p.step !== ctx.params.step, title: t(p.title ?? 'Photos'), text: t(p.text ?? 'Add up to 10 photos and 3 short videos. We check them before buyers see them.'), message, add, videos,
     slots: MEDIA_VIEWS.map((view) => ({ view, label: t(NEEDED[view]), photos: photos.filter((x) => x.view === view) })), count: t('{n} of 10 photos · {v} of 3 videos', { n: photos.length, v: videos.length }),
     remove: now ? null : (x: DraftPhoto) => saveDraft(name, { photos: photosOf(name).filter((y) => y !== x) }),

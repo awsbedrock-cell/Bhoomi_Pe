@@ -110,7 +110,7 @@ export function useRecordActions(p: BlockProps): StepsView & { none: string; tit
   const row = p.row ?? p.rows[0]
   const own = ((p.actions as Action[] | undefined) ?? []).map((a, i) => pageStep(a, { entity, row, ctx }, `own${i}`))
   const edit = p.edit as (string | FieldDef)[] | undefined
-  const change = edit && row ? pageStep({ label: String(p.editLabel ?? 'Change details'), do: 'update', ask: edit as FieldDef[] }, { entity, row, ctx }, 'edit') : null
+  const change = edit && row && (!p.editFor || (p.editFor as string[]).includes(ctx.user.role)) ? pageStep({ label: String(p.editLabel ?? 'Change details'), do: String(p.editDo ?? 'update'), ask: edit as FieldDef[] }, { entity, row, ctx }, 'edit') : null
   const view = useSteps([...own, ...(row && p.steps !== false ? recordSteps(entity, row, ctx, p.only as string[] | undefined, p.hide as string[] | undefined) : []), change])
   return { ...view, none: t(p.none ?? 'There is nothing to do here for you now.'), title: t(p.title ?? '') }
 }

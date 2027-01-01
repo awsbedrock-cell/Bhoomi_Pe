@@ -121,6 +121,90 @@
                 "op": "eq",
                 "value": true
               }
+            },
+            {
+              "label": "Answer due within a day",
+              "where": {
+                "all": [
+                  {
+                    "field": "status",
+                    "op": "in",
+                    "value": [
+                      "OPEN",
+                      "PENDING_ACTION",
+                      "ESCALATED",
+                      "REOPENED"
+                    ]
+                  },
+                  {
+                    "field": "resolutionDueAt",
+                    "op": "notEmpty"
+                  },
+                  {
+                    "field": "resolutionDueAt",
+                    "op": "lt",
+                    "value": "ctx.soon"
+                  }
+                ]
+              }
+            },
+            {
+              "label": "No record linked",
+              "where": {
+                "all": [
+                  {
+                    "field": "status",
+                    "op": "in",
+                    "value": [
+                      "OPEN",
+                      "PENDING_ACTION",
+                      "ESCALATED",
+                      "REOPENED"
+                    ]
+                  },
+                  {
+                    "field": "listingId",
+                    "op": "empty"
+                  },
+                  {
+                    "field": "linkedVisitId",
+                    "op": "empty"
+                  },
+                  {
+                    "field": "linkedOrderId",
+                    "op": "empty"
+                  },
+                  {
+                    "field": "linkedClaimId",
+                    "op": "empty"
+                  }
+                ]
+              }
+            },
+            {
+              "label": "Several people reported it",
+              "where": {
+                "field": "reportCount",
+                "op": "gt",
+                "value": 1
+              }
+            },
+            {
+              "label": "Message not sent",
+              "where": {
+                "all": [
+                  {
+                    "field": "status",
+                    "op": "eq",
+                    "value": "PENDING_ACTION"
+                  },
+                  {
+                    "field": "communicationComplete",
+                    "op": "neq",
+                    "value": true
+                  }
+                ]
+              }
             }
           ],
           "create": {

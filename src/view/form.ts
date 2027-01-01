@@ -41,6 +41,7 @@ const NAMED: Record<string, () => Option[]> = {
   '@confidence': () => (entityField('boundaryGeometry', 'confidenceLevel').options ?? []),
   '@brokers': () => db.all('broker').filter((b) => b.status === 'KYC_APPROVED').map((b) => ({ value: b.id, label: String(b.name) })),
   '@articles': () => db.all('knowledgeArticle').filter((a) => a.status === 'PUBLISHED' || a.status === 'APPROVED').map((a) => ({ value: a.id, label: t(a.title) })),
+  '@templates': () => db.all('outcomeTemplate').filter((x) => x.status === 'APPROVED').map((x) => ({ value: x.id, label: `${wordOf(x.outcomeKind)} · ${wordOf(x.language)}`, text: String(x.body) })),
   '@leads': () => db.all('buyerLead').map((l) => ({ value: l.id, label: `${String(l.name || l.id)} · ${refTitle('listing', l.listingId)}` })),
   '@partners': () => db.all('partner').filter((p) => p.status === 'REVIEWED').map((p) => ({ value: p.id, label: t(p.legalName) })),
 }

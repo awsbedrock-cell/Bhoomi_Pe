@@ -9,6 +9,7 @@ export default function PhotoPlan(p: BlockProps) {
   return (
     <section className="space-y-s3">
       <div><h2 className="font-display text-lg font-bold text-content">{v.title}</h2><p className="text-sm text-content-subtle">{v.text}</p></div>
+      {v.before.length ? <div><h3 className="font-bold text-content">{t('From the visits before')}</h3><div className="mt-s2 flex flex-wrap gap-s2">{v.before.map((x) => <img key={x.slice(-40)} src={x} alt={t('A photo from a visit before')} className="h-20 w-24 rounded-md object-cover" />)}</div></div> : null}
       <ul className="grid gap-s3 sm:grid-cols-2">
         {v.slots.map((s) => (
           <li key={s.view} className="rounded-lg border-2 border-dashed border-border bg-surface-raised p-s3">

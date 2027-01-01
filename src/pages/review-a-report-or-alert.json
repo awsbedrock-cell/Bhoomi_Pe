@@ -53,9 +53,11 @@
           "rejectReason",
           "boundaryWalkOutcome",
           "recheckStatus",
-          "taskId"
+          "taskId",
+          "siteCheckOutcome"
         ],
-        "param": "id"
+        "param": "id",
+        "props": {}
       },
       {
         "component": "RecordDetail",
@@ -80,6 +82,7 @@
         "component": "RecordDetail",
         "entity": "fieldReportPhoto",
         "fields": [
+          "gcsPath",
           "capturedAt",
           "geoLat",
           "geoLng"
@@ -88,7 +91,8 @@
           "field": "reportId",
           "op": "eq",
           "value": "ctx.params.id"
-        }
+        },
+        "props": {}
       }
     ],
     "side": [

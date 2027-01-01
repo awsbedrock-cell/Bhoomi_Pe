@@ -11,19 +11,56 @@
     "mine": {
       "any": [
         {
-          "field": "buyerId",
-          "op": "eq",
-          "value": "ctx.user.id"
+          "all": [
+            {
+              "field": "buyerId",
+              "op": "notEmpty"
+            },
+            {
+              "field": "buyerId",
+              "op": "eq",
+              "value": "ctx.user.id"
+            }
+          ]
         },
         {
-          "field": "listingId.sellerId",
-          "op": "eq",
-          "value": "ctx.user.sellerId"
+          "all": [
+            {
+              "field": "listingId.sellerId",
+              "op": "notEmpty"
+            },
+            {
+              "field": "listingId.sellerId",
+              "op": "eq",
+              "value": "ctx.user.sellerId"
+            }
+          ]
         },
         {
-          "field": "listingId.brokerId",
-          "op": "eq",
-          "value": "ctx.user.brokerId"
+          "all": [
+            {
+              "field": "listingId.brokerId",
+              "op": "notEmpty"
+            },
+            {
+              "field": "listingId.brokerId",
+              "op": "eq",
+              "value": "ctx.user.brokerId"
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "field": "brokerAttributionId.brokerId",
+              "op": "notEmpty"
+            },
+            {
+              "field": "brokerAttributionId.brokerId",
+              "op": "eq",
+              "value": "ctx.user.brokerId"
+            }
+          ]
         },
         {
           "field": "ctx.user.isStaff",

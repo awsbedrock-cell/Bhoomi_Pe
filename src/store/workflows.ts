@@ -536,7 +536,7 @@ export function requestMonitoring(listingId: string, accountId: string, actor: A
     db.create('monitoringInterest', { userId: accountId, listingId, districtId: listing.district, talukaId: listing.taluka }, actor)
     return fail([S.workflows.monitoringNotServed])
   }
-  const order = pack ? db.create('paidServiceOrder', { buyerId: accountId, serviceType: 'MONITORING_PLAN', packageName: plan.name, packageId: pack.id, listingId, amountInr: pack.amountInr, inclusionsSnapshot: plan.scopeAndLimitations, status: 'AWAITING_PAYMENT', statusBeforeReview: '', paymentBasis: 'NONE', termsAccepted: false, waiverReason: '' }, actor) : undefined
+  const order = pack ? db.create('paidServiceOrder', { buyerId: accountId, serviceType: 'MONITORING_PLAN', packageName: plan.name, packageId: pack.id, listingId, amountInr: pack.amountInr, inclusionsSnapshot: plan.scopeAndLimitations, status: Number(pack.amountInr) ? 'AWAITING_PAYMENT' : 'READY_TO_DELIVER', statusBeforeReview: '', paymentBasis: Number(pack.amountInr) ? 'NONE' : 'WAIVED', termsAccepted: false, waiverReason: Number(pack.amountInr) ? '' : 'This plan is free of charge.' }, actor) : undefined
   if (order && !order.ok) return order
   const days = Number(plan.visitIntervalDays ?? 90)
   return db.create('monitoringSubscription', { listingId, ownerUserId: accountId, requestedBy: accountId, source: 'OWNER_REQUEST', planId: plan.id, planName: plan.name, visitFrequency: days <= 31 ? 'MONTHLY' : days <= 100 ? 'QUARTERLY' : 'HALF_YEARLY', status: 'PENDING_SETUP', ownershipStatus: 'NOT_CHECKED', serviceable: true, limited: false, limitationNote: '', opsOwnerId: '', paidServiceOrderId: order?.ok ? order.record.id : '', startDate: '', endedReason: '', scopeAckVersion: `${String(plan.planKey)}-v${String(plan.version)}`, scopeAckAt: nowIso() }, actor)
@@ -553,14 +553,14 @@ export function requestRecheck(subscription: EntityRecord, actor: Actor): WriteR
   const open = db.all('monitoringFieldTask').some((t) => t.subscriptionId === subscription.id && t.kind === 'RECHECK' && ['SCHEDULED', 'ASSIGNED'].includes(String(t.status)))
   if (open) return fail([S.workflows.recheckOpen])
   const res = db.create('monitoringFieldTask', { subscriptionId: subscription.id, listingId: subscription.listingId, kind: 'RECHECK', dueDate: new Date(nowMs() + 7 * 86_400_000).toISOString().slice(0, 10), assignedTo: '', status: 'SCHEDULED', requestedByOwner: true }, actor)
-  if (res.ok) db.notify({ recipientRole: 'FIELD_AGENT', title: S.workflows.recheckTitle, body: String(db.get('listing', String(subscription.listingId))?.title ?? ''), link: '/admin/monitoring' })
+  if (res.ok) db.notify({ recipientRole: 'FIELD_AGENT', title: S.workflows.recheckTitle, body: String(db.get('listing', String(subscription.listingId))?.title ?? ''), link: '/field/tasks' })
   return res
 }
 
 /** Verifier asks for a field check (Boundary Validation FR-004, FR-006). */
 export function requestFieldCheck(listingId: string, reason: string, note: string, actor: Actor): WriteResult {
   const res = db.create('fieldCheckTask', { listingId, reason, status: 'OPEN', assignedTo: '', outcome: '', note }, actor)
-  if (res.ok) db.notify({ recipientRole: 'FIELD_AGENT', title: S.workflows.fieldCheckTitle, body: String(db.get('listing', listingId)?.title ?? ''), link: '/admin/boundary' })
+  if (res.ok) db.notify({ recipientRole: 'FIELD_AGENT', title: S.workflows.fieldCheckTitle, body: String(db.get('listing', listingId)?.title ?? ''), link: '/field/checks' })
   return res
 }
 
@@ -604,10 +604,20 @@ export function refuseListingEdit(listing: EntityRecord, reason: string, actor: 
   if (reason.trim().length < 20) return fail([S.workflows.editReason])
   const res = db.update('listing', listing.id, { ...before, status: 'VERIFIED', decisionReason: reason.trim() }, actor)
   if (res.ok) {
-    db.create('verificationDecision', { listingId: listing.id, adminId: actor.id ?? '', decision: 'REJECTED', reason: reason.trim(), secondReviewerId: '', checklist: [], decidedAt: nowIso() }, actor)
+    db.create('verificationDecision', { listingId: listing.id, adminId: actor.id ?? '', decision: 'REJECTED', reason: reason.trim(), secondReviewerId: '', checklist: [], decidedAt: nowIso(), reviewChecklistSnapshot: JSON.stringify({ change: Object.keys(before) }) }, actor)
     db.notify({ recipientSellerId: String(listing.sellerId ?? ''), title: S.workflows.editRefusedTitle, body: String(listing.title), link: `/seller/listings/${listing.id}` })
   }
   return res
+}
+
+/** Were the photos taken on the land? 500 metres is a placeholder. TODO(real): the tolerance Operations sets (Remote Monitoring TR-009). */
+export function photoPlace(photos: readonly { geoLat: number | null; geoLng: number | null }[], listing: EntityRecord | undefined): 'WITHIN_TOLERANCE' | 'OUTSIDE_TOLERANCE' | 'UNKNOWN' {
+  const lat = Number(listing?.geoLat)
+  const lng = Number(listing?.geoLng)
+  const placed = photos.filter((p) => p.geoLat != null && p.geoLng != null)
+  if (!placed.length || !lat || !lng) return 'UNKNOWN'
+  const metres = (p: { geoLat: number | null; geoLng: number | null }) => Math.hypot((Number(p.geoLat) - lat) * 111_320, (Number(p.geoLng) - lng) * 111_320 * Math.cos((lat * Math.PI) / 180))
+  return placed.every((p) => metres(p) <= 500) ? 'WITHIN_TOLERANCE' : 'OUTSIDE_TOLERANCE'
 }
 
 /** Notify-me for an under-review document (Document Access FR-005). */

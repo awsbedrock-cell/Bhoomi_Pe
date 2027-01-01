@@ -29,6 +29,12 @@ export function dealChecks(m: EntityRecord): { documentGate: string; disputeGate
   }
 }
 
+/** What a step adds to the answers before the rules look at them. */
+const PREPARE: Record<string, (row: EntityRecord, values: Values) => Values> = {
+  // The outcome goes out in approved words; support may only add to them (Complaints TR-012).
+  'complaint.send_outcome': (_, v) => ({ ...v, _message: [s(db.get('outcomeTemplate', s(v._templateId))?.body), s(v._message).trim()].filter(Boolean).join('\n') }),
+}
+
 /** Looked at before the step: an answer stops it. */
 const BEFORE: Record<string, (row: EntityRecord, values: Values, actor: Actor) => string | void> = {
   'transactionMilestone.initiate_booking': (m, _, actor) => {
@@ -42,6 +48,8 @@ const BEFORE: Record<string, (row: EntityRecord, values: Values, actor: Actor) =
     const busy = db.all('monitoringSubscription').filter((x) => x.status === 'ACTIVE' && x.opsOwnerId && x.opsOwnerId === m.opsOwnerId).length
     return busy >= cap ? `This person looks after ${busy} plans already. The limit is ${cap}. Pick somebody else.` : undefined
   },
+  // After a suspension the old review does not count any more (Partner Panel §17).
+  'partner.review': (p) => (p.suspendedAt && !db.all('partnerReview').some((r) => r.partnerId === p.id && r.outcome === 'APPROVED' && s(r.recordedAt) > s(p.suspendedAt)) ? 'This partner was suspended. Another Admin must first record a new review that passed.' : undefined),
   'siteVisit.schedule': (v, values) => {
     const at = Date.parse(s(values.scheduledAt ?? v.scheduledAt))
     const who = s(values.coordinatorUserId ?? v.coordinatorUserId)
@@ -97,11 +105,12 @@ const AFTER: Record<string, (row: EntityRecord, before: EntityRecord, actor: Act
 /** Takes a step of a record, with everything that belongs to it. */
 export function takeStep(key: EntityKey, id: string, action: string, values: Values, actor: Actor): WriteResult {
   const row = db.get(key, id)
-  const may = row && (BEFORE[`${key}.${action}`]?.(row, values, actor) ?? '')
+  const given = row ? PREPARE[`${key}.${action}`]?.(row, values) ?? values : values
+  const may = row && (BEFORE[`${key}.${action}`]?.(row, given, actor) ?? '')
   if (may) return { ok: false, errors: [may], fieldErrors: {} }
   const before = db.get(key, id)
   return inOneStep((): WriteResult => {
-    const r = db.transition(key, id, action, values, actor)
+    const r = db.transition(key, id, action, given, actor)
     if (!r.ok || !before) return r
     const more = AFTER[`${key}.${action}`]?.(r.record, before, actor)
     return more && !more.ok ? more : r
