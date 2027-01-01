@@ -20,15 +20,36 @@
         "entity": "buyerRequirement",
         "props": {
           "title": "What does the buyer want?",
-          "do": "addRequirement",
+          "do": "leadWithWish",
           "label": "This is right, save it",
           "ask": [
             {
               "key": "leadId",
-              "label": "Which buyer?",
+              "label": "Which buyer? (leave empty for a new one)",
               "input": "select",
-              "required": true,
+              "required": false,
               "options": "@leads"
+            },
+            {
+              "key": "name",
+              "label": "Name of the buyer",
+              "input": "text",
+              "required": true,
+              "max": 80,
+              "if": {
+                "field": "leadId",
+                "op": "empty"
+              }
+            },
+            {
+              "key": "mobile",
+              "label": "Mobile number",
+              "input": "phone",
+              "required": true,
+              "if": {
+                "field": "leadId",
+                "op": "empty"
+              }
             },
             {
               "key": "preferredDistrict",

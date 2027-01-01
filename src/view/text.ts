@@ -7,6 +7,7 @@ import type { FieldMeta } from '../lib/entity'
 import { metaOf, REGISTRY } from '../store/registry'
 import { db, derived } from '../store/store'
 import { find } from '../store/api'
+import { draftOf } from '../store/draft'
 import type { Ctx, Row } from './types'
 
 const LOCALE = { EN: 'en-IN', HI: 'hi-IN', OD: 'or-IN' }
@@ -27,6 +28,9 @@ export function labelOf(entity: string, key: string): string {
 const WORDS: Record<string, string> = { VERIFIED: 'Live', KYC_APPROVED: 'ID approved', KYC_SUBMITTED: 'ID in review', KYC_PENDING: 'ID check not done', KYC_REJECTED: 'ID not approved', DOCUMENT_ACCESS: 'Documents', HI: 'Hindi', OD: 'Odia', EN: 'English', KN: 'Kannada', TE: 'Telugu', TA: 'Tamil', POA: 'Power of attorney', ROR: 'ROR' }
 export const wordOf = (code: unknown): string => t(WORDS[String(code)] ?? humanize(code))
 
+/** A picture kept in a field, such as the photo of an ID card. */
+export const isPicture = (v: unknown): boolean => typeof v === 'string' && /^(data:image|blob:|file:|content:)/.test(v)
+
 export function valueText(entity: string, key: string, row: Row): string {
   const raw = key in row ? row[key] : derived(entity as never, row as never)[key]
   const meta = fieldOf(entity, key)
@@ -39,6 +43,7 @@ export function valueText(entity: string, key: string, row: Row): string {
   if (meta?.input === 'date') return dateText(raw)
   if (typeof raw === 'number') return raw.toLocaleString('en-IN')
   const s = String(raw)
+  if (isPicture(s)) return t('Photo')
   if (/^\d{4}-\d\d-\d\dT/.test(s)) return dateText(s, true)
   if (/^\d{4}-\d\d-\d\d$/.test(s)) return dateText(s)
   if (/^[A-Z][A-Z0-9_]*$/.test(s) && s.length > 1) return wordOf(s)
@@ -66,7 +71,8 @@ export function fillFrom(text: unknown, entity: string | undefined, row: Row | u
   const vars: Record<string, unknown> = {}
   const named = raw.replace(/\{([\w.]+)\}/g, (_, path: string) => {
     const name = path.replace(/\./g, '_')
-    vars[name] = path.startsWith('ctx.') ? path.slice(4).split('.').reduce<unknown>((x, k) => (typeof x === 'string' ? find(x)?.[k] : (x as Record<string, unknown> | undefined)?.[k]), ctx) : row && entity ? follow(entity, row, path.split('.')) : ''
+    const [, , draft = '', key = ''] = path.startsWith('ctx.draft.') ? path.split('.') : []
+    vars[name] = draft ? draftOf(draft)[key] ?? '' : path.startsWith('ctx.') ? path.slice(4).split('.').reduce<unknown>((x, k) => (typeof x === 'string' ? find(x)?.[k] : (x as Record<string, unknown> | undefined)?.[k]), ctx) : row && entity ? follow(entity, row, path.split('.')) : ''
     return `{${name}}`
   })
   return Object.keys(vars).length ? t(named, vars) : t(raw)

@@ -49,7 +49,7 @@
             },
             {
               "key": "consent",
-              "label": "BhoomiPe may call me about this",
+              "label": "I consent to BhoomiPe contacting me about this. By proceeding, I accept the Terms and Privacy Policy.",
               "input": "checkbox",
               "required": true
             }
@@ -61,6 +61,24 @@
           },
           "do": "sendRequest",
           "label": "Ask for a call"
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "buyerLead",
+        "props": {
+          "title": "Confirm your number (you may skip this)",
+          "draft": "ask",
+          "do": "confirmNumber",
+          "label": "Confirm",
+          "ask": [
+            {
+              "key": "code",
+              "label": "The 6-digit code we sent you",
+              "input": "code",
+              "required": true
+            }
+          ]
         }
       }
     ]

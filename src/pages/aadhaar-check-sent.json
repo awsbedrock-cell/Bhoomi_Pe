@@ -3,7 +3,7 @@
   "route": "/seller/id-check/sent",
   "layout": "StepLayout",
   "title": "We are checking your identity",
-  "access": "seller",
+  "access": "lister",
   "parent": "/seller",
   "slots": {
     "top": [
@@ -33,7 +33,21 @@
             },
             {
               "label": "Go to my land",
-              "to": "/seller"
+              "to": "/seller",
+              "show": {
+                "field": "ctx.user.role",
+                "op": "eq",
+                "value": "SELLER"
+              }
+            },
+            {
+              "label": "Go to my broker page",
+              "to": "/broker",
+              "show": {
+                "field": "ctx.user.role",
+                "op": "eq",
+                "value": "BROKER"
+              }
             }
           ]
         }

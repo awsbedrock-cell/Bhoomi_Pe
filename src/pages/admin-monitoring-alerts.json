@@ -30,7 +30,7 @@
               "tone": "warning"
             },
             {
-              "label": " c o n f i r m e d",
+              "label": "Confirmed",
               "where": {
                 "field": "reviewStatus",
                 "op": "eq",

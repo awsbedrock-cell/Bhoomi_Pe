@@ -139,6 +139,10 @@
             "district",
             "completeness",
             "updatedAt"
+          ],
+          "filters": [
+            "status",
+            "district"
           ]
         }
       }

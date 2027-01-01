@@ -6,7 +6,7 @@ import { allHold, availableTransitions, type Ask } from '../lib/rules'
 import { metaOf } from '../store/registry'
 import { api, matches } from '../store/api'
 import { currentActor } from '../store/session'
-import { db } from '../store/store'
+import { takeStep } from '../store/steps'
 import { runHandler } from '../store/handlers'
 import { mayFollow } from './context'
 import { checkFields, cleanValues, fieldsFor, startFrom } from './form'
@@ -48,7 +48,7 @@ export function recordSteps(entity: string, row: Row, ctx: Ctx, only?: readonly 
       return {
         key: x.action, label: t(x.label), tone: x.tone === 'danger' ? 'danger' as const : 'primary' as const, fields, start: startFrom(fields, row), confirm: !fields.length && x.tone === 'danger' ? t('{label}: are you sure?', { label: t(x.label) }) : '',
         run: (values: Values): Outcome => {
-          const r = db.transition(entity as never, row.id, x.action, values, currentActor())
+          const r = takeStep(entity as never, row.id, x.action, values, currentActor())
           return r.ok ? { ok: true, id: row.id, message: t('{label}: done.', { label: t(x.label) }) } : { ok: false, errors: r.errors, fieldErrors: r.fieldErrors }
         },
       }

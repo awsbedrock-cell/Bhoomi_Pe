@@ -21,7 +21,7 @@ export default function TrustContentList(p: BlockProps) {
       ))}
       {v.clips.length ? null : <Text className={SMALL}>{v.empty}</Text>}
       <Modal open={Boolean(v.open)} title={v.open?.title} onClose={v.close}>
-        {v.open ? <><Image source={imageSource(v.open.photo)} resizeMode="cover" className="h-52 w-full rounded-md" /><Badge text={v.open.kind} /><Text className={BODY}>{v.open.text}</Text><Text className={SMALL}>{t('Playing a sample. The real clip comes with the video service.')}</Text></> : null}
+        {v.open ? <><Image source={imageSource(v.open.photo)} resizeMode="cover" className="h-52 w-full rounded-md" /><Badge text={v.open.kind} /><Text className={SMALL}>{[v.open.language, t('From {source}, {date}', { source: v.open.source, date: v.open.date })].filter(Boolean).join(' · ')}</Text><Text className={BODY}>{v.open.text}</Text><Text className={SMALL}>{t('Playing a sample. The real clip comes with the video service.')}</Text></> : null}
       </Modal>
     </Card>
   )

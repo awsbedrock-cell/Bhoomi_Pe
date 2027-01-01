@@ -1,0 +1,109 @@
+/**
+ * store/steps.ts — taking a step of a record. What a step needs and does is data in data/<entity>.ts; a few steps
+ * also have to look at several records at once, and that part is here. Everything happens together or not at all.
+ */
+import { nowIso, nowMs } from '../lib/clock'
+import type { EntityRecord } from '../lib/entity'
+import type { EntityKey } from './registry'
+import { db, inOneStep, type Actor, type WriteResult } from './store'
+import { attributionFor } from './workflows'
+
+type Values = Record<string, unknown>
+const s = (v: unknown): string => (v == null ? '' : String(v))
+const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : [])
+const newest = (key: EntityKey, test: (r: EntityRecord) => boolean) => db.all(key).filter(test).at(-1)
+const DAY = 86_400_000
+
+/** The three checks of a deal as they stand now (Milestone FR-003). The payment check stays blocked in this phase. */
+export function dealChecks(m: EntityRecord): { documentGate: string; disputeGate: string; visitGate: string } {
+  const ror = db.all('listingDocument').filter((d) => d.listingId === m.listingId && d.documentType === 'ROR')
+  const fight = db.all('attributionDispute').some((d) => d.listingId === m.listingId && ['OPEN', 'PENDING', 'ESCALATED', 'APPEALED'].includes(s(d.status)))
+    || db.all('verificationNextAction').some((a) => a.listingId === m.listingId && a.decision === 'DISPUTE' && a.status === 'OPEN')
+    || db.all('complaint').some((c) => c.listingId === m.listingId && c.priority === 'CRITICAL' && !['CLOSED', 'MERGED'].includes(s(c.status)))
+  const seen = db.all('siteVisit').some((v) => v.listingId === m.listingId && v.status === 'COMPLETED' && (m.leadId ? v.leadId === m.leadId || v.buyerId === m.buyerId : v.buyerId === m.buyerId))
+  const over = (gate: string) => db.all('gateCheckOverride').some((o) => o.gate === gate && db.get('milestoneGateCheck', s(o.gateCheckId))?.milestoneId === m.id)
+  const now = (gate: string, state: string) => (state === 'FAIL' && over(gate) ? 'WARN' : state)
+  return {
+    documentGate: now('DOCUMENT', ror.some((d) => d.reviewStatus === 'APPROVED') ? 'PASS' : ror.length && ror.every((d) => d.reviewStatus === 'REJECTED') ? 'FAIL' : 'WARN'),
+    disputeGate: now('DISPUTE', fight ? 'FAIL' : 'PASS'), visitGate: seen ? 'PASS' : 'WARN',
+  }
+}
+
+/** Looked at before the step: an answer stops it. */
+const BEFORE: Record<string, (row: EntityRecord, values: Values, actor: Actor) => string | void> = {
+  'transactionMilestone.initiate_booking': (m, _, actor) => {
+    // The result is kept also when the step is then refused, so an Admin sees which check failed.
+    const gates = dealChecks(m)
+    db.update('transactionMilestone', m.id, { ...gates, updatedAt: nowIso() }, actor)
+    db.create('milestoneGateCheck', { milestoneId: m.id, transitionId: '', ...gates, paymentGate: 'BLOCKED', checkedAt: nowIso() }, actor)
+  },
+  'monitoringSubscription.activate': (m) => {
+    const cap = Number(db.all('appSetting')[0]?.monitoringPlansPerAgent ?? 40)
+    const busy = db.all('monitoringSubscription').filter((x) => x.status === 'ACTIVE' && x.opsOwnerId && x.opsOwnerId === m.opsOwnerId).length
+    return busy >= cap ? `This person looks after ${busy} plans already. The limit is ${cap}. Pick somebody else.` : undefined
+  },
+  'siteVisit.schedule': (v, values) => {
+    const at = Date.parse(s(values.scheduledAt ?? v.scheduledAt))
+    const who = s(values.coordinatorUserId ?? v.coordinatorUserId)
+    const clash = db.all('siteVisit').find((x) => x.id !== v.id && x.status === 'SCHEDULED' && x.coordinatorUserId === who && Math.abs(Date.parse(s(x.scheduledAt)) - at) < 2 * 3_600_000)
+    return clash && values._clash !== true ? `This person has another visit within two hours (${s(db.get('listing', s(clash.listingId))?.title)}). Change the time, or tick “Plan it anyway”.` : undefined
+  },
+}
+
+/** A claim that counts has a deal (Dispute Resolution FR-003, Deal Dashboard FR-001). */
+export function dealFor(claim: EntityRecord | undefined, actor: Actor): WriteResult | void {
+  if (!claim?.listingId || db.all('deal').some((d) => d.attributionClaimId === claim.id)) return
+  return db.create('deal', { attributionClaimId: claim.id, brokerId: claim.brokerId, listingId: claim.listingId, stage: 'LEAD', previousStage: '', status: 'ACTIVE', commissionStatus: 'PENDING_RULE', blockerCategory: '', internalNotes: '', updatedAt: nowIso(), lastUpdatedByAdminId: actor.id ?? '' }, actor)
+}
+const tellBrokers = (d: EntityRecord, actor: Actor): WriteResult | void => {
+  const won = ['WINNER', 'SPLIT_MANUAL'].includes(s(d.outcome)) && d.status === 'RESOLVED' ? s(d.winningClaimId) : ''
+  for (const id of list(d.claimIds)) {
+    const claim = db.get('attributionClaim', id)
+    if (claim) db.notify({ recipientBrokerId: s(claim.brokerId), title: id === won ? 'The dispute is decided: your claim counts' : 'The dispute is decided: your claim does not count', body: id === won ? 'You find the deal under “My deals”.' : 'You can appeal within 30 days.', link: `/broker/claims/${id}` })
+  }
+  return won ? dealFor(db.get('attributionClaim', won), actor) : undefined
+}
+/** Done with the step. A failed write undoes the step. */
+const AFTER: Record<string, (row: EntityRecord, before: EntityRecord, actor: Actor) => WriteResult | void> = {
+  'attributionDispute.resolve': (d, _, actor) => tellBrokers(d, actor),
+  'attributionDispute.resolve_escalated': (d, _, actor) => tellBrokers(d, actor),
+  'attributionDispute.reject': (d, _, actor) => tellBrokers(d, actor),
+  'attributionDispute.reject_escalated': (d, _, actor) => tellBrokers(d, actor),
+  'buyerLead.route_booking': (l, _, actor) => {
+    const m = newest('transactionMilestone', (x) => x.leadId === l.id)
+    return m ? db.update('transactionMilestone', m.id, { brokerAttributionId: attributionFor(s(l.listingId), s(l.mobile)) }, actor) : undefined
+  },
+  'transactionMilestone.override_checks': (m, was, actor) => {
+    const made = newest('gateCheckOverride', (o) => db.get('milestoneGateCheck', s(o.gateCheckId))?.milestoneId === m.id)
+    const failed = [['DOCUMENT', was.documentGate], ['DISPUTE', was.disputeGate]].filter(([, v]) => v === 'FAIL').map(([k]) => s(k))
+    if (!made || !failed.length) return
+    const first = db.update('gateCheckOverride', made.id, { gate: failed[0] }, actor)
+    return first.ok && failed[1] ? db.create('gateCheckOverride', { gateCheckId: made.gateCheckId, gate: failed[1], adminId: made.adminId, reason: made.reason }, actor) : first
+  },
+  /** The visits of the whole term are planned at once, at the pace of the plan (Remote Monitoring TR-008). */
+  'monitoringSubscription.activate': (m, _, actor) => {
+    const plan = db.get('monitoringPlan', s(m.planId))
+    const every = Number(plan?.visitIntervalDays ?? { MONTHLY: 30, QUARTERLY: 90, HALF_YEARLY: 180 }[s(m.visitFrequency)] ?? 90)
+    const first = newest('monitoringFieldTask', (t) => t.subscriptionId === m.id && t.kind === 'ROUTINE')
+    const on = (n: number) => new Date(nowMs() + n * every * DAY).toISOString()
+    if (first) { const r = db.update('monitoringFieldTask', first.id, { dueDate: on(1) }, actor); if (!r.ok) return r }
+    for (let n = 2; n * every <= Number(plan?.termDays ?? 365); n++) {
+      const r = db.create('monitoringFieldTask', { subscriptionId: m.id, listingId: m.listingId, kind: 'ROUTINE', dueDate: on(n), assignedTo: '', status: 'SCHEDULED', requestedByOwner: false, createdBy: actor.id ?? '' }, actor)
+      if (!r.ok) return r
+    }
+  },
+}
+
+/** Takes a step of a record, with everything that belongs to it. */
+export function takeStep(key: EntityKey, id: string, action: string, values: Values, actor: Actor): WriteResult {
+  const row = db.get(key, id)
+  const may = row && (BEFORE[`${key}.${action}`]?.(row, values, actor) ?? '')
+  if (may) return { ok: false, errors: [may], fieldErrors: {} }
+  const before = db.get(key, id)
+  return inOneStep((): WriteResult => {
+    const r = db.transition(key, id, action, values, actor)
+    if (!r.ok || !before) return r
+    const more = AFTER[`${key}.${action}`]?.(r.record, before, actor)
+    return more && !more.ok ? more : r
+  })
+}

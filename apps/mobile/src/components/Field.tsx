@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Pressable, Text, TextInput, View } from 'react-native'
+import { Image, Pressable, Text, TextInput, View } from 'react-native'
+import { device } from '@shared/lib/device'
 import { t } from '@shared/lib/i18n'
 import type { FieldDef, Option, Values } from '@shared/view/types'
 import { BAD, SMALL } from '@mobile/lib/look'
@@ -81,6 +82,12 @@ export default function Field({ field, value, error, onChange, form }: Props) {
         : field.input === 'multi' ? <ChoiceList many options={field.options ?? []} value={Array.isArray(value) ? value.map(String) : []} onPick={set} label={field.label} />
         : field.input === 'datetime' ? <DateTimeChoice value={text} onPick={set} label={field.label} />
         : field.input === 'date' ? date()
+        : field.input === 'photo' ? (
+          <View className="gap-s2">
+            {text ? <Image source={{ uri: text }} accessibilityLabel={field.label} resizeMode="cover" className="h-48 w-full rounded-md" /> : null}
+            <Pressable testID={`field-${field.key}`} role="button" accessibilityLabel={`${t(text ? 'Take another photo' : 'Add a photo')}: ${field.label}`} onPress={() => void device.pickPhoto().then((p) => p && set(p.src))} className={`${BOX} ${edge} justify-center`}><Icon name="camera" color="primaryStrong" /><Text className="text-base font-bold text-primary-strong">{t(text ? 'Take another photo' : 'Add a photo')}</Text></Pressable>
+          </View>
+        )
         : field.input === 'readonly' ? <Text className="rounded-md bg-muted p-s3 text-base text-content">{text || '—'}</Text>
         : plain()}
       {foot}

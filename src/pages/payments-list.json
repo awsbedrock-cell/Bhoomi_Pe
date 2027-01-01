@@ -33,7 +33,7 @@
               "tone": "warning"
             },
             {
-              "label": " d e l i v e r e d",
+              "label": "Delivered",
               "where": {
                 "field": "status",
                 "op": "eq",

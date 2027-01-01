@@ -5,11 +5,12 @@ import { humanize } from '../lib/format'
 import { metaOf } from '../store/registry'
 import { api, matches } from '../store/api'
 import { db } from '../store/store'
+import { useDraft } from '../store/draft'
 import { useForm, fieldsFor, startFrom, type FormView } from './form'
 import { nav } from '../lib/nav'
 import { mayFollow } from './context'
 import { pageStep, perform, recordSteps, useSteps, type StepsView } from './actions'
-import { dateText, fieldOf, fillFrom, labelOf, linkFrom, statusOf, titleOf, valueText, wordOf } from './text'
+import { dateText, fieldOf, fillFrom, labelOf, linkFrom, statusOf, titleOf, valueText, wordOf, isPicture } from './text'
 import type { Action, BlockProps, Condition, Ctx, FieldDef, Row, Values } from './types'
 import type { Tone } from '../config/statusTones'
 
@@ -76,7 +77,7 @@ export function useTable(block: BlockProps): Table {
   }
 }
 
-export type DetailView = { title: string; single: boolean; empty: string; records: { id: string; title: string; status: Line['status']; cells: (Cell & { to: string })[]; to: string }[] }
+export type DetailView = { title: string; single: boolean; empty: string; records: { id: string; title: string; status: Line['status']; cells: (Cell & { to: string; picture: string })[]; to: string }[] }
 const LINKS: Record<string, string> = { listing: '/listings/{id}', seller: '/admin/kyc/{id}', broker: '/admin/kyc/brokers/{id}', account: '/admin/accounts/{id}', employee: '/admin/employees/{id}', buyerLead: '/admin/buyer-requests/{id}', siteVisit: '/admin/site-visits/{id}', complaint: '/admin/complaints/{id}', paidServiceOrder: '/admin/payments/orders/{id}', attributionClaim: '/admin/brokers/claims/{id}', attributionDispute: '/admin/brokers/disputes/{id}', monitoringSubscription: '/admin/monitoring/plans/{id}', fieldReport: '/admin/monitoring/reports/{id}', partner: '/admin/partners/{id}', partnerReferral: '/admin/partners/referrals/{id}', deal: '/admin/brokers/deals/{id}', role: '/admin/access/roles/{id}', listingDocument: '/admin/documents/{id}', commissionRule: '/admin/brokers/commission-rules/{id}' }
 /** RecordDetail: the record of the page (`param`), or records that belong to it (`where`). */
 export function useDetail(p: BlockProps): DetailView {
@@ -95,7 +96,7 @@ export function useDetail(p: BlockProps): DetailView {
         cells: keys.filter((k) => k !== meta.statusField && (single || k !== meta.titleField)).map((key) => {
           const ref = fieldOf(entity, key)?.ref
           const at = ref && LINKS[ref] && typeof row[key] === 'string' && row[key] ? linkFrom(LINKS[ref], { id: String(row[key]) }, ctx) : ''
-          return { key, label: labelOf(entity, key), value: valueText(entity, key, row), to: at && mayFollow(at, ctx.user.role) ? at : '' }
+          return { key, label: labelOf(entity, key), value: valueText(entity, key, row), to: at && mayFollow(at, ctx.user.role) ? at : '', picture: isPicture(row[key]) ? String(row[key]) : '' }
         }).filter((c) => c.value !== '—' || single),
       }
     }),
@@ -166,7 +167,8 @@ export function useEntityForm(p: BlockProps): FormView & { title: string; label:
     send: (values) => perform({ label: '', do: String(p.do ?? (row ? 'update' : 'create')), set: p.fixed as Values | undefined, to: p.to as string | undefined }, values, { entity, row, ctx }),
     after: (o) => { if (o.to) nav.go(o.to) },
   })
-  const hidden = Boolean(p.show && !matches(p.show as Condition, row ?? { id: '' }, ctx))
+  const draft = useDraft(String(p.draft ?? 'none'))
+  const hidden = Boolean(p.show && !matches(p.show as Condition, row ?? { id: '' }, ctx)) || Boolean(p.draft && !draft.leadId)
   return { ...form, title: t(p.title ?? ''), label: t(p.label ?? 'Save'), hidden }
 }
 

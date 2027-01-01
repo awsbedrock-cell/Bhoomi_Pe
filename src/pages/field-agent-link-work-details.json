@@ -41,11 +41,10 @@
             },
             {
               "key": "idProof",
-              "label": "ID paper you can show (kind and last 4 digits)",
-              "input": "text",
+              "label": "Photo of your ID paper",
+              "input": "photo",
               "required": true,
-              "max": 80,
-              "placeholder": "Voter ID …1234"
+              "help": "Cover the first 8 digits of an Aadhaar card."
             }
           ],
           "do": "agentWork",

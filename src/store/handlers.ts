@@ -27,6 +27,9 @@ const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : [])
 const me = () => currentPersona()
 const mobileOf = (v: unknown) => s(v).replace(/\D/g, '').slice(-10)
 
+/** A broker whose profile is closed or under question may look, but not work (Broker Onboarding BR-002). */
+export const brokerClosed = (b: Row | EntityRecord | undefined): string => (!b ? 'You have no broker profile yet.' : ['SUSPENDED', 'KYC_REJECTED', 'DUPLICATE_REVIEW'].includes(s(b.status)) ? 'Your broker profile is not open for work now. See your broker page for the reason.' : '')
+
 /** Where a person lands after the code is right: blocked account, new terms, number check, several journeys, then back to what they did. */
 export function afterSignIn(accountId: string): string {
   const acc = db.get('account', accountId)
@@ -73,7 +76,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (!r.ok || !c.ctx.user.isGuest) return out(r, { message: 'Request sent.' })
     saveDraft('ask', { leadId: r.record.id, mobile: mobileOf(c.values.mobile) })
     sendOtp(mobileOf(c.values.mobile))
-    return { ok: true, message: 'Request sent. Our support team will call you back to understand your need.' }
+    return { ok: true, message: 'Request sent. Our team will call you within 2 hours during business hours.' }
   },
   /** A guest proves the number with a code; they may skip it (Buyer Request Hub). */
   confirmNumber: ({ values }) => {
@@ -84,7 +87,7 @@ export const HANDLERS: Record<string, Handler> = {
     return out(db.update('buyerLead', s(d.leadId), { mobileConfirmed: true }, currentActor()), { message: 'Thank you. Your number is confirmed.' })
   },
   signInFirst: ({ ctx }) => (setReturnTo(ctx.page.route.replace(/:(\w+)/g, (_, k: string) => s(ctx.params[k]))), { ok: true, to: '/signup/language' }),
-  leaveNumber: ({ values, ctx }) => out(db.create('interestLead', { locationQuery: s(values.locationQuery) || 'Any place', mobile: mobileOf(values.mobile), sessionId: ctx.user.sessionId }, currentActor()), { message: 'Thanks — we will contact you when matching land is verified.' }),
+  leaveNumber: ({ values, ctx }) => out(db.create('interestLead', { locationQuery: s(values.locationQuery) || s(draftOf('filters').place) || 'Any place', mobile: mobileOf(values.mobile), sessionId: ctx.user.sessionId }, currentActor()), { message: 'Thanks — we will contact you when matching land is verified.' }),
   toggleSave: ({ values, row, ctx }) => out(flow.toggleSave(s(values.listingId ?? row?.id), ctx.user.id, ctx.user.sessionId, currentActor())),
   report: ({ values, row, ctx }) => {
     const r = flow.reportListingIssue(s(values.listingId ?? row?.id ?? ctx.params.id), ctx.user.id, s(values.reason), s(values.details), currentActor(), ctx.user.sessionId)
@@ -241,7 +244,12 @@ export const HANDLERS: Record<string, Handler> = {
   },
   deleteConfirmed: () => { const r = flow.deleteAccount(me().accountId, currentActor()); if (!r.ok) return out(r); dropDraft('delete'); signOut(); return { ok: true, to: '/account/deleted' } },
   recover: ({ values }) => out(flow.requestRecovery({ name: s(values.name), oldMobile: mobileOf(values.oldMobile), newMobile: mobileOf(values.newMobile), reason: s(values.reason) }, currentActor()), { to: '/recover/requested' }),
-  saveProfile: ({ values, ctx }) => out(db.update('account', ctx.user.id, values, currentActor()), { message: 'Saved.' }),
+  saveProfile: ({ values, ctx }) => {
+    const acc = db.get('account', ctx.user.id)
+    // The name was compared with the identity paper, so only support may change it now (Seller Onboarding PD-004).
+    if (acc?.nameLocked && s(values.name) !== s(acc.name)) return { ok: false, errors: [], fieldErrors: { name: 'Your name was checked with your Aadhaar. Ask support to change it.' } }
+    return out(db.update('account', ctx.user.id, values, currentActor()), { message: 'Saved.' })
+  },
 
   // Selling
   sellStart: ({ ctx }) => (ctx.user.isGuest ? { ok: true, to: '/signup/language' } : { ok: true, to: ctx.user.sellerId ? '/seller/listings/new/own' : ctx.user.brokerId ? '/seller/listings/new/own' : '/sell/seller-type' }),
@@ -259,7 +267,9 @@ export const HANDLERS: Record<string, Handler> = {
     const districts = list(values.operatingDistricts)
     if (!districts.length) return { ok: false, errors: [], fieldErrors: { operatingDistricts: 'Pick at least one district.' } }
     if (!list(acc?.journeys).includes('BROKER')) { const j = flow.addJourney(ctx.user.id, 'BROKER', currentActor()); if (!j.ok) return out(j) }
-    const r = flow.registerBroker({ accountId: ctx.user.id, name: s(values.name), mobileNumber: s(acc?.mobile), status: 'MOBILE_VERIFIED', previousStatus: '', isVerified: false, isPayoutEligible: false, languages: [s(acc?.language) || 'EN'], operatingDistrict: districts[0], operatingDistricts: districts, pincodes: s(values.pincodes), responseTimeHours: 0, closureRatePercent: 0, rating: 0, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', dueAt: '' }, currentActor())
+    // The profile an Admin prepared for this number becomes this person's (Broker Onboarding FR-007).
+    const prepared = db.all('broker').find((b) => !b.accountId && b.mobileNumber === s(acc?.mobile))
+    const r = prepared ? db.update('broker', prepared.id, { accountId: ctx.user.id, name: s(values.name), operatingDistrict: districts[0], operatingDistricts: districts, pincodes: s(values.pincodes) }, currentActor()) : flow.registerBroker({ accountId: ctx.user.id, name: s(values.name), mobileNumber: s(acc?.mobile), status: 'MOBILE_VERIFIED', previousStatus: '', isVerified: false, isPayoutEligible: false, languages: [s(acc?.language) || 'EN'], operatingDistrict: districts[0], operatingDistricts: districts, pincodes: s(values.pincodes), responseTimeHours: 0, closureRatePercent: 0, rating: 0, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', dueAt: '' }, currentActor())
     if (!r.ok) return out(r)
     signInLive(ctx.user.id, 'BROKER')
     return { ok: true, to: '/broker' }
@@ -280,6 +290,21 @@ export const HANDLERS: Record<string, Handler> = {
   },
   aadhaarDone: ({ ctx }) => {
     const reference = s(draftOf('aadhaar').reference)
+    if (ctx.user.role === 'BROKER') {
+      const broker = db.get('broker', ctx.user.brokerId)
+      if (!broker) return { ok: true, to: '/sell/broker-area' }
+      const step = { KYC_REJECTED: 'reapply', KYC_MORE_INFO: 'repeat_aadhaar', KYC_PENDING: 'verify_phone' }[s(broker.status)] ?? 'submit_kyc'
+      return inOneStep(() => {
+        const first = db.transition('broker', broker.id, step, {}, currentActor())
+        if (!first.ok) return out(first)
+        const sent = step === 'verify_phone' ? db.transition('broker', broker.id, 'submit_kyc', {}, currentActor()) : first
+        if (!sent.ok) return out(sent)
+        const paper = db.create('brokerKycDocument', { brokerId: broker.id, documentType: 'AADHAAR', storagePath: reference }, currentActor())
+        if (!paper.ok) return out(paper)
+        dropDraft('aadhaar')
+        return { ok: true, to: '/seller/id-check/sent' }
+      })
+    }
     const seller = db.get('seller', ctx.user.sellerId)
     if (!seller) return { ok: true, to: '/sell' }
     const action = seller.kycStatus === 'KYC_REJECTED' ? 'reapply' : 'aadhaar_auth'
@@ -338,8 +363,8 @@ export const HANDLERS: Record<string, Handler> = {
   // Brokers
   recordClaim: ({ values, ctx }) => {
     const broker = db.get('broker', ctx.user.brokerId)
-    if (!broker) return no('You have no broker profile yet.')
-    if (['SUSPENDED', 'KYC_REJECTED', 'DUPLICATE_REVIEW'].includes(s(broker.status))) return no('Your broker profile is not open for work now. See your broker page for the reason.')
+    const closed = brokerClosed(broker)
+    if (!broker || closed) return no(closed)
     if (values.consent !== true) return { ok: false, errors: [], fieldErrors: { consent: 'Please confirm that the person agreed.' } }
     const { consent: _, ...data } = values
     const r = flow.submitClaim(broker, { ...data, ownerMobile: values.ownerMobile ? mobileOf(values.ownerMobile) : '', buyerMobile: values.buyerMobile ? mobileOf(values.buyerMobile) : '' }, currentActor())
@@ -349,10 +374,13 @@ export const HANDLERS: Record<string, Handler> = {
     const d = db.all('attributionDispute').find((x) => list(x.claimIds).includes(s(row?.id)))
     return d ? out(flow.appealDispute(d, ctx.user.brokerId, s(values.appealReason), currentActor()), { message: 'Appeal sent. We answer within 5 working days.' }) : no('This claim has no decision to appeal.')
   },
-  leadContacted: ({ row }) => (row ? out(flow.markLeadContacted(row as EntityRecord, currentActor()), { message: 'Noted. Good luck with the call.' }) : no('Record not found')),
+  leadContacted: ({ row, ctx }) => (ctx.user.brokerId && brokerClosed(db.get('broker', ctx.user.brokerId)) ? no(brokerClosed(db.get('broker', ctx.user.brokerId))) : row ? out(flow.markLeadContacted(row as EntityRecord, currentActor()), { message: 'Noted. Good luck with the call.' }) : no('Record not found')),
   moveLead: ({ row }) => (row ? out(flow.moveMissedLead(row as EntityRecord, currentActor()), { message: 'Moved to the next broker.' }) : no('Record not found')),
   overrideLead: ({ values, row }) => (row ? out(flow.overrideRouting(row as EntityRecord, s(values.brokerId), s(values.reason), currentActor()), { message: 'Reassigned.' }) : no('Record not found')),
   answerStaff: ({ values, row }) => (row ? inOneStep(() => {
+    // Question and answer stay together on the profile, newest last.
+    const r = db.update('broker', row.id, { neededInfo: `${s(row.neededInfo)}\n${s(row.name)}: ${s(values.answer)}`.trim() }, currentActor())
+    if (!r.ok) return out(r)
     db.notify({ recipientRole: 'BROKER_OPS', title: 'A broker answered a question', body: `${s(row.name)}: ${s(values.answer)}`, link: `/admin/kyc/brokers/${row.id}` })
     return { ok: true, message: 'Sent to our broker team.' }
   }) : no('Record not found')),
@@ -361,7 +389,9 @@ export const HANDLERS: Record<string, Handler> = {
   sendApproved: ({ row }) => {
     if (!row || row.messageStatus !== 'APPROVED') return no('This message is not approved.')
     const text = `${s(row.personalMessage)}\n${device.origin()}/s/${row.id}`
-    device.open(`https://wa.me/?text=${encodeURIComponent(text)}`)
+    if (row.channel === 'SMS') device.open(`sms:?body=${encodeURIComponent(text)}`)
+    else if (row.channel === 'LINK') void device.copy(text)
+    else device.open(`https://wa.me/?text=${encodeURIComponent(text)}`)
     return out(db.update('brokerShareEvent', row.id, { messageStatus: 'SENT' }, currentActor()), { message: 'Shared and counted for you.' })
   },
 
@@ -441,9 +471,22 @@ export const HANDLERS: Record<string, Handler> = {
   }),
   askFieldCheck: ({ values, row }) => out(flow.requestFieldCheck(s(row?.id), s(values.reason) || 'BOUNDARY_UNCLEAR', s(values.note), currentActor()), { message: 'The field team has the task.' }),
   addLeadByHand: (c) => {
+    if (['SITE_VISIT', 'BOOKING'].includes(s(c.values.actionType)) && !c.values.listingId) return { ok: false, errors: [], fieldErrors: { listingId: 'Pick the land first.' } }
     const r = request({ consent: true, ...c.values }, c)
     return out(r, { to: r.ok ? `/admin/buyer-requests/${r.record.id}` : undefined })
   },
+  /** What a buyer wrote or said becomes a lead that goes to a broker, with the wish next to it (Ask Anything FR-003). */
+  leadWithWish: (c) => inOneStep(() => {
+    const { name, mobile, ...wish } = c.values
+    let leadId = s(c.values.leadId)
+    if (!leadId) {
+      if (!s(name) || !s(mobile)) return { ok: false, errors: [], fieldErrors: { name: 'Pick a buyer above, or write the name and the number.' } }
+      const r = request({ actionType: 'CALLBACK', source: 'WHATSAPP_OFFLINE', consent: true, name, mobile, question: 'Read from the message of the buyer' }, c)
+      if (!r.ok) return out(r)
+      leadId = r.record.id
+    }
+    return HANDLERS.addRequirement({ ...c, values: { ...wish, leadId } })
+  }),
   addFollowUp: ({ values, row, ctx }) => out(db.create('leadFollowUp', { leadId: row?.entity === 'buyerLead' ? row.id : s(values.leadId || row?.id), note: s(values.note), nextContactAt: s(values.nextContactAt), createdBy: ctx.user.employeeId }, currentActor()), { message: 'Follow-up saved.' }),
   addRequirement: ({ values, row }) => {
     const leadId = s(values.leadId || row?.id)
@@ -465,7 +508,7 @@ export const HANDLERS: Record<string, Handler> = {
   addBroker: ({ values, ctx }) => {
     if (s(values.internalReason).length < 10) return { ok: false, errors: [], fieldErrors: { internalReason: 'Say in at least 10 letters why you add this broker.' } }
     return inOneStep(() => {
-      const r = flow.registerBroker({ ...values, mobileNumber: mobileOf(values.mobileNumber), accountId: '', status: 'KYC_PENDING', previousStatus: '', isVerified: false, isPayoutEligible: false, languages: ['EN'], operatingDistricts: [s(values.operatingDistrict)], pincodes: '', responseTimeHours: 0, closureRatePercent: 0, rating: 0, rejectionCount: 0, reapplyAllowedAt: '', dueAt: '', internalReason: `${s(values.internalReason)} (added by ${ctx.user.name})` }, currentActor())
+      const r = flow.registerBroker({ ...values, mobileNumber: mobileOf(values.mobileNumber), accountId: '', status: 'KYC_PENDING', previousStatus: '', isVerified: false, isPayoutEligible: false, languages: ['EN'], operatingDistricts: [s(values.operatingDistrict)], pincodes: '', responseTimeHours: 0, closureRatePercent: 0, rating: 0, rejectionCount: 0, reapplyAllowedAt: '', dueAt: '', assigneeId: ctx.user.employeeId, internalReason: `${s(values.internalReason)} (added by ${ctx.user.name})` }, currentActor())
       if (!r.ok) return out(r)
       return out(flow.sendInvite({ name: s(values.name), mobile: mobileOf(values.mobileNumber), journey: 'BROKER', channel: 'SMS' }, currentActor()), { message: 'Added. The broker got an invitation to confirm.' })
     })
@@ -587,7 +630,8 @@ function landSave(ctx: Ctx, d: Values, send: boolean): Outcome {
   if (send && d.termsAccepted !== true) return { ok: false, errors: [], fieldErrors: { termsAccepted: 'Please accept the terms to go on.' } }
   const missing = missingInDraft(d)
   if (send && missing.length) return no(`Still missing: ${missing.join(', ')}`)
-  return inOneStep(() => {
+  let twice = false
+  const done = inOneStep((): Outcome => {
     const made = db.create('listing', recordOfDraft(d, ctx), currentActor())
     if (!made.ok) return out(made)
     for (const [n, p] of ((d.photos as DraftPhoto[] | undefined) ?? []).entries()) {
@@ -601,15 +645,17 @@ function landSave(ctx: Ctx, d: Values, send: boolean): Outcome {
     if (send) {
       const r = db.transition('listing', made.record.id, 'submit', {}, currentActor())
       if (!r.ok) {
-        const same = db.all('listing').find((l) => l.id !== made.record.id && l.sellerId === made.record.sellerId && l.plotRefs && l.plotRefs === made.record.plotRefs && l.status !== 'ARCHIVED')
+        const same = db.all('listing').find((l) => l.id !== made.record.id && l.submittedByUserId === made.record.submittedByUserId && l.plotRefs && l.plotRefs === made.record.plotRefs && l.status !== 'ARCHIVED')
         if (!same) return out(r)
         saveDraft('sameLand', { id: same.id, title: s(same.title) })
-        return { ok: false, errors: r.errors, fieldErrors: {} }
+        twice = true
+        return out(r)
       }
     }
     dropDraft(LISTING_DRAFT)
     return { ok: true, id: made.record.id, to: send ? `/seller/listings/${made.record.id}/submitted` : `/seller/listings/${made.record.id}` }
   })
+  return twice ? { ok: true, to: '/seller/listings/duplicate' } : done
 }
 
 export function runHandler(name: string, call: Call): Outcome {

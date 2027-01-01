@@ -30,7 +30,7 @@
               "tone": "warning"
             },
             {
-              "label": " r o u t e d",
+              "label": "Routed",
               "where": {
                 "field": "status",
                 "op": "eq",
@@ -38,7 +38,7 @@
               }
             },
             {
-              "label": " c l o s e d",
+              "label": "Closed",
               "where": {
                 "field": "status",
                 "op": "eq",
@@ -117,9 +117,9 @@
                   "list": "leadFollowUp",
                   "field": "leadId",
                   "where": {
-                    "field": "overdue",
-                    "op": "eq",
-                    "value": "Overdue"
+                    "field": "nextContactAt",
+                    "op": "lt",
+                    "value": "ctx.now"
                   }
                 }
               }

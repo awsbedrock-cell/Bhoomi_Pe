@@ -224,7 +224,7 @@ export const db = {
     const roe = meta.reviewOnEdit
     const changed = roe ? roe.fields.some((f) => f in patch && JSON.stringify(patch[f]) !== JSON.stringify(current[f])) : false
     if (roe && meta.statusField && changed && roe.from.includes(String(current[meta.statusField]))) patch = { ...patch, [meta.statusField]: roe.to }
-    const v = validate(key, { ...current, ...patch, id })
+    const v = validate(key, { ...current, ...patch, ...('updatedAt' in meta.spec ? { updatedAt: nowIso() } : {}), id })
     if (Object.keys(v.fieldErrors).length || v.errors.length) return { ok: false, fieldErrors: v.fieldErrors, errors: v.errors }
     commit(withAudit({ ...state, [key]: state[key].map((r) => (r.id === id ? v.record : r)) }, audit(actor, `${key}.update`, key, id, 'ALLOWED', Object.keys(patch).join(', '))))
     return { ok: true, record: v.record }
@@ -255,7 +255,7 @@ export const db = {
     const moved = applyTransition(current, t, meta.statusField, { ...inputs, ...extra })
     if (moved.errors.length) return { ok: false, fieldErrors: {}, errors: moved.errors }
     const clean = Object.fromEntries(Object.entries(moved.record).filter(([k]) => !k.startsWith('_'))) as EntityRecord
-    const v = validate(key, clean)
+    const v = validate(key, 'updatedAt' in meta.spec ? { ...clean, updatedAt: nowIso() } : clean)
     if (Object.keys(v.fieldErrors).length || v.errors.length) return { ok: false, fieldErrors: v.fieldErrors, errors: v.errors }
     const relatedErrors = checkRelated(t.related, { ...v.record, ...extra }, (e) => state[e] ?? [])
     if (relatedErrors.length) return { ok: false, fieldErrors: {}, errors: relatedErrors }

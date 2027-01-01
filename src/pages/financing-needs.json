@@ -49,7 +49,7 @@
               "tone": "warning"
             },
             {
-              "label": " h a n d o f f  c a n d i d a t e",
+              "label": "Handoff candidate",
               "where": {
                 "field": "status",
                 "op": "eq",

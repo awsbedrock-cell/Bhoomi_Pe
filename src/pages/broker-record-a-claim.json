@@ -11,7 +11,7 @@
         "component": "PageHeader",
         "entity": "attributionAuditLog",
         "props": {
-          "text": "Record it on the same day. Up to 10 a day."
+          "text": "Record it on the same day. There is a limit for each day."
         }
       }
     ],

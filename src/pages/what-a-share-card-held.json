@@ -46,14 +46,15 @@
           "messageStatus",
           "contactName",
           "clicks",
+          "payloadSnapshot",
           "personalMessage",
           "heldReason",
           "contactMobile",
-          "includesBoundary",
           "brokerIsVerifiedAtShare",
           "refAttached"
         ],
-        "param": "id"
+        "param": "id",
+        "props": {}
       },
       {
         "component": "RecordDetail",

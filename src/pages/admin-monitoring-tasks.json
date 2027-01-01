@@ -30,7 +30,7 @@
               "tone": "warning"
             },
             {
-              "label": " s u b m i t t e d",
+              "label": "Submitted",
               "where": {
                 "field": "status",
                 "op": "eq",

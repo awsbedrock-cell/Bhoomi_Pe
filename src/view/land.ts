@@ -42,7 +42,7 @@ const boundaryState = (id: string): { text: string; treatment: string } => {
 
 // ── Filters, shared by the filters, the cards and the map of one page
 const FILTERS = 'filters'
-const LAND_TYPES = ['AGRICULTURAL_LAND', 'RESIDENTIAL_PLOT', 'COMMERCIAL_PLOT', 'FARMHOUSE_LAND']
+const LAND_TYPES = ['AGRICULTURAL_LAND', 'RESIDENTIAL_PLOT', 'COMMERCIAL_PLOT', 'FARMHOUSE_LAND', 'INDUSTRIAL_LAND', 'MIXED_USE_LAND']
 const ACRES: Record<string, number> = { ACRE: 1, DECIMAL: 0.01, CENT: 0.01, GUNTHA: 0.025, SQ_FT: 1 / 43560, SQFT: 1 / 43560, HECTARE: 2.471 }
 export const acresOf = (l: Row): number => Number(l.landSizeValue) * (ACRES[s(l.landSizeUnit)] ?? 1)
 export type Filters = { place: string; type: string; min: string; max: string; size: string; sort: string }
@@ -272,7 +272,7 @@ export function usePhotoPlan(p: BlockProps) {
   const videos = stored.filter((x) => x.kind === 'VIDEO')
   const add = async (view: string, kind: 'PHOTO' | 'VIDEO' = 'PHOTO') => {
     if ((kind === 'PHOTO' ? photos.length : videos.length) >= (kind === 'PHOTO' ? 10 : 3)) return setMessage(t('Up to 10 photos and 3 videos.'))
-    const got = await device.pickPhoto()
+    const got = await (kind === 'VIDEO' ? device.pickVideo() : device.pickPhoto())
     if (!got) return
     const next: DraftPhoto = { src: got.src, view, kind, caption: t(NEEDED[view]), geoLat: got.geoLat, geoLng: got.geoLng }
     if (now && row) { const o = runHandler('addPhoto', { values: { ...next, mediaType: kind }, ctx, row }); setMessage(o.ok ? t('Photo added. We check it before buyers see it.') : o.errors.map((e) => t(e)).join(' ')) }

@@ -132,6 +132,14 @@
             {
               "value": "FARMHOUSE_LAND",
               "label": "Farmhouse land"
+            },
+            {
+              "value": "INDUSTRIAL_LAND",
+              "label": "Land for a factory"
+            },
+            {
+              "value": "MIXED_USE_LAND",
+              "label": "For homes and shops"
             }
           ],
           "do": "landStep",

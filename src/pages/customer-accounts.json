@@ -18,7 +18,7 @@
         "props": {
           "cards": [
             {
-              "label": " a c t i v e",
+              "label": "Active",
               "where": {
                 "field": "status",
                 "op": "eq",
@@ -26,7 +26,7 @@
               }
             },
             {
-              "label": " i n v i t a t i o n  p e n d i n g",
+              "label": "Invitation pending",
               "where": {
                 "field": "status",
                 "op": "eq",

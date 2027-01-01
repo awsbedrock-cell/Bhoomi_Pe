@@ -29,7 +29,7 @@
               "tone": "warning"
             },
             {
-              "label": " a p p r o v e d",
+              "label": "Approved",
               "where": {
                 "field": "status",
                 "op": "eq",

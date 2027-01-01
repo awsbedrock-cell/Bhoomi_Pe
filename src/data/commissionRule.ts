@@ -59,7 +59,7 @@ export const commissionRuleMeta: EntityMeta = {
     { action: 'retire', label: 'Retire rule', from: ['ACTIVE'], to: 'RETIRED', actors: ['ADMIN'], tone: 'danger', prdRef: 'BR-001' },
   ],
   rules: [
-    { kind: 'compute', id: 'cr-summary', field: 'formula', label: 'Formula', cases: [{ when: [{ field: 'capInr', op: 'truthy' }], value: { template: '{percentOfSale}% of sale, capped at ₹{capInr}' } }], otherwise: { template: '{percentOfSale}% of sale' }, prdRef: 'BR-001' },
+    { kind: 'compute', id: 'cr-summary', field: 'formula', label: 'Formula', cases: [{ when: [{ field: 'percentOfSale', op: 'eq', value: 0 }], value: { template: 'A fixed ₹{capInr} per sale' } }, { when: [{ field: 'capInr', op: 'truthy' }], value: { template: '{percentOfSale}% of sale, capped at ₹{capInr}' } }], otherwise: { template: '{percentOfSale}% of sale' }, prdRef: 'BR-001' },
   ],
   prd: ['broker-commission-payout'],
   idPrefix: 'cr',

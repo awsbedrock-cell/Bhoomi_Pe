@@ -18,7 +18,7 @@
         "props": {
           "cards": [
             {
-              "label": " r e v i e w e d",
+              "label": "Reviewed",
               "where": {
                 "field": "status",
                 "op": "eq",
@@ -26,7 +26,7 @@
               }
             },
             {
-              "label": " p e n d i n g  r e v i e w",
+              "label": "Pending review",
               "where": {
                 "field": "status",
                 "op": "eq",

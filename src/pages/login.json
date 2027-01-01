@@ -19,10 +19,6 @@
               "icon": "phone"
             },
             {
-              "label": "Continue with Google",
-              "do": "signInGoogle"
-            },
-            {
               "label": "New here? Make an account",
               "to": "/signup/language"
             },

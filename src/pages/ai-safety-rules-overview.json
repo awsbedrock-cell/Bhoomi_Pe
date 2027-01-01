@@ -18,7 +18,7 @@
         "props": {
           "cards": [
             {
-              "label": " a p p r o v e d",
+              "label": "Approved",
               "where": {
                 "field": "status",
                 "op": "eq",
@@ -26,7 +26,7 @@
               }
             },
             {
-              "label": " d r a f t",
+              "label": "Draft",
               "where": {
                 "field": "status",
                 "op": "eq",

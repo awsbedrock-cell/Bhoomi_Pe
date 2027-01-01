@@ -62,8 +62,10 @@ export async function shareText(message: string, title?: string): Promise<boolea
 }
 
 /** Camera first, the gallery when the camera is not allowed; the place comes from the photo itself when it has one. */
-export async function takePhoto(): Promise<PickedPhoto | null> {
-  const ask: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, exif: true, base64: false }
+export const takePhoto = (): Promise<PickedPhoto | null> => pick('images')
+export const takeVideo = (): Promise<PickedPhoto | null> => pick('videos')
+async function pick(kind: 'images' | 'videos'): Promise<PickedPhoto | null> {
+  const ask: ImagePicker.ImagePickerOptions = { mediaTypes: [kind], videoMaxDuration: 30, quality: 0.5, exif: true, base64: false }
   try {
     const camera = await ImagePicker.requestCameraPermissionsAsync()
     const r = camera.granted ? await ImagePicker.launchCameraAsync(ask) : await ImagePicker.launchImageLibraryAsync(ask)

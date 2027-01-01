@@ -23,7 +23,7 @@ export default function TrustContentList(p: BlockProps) {
         </ul>
       ) : <p className="text-sm text-content-subtle">{v.empty}</p>}
       <Modal open={Boolean(v.open)} title={v.open?.title} onClose={v.close}>
-        {v.open ? <><img src={v.open.photo} alt="" className="h-48 w-full rounded-md object-cover" /><Badge text={v.open.kind} /><p className="text-content">{v.open.text}</p><p className="text-sm text-content-subtle">{t('Playing a sample. The real clip comes with the video service.')}</p></> : null}
+        {v.open ? <><img src={v.open.photo} alt="" className="h-48 w-full rounded-md object-cover" /><Badge text={v.open.kind} /><p className="text-sm text-content-subtle">{[v.open.language, t('From {source}, {date}', { source: v.open.source, date: v.open.date })].filter(Boolean).join(' · ')}</p><p className="text-content">{v.open.text}</p><p className="text-sm text-content-subtle">{t('Playing a sample. The real clip comes with the video service.')}</p></> : null}
       </Modal>
     </Card>
   )

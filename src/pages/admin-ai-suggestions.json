@@ -30,7 +30,7 @@
               "tone": "warning"
             },
             {
-              "label": " c o n f l i c t i n g  s i g n a l s",
+              "label": "Conflicting signals",
               "where": {
                 "field": "state",
                 "op": "eq",

@@ -30,7 +30,7 @@
               "tone": "warning"
             },
             {
-              "label": " r e s o l v e d",
+              "label": "Resolved",
               "where": {
                 "field": "status",
                 "op": "eq",

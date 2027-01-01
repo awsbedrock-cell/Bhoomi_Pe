@@ -21,8 +21,8 @@ const { renderPage } = makeRenderer<ReactNode>({ h: createElement, pages: drawnP
 
 /** One page of the site, drawn from its page file, inside the frame that fits it. */
 export default function Page({ id }: { id: string }) {
-  const params = useParams() as Record<string, string>
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const params = { ...Object.fromEntries(new URLSearchParams(search)), ...useParams() } as Record<string, string>
   const { page, ctx, state } = usePage(id, params)
   const { dark } = useSession()
   const [menuAt, setMenuAt] = useState('')

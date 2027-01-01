@@ -109,6 +109,25 @@
             }
           ]
         }
+      },
+      {
+        "component": "EntityTable",
+        "props": {
+          "of": "appSetting",
+          "title": "Limits",
+          "columns": [
+            "brokerClaimsPerDay"
+          ],
+          "rowActions": [
+            {
+              "label": "Change",
+              "do": "update",
+              "ask": [
+                "brokerClaimsPerDay"
+              ]
+            }
+          ]
+        }
       }
     ]
   }

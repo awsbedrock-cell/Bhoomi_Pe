@@ -3,7 +3,7 @@
   "route": "/seller/id-check",
   "layout": "StepLayout",
   "title": "Check your identity",
-  "access": "seller",
+  "access": "lister",
   "parent": "/seller",
   "slots": {
     "top": [
@@ -56,7 +56,21 @@
           "actions": [
             {
               "label": "Do this later",
-              "to": "/seller"
+              "to": "/seller",
+              "show": {
+                "field": "ctx.user.role",
+                "op": "eq",
+                "value": "SELLER"
+              }
+            },
+            {
+              "label": "Do this later",
+              "to": "/broker",
+              "show": {
+                "field": "ctx.user.role",
+                "op": "eq",
+                "value": "BROKER"
+              }
             }
           ]
         }

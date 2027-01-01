@@ -18,7 +18,7 @@
         "props": {
           "cards": [
             {
-              "label": " n e g o t i a t i o n",
+              "label": "Negotiation",
               "where": {
                 "field": "stage",
                 "op": "eq",
@@ -26,7 +26,7 @@
               }
             },
             {
-              "label": " s i t e  v i s i t  d o n e",
+              "label": "Site visit done",
               "where": {
                 "field": "stage",
                 "op": "eq",

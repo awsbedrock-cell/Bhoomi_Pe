@@ -173,11 +173,11 @@ export function focusHeading(): void {
   if (typeof document !== 'undefined') document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
 }
 /** Asks for a photo and, when allowed, the place it is taken. Nothing is asked for before the tap. */
-export function pickImage(): Promise<{ file: File; geoLat: number | null; geoLng: number | null } | null> {
+export function pickImage(accept = 'image/*'): Promise<{ file: File; geoLat: number | null; geoLng: number | null } | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input')
     input.type = 'file'
-    input.accept = 'image/*'
+    input.accept = accept
     input.oncancel = () => resolve(null)
     input.onchange = () => {
       const file = input.files?.[0]
@@ -187,5 +187,24 @@ export function pickImage(): Promise<{ file: File; geoLat: number | null; geoLng
       navigator.geolocation.getCurrentPosition((p) => resolve({ file, geoLat: p.coords.latitude, geoLng: p.coords.longitude }), without, { timeout: 4000 })
     }
     input.click()
+  })
+}
+/** A still picture from the first second of a video: the demo keeps that, not the whole file. */
+export function videoStill(file: File, width: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const video = document.createElement('video')
+    video.muted = true
+    video.src = url
+    video.onerror = () => { URL.revokeObjectURL(url); reject(new Error('This video cannot be read')) }
+    video.onloadeddata = () => { video.currentTime = Math.min(1, video.duration / 2 || 0) }
+    video.onseeked = () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = Math.round((width * video.videoHeight) / (video.videoWidth || width)) || width
+      canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height)
+      URL.revokeObjectURL(url)
+      resolve(canvas.toDataURL('image/jpeg', 0.7))
+    }
   })
 }

@@ -21,7 +21,7 @@ export type ViewUser = {
   /** The site is connected to the real platform. */
   live: boolean
 }
-export type Ctx = PageContext & { params: Record<string, string>; user: ViewUser; page: SitePage }
+export type Ctx = PageContext & { params: Record<string, string>; user: ViewUser; page: SitePage; /** This moment, for conditions on dates. */ now?: string }
 
 export type SitePage = PageDef & {
   title: string
@@ -37,7 +37,7 @@ export type SitePage = PageDef & {
 export type Example = { name: string; block: Block; params?: Record<string, string> }
 
 export type Option = { value: string; label: string; text?: string; icon?: IconName }
-export type FieldKind = 'text' | 'textarea' | 'number' | 'money' | 'phone' | 'email' | 'select' | 'choice' | 'multi' | 'checkbox' | 'date' | 'datetime' | 'code' | 'password' | 'readonly'
+export type FieldKind = 'text' | 'textarea' | 'number' | 'money' | 'phone' | 'email' | 'select' | 'choice' | 'multi' | 'checkbox' | 'date' | 'datetime' | 'code' | 'password' | 'photo' | 'readonly'
 export type FieldDef = {
   key: string
   label: string

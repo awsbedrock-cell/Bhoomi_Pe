@@ -16,7 +16,7 @@
         "component": "Notice",
         "entity": "commissionRule",
         "props": {
-          "text": "A new rule is a draft. Somebody else switches it on, after Legal has read it."
+          "text": "A new rule is a draft. Somebody else switches it on, after Legal has read it. Commission is due after the full sale. The numbers are samples."
         }
       },
       {
@@ -29,8 +29,7 @@
             "createdBy": "{ctx.user.employeeId}"
           },
           "start": {
-            "kind": "PERCENT",
-            "duePoint": "BOOKING"
+            "percentOfSale": 1
           },
           "to": "/admin/brokers/commission-rules/{id}",
           "ask": [
@@ -52,11 +51,12 @@
               "key": "percentOfSale",
               "label": "Percent of the agreed price",
               "input": "number",
-              "required": true
+              "required": true,
+              "help": "Write 0 when the broker gets a fixed amount."
             },
             {
               "key": "capInr",
-              "label": "Never more than",
+              "label": "Never more than, or the fixed amount",
               "input": "money"
             },
             {

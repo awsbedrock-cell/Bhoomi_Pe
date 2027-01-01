@@ -18,7 +18,7 @@
         "props": {
           "cards": [
             {
-              "label": " a c t i v e",
+              "label": "Active",
               "where": {
                 "field": "status",
                 "op": "eq",

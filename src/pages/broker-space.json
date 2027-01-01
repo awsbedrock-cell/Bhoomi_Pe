@@ -75,6 +75,11 @@
               "KYC_PENDING",
               "MOBILE_VERIFIED"
             ]
+          },
+          "action": {
+            "label": "Do the Aadhaar check",
+            "to": "/seller/id-check",
+            "tone": "primary"
           }
         }
       },
@@ -115,6 +120,10 @@
             "field": "status",
             "op": "eq",
             "value": "KYC_MORE_INFO"
+          },
+          "action": {
+            "label": "Do the Aadhaar check again",
+            "to": "/seller/id-check"
           }
         }
       },
@@ -190,8 +199,11 @@
               "do": "answerStaff",
               "show": {
                 "field": "status",
-                "op": "eq",
-                "value": "KYC_MORE_INFO"
+                "op": "in",
+                "value": [
+                  "KYC_MORE_INFO",
+                  "DUPLICATE_REVIEW"
+                ]
               },
               "ask": [
                 {
@@ -202,6 +214,24 @@
                   "max": 500
                 }
               ]
+            },
+            {
+              "label": "Do the check again",
+              "to": "/seller/id-check",
+              "show": {
+                "all": [
+                  {
+                    "field": "status",
+                    "op": "eq",
+                    "value": "KYC_REJECTED"
+                  },
+                  {
+                    "field": "rejectionCount",
+                    "op": "lt",
+                    "value": 3
+                  }
+                ]
+              }
             },
             {
               "label": "My work",
@@ -219,7 +249,8 @@
               "label": "List land of an owner",
               "to": "/seller/listings/new/own"
             }
-          ]
+          ],
+          "steps": false
         }
       }
     ]

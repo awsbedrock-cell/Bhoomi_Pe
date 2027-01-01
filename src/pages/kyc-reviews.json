@@ -38,7 +38,7 @@
               }
             },
             {
-              "label": " o w n e r  c o n f i r m a t i o n  p e n d i n g",
+              "label": "Owner confirmation pending",
               "where": {
                 "field": "kycStatus",
                 "op": "eq",

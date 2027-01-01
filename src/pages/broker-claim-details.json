@@ -72,8 +72,8 @@
         "component": "RecordDetail",
         "entity": "attributionDispute",
         "fields": [
-          "status",
-          "outcome"
+          "createdAt",
+          "resolvedAt"
         ],
         "where": {
           "field": "claimIds",
@@ -81,7 +81,7 @@
           "value": "ctx.params.id"
         },
         "props": {
-          "title": "Decision"
+          "title": "When it was compared"
         }
       }
     ],

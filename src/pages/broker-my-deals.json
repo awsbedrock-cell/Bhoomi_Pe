@@ -24,7 +24,7 @@
         "entity": "deal",
         "fields": [
           "listingId",
-          "commissionStatus"
+          "updatedAt"
         ],
         "where": {
           "field": "brokerId",
@@ -34,7 +34,8 @@
         "props": {
           "to": "/broker/deals/{id}",
           "filters": [
-            "stage"
+            "stage",
+            "listingId.district"
           ],
           "empty": {
             "title": "No deals yet",
@@ -43,7 +44,9 @@
           "columns": [
             "listingId",
             "brokerStageLabel",
-            "commissionStatus"
+            "commissionLabel",
+            "blockerLabel",
+            "updatedAt"
           ]
         }
       }

@@ -55,14 +55,16 @@
         "entity": "deal",
         "fields": [
           "listingId",
-          "commissionStatus"
+          "updatedAt"
         ],
         "param": "id",
         "props": {
           "columns": [
             "listingId",
             "brokerStageLabel",
-            "commissionStatus"
+            "commissionLabel",
+            "blockerLabel",
+            "updatedAt"
           ]
         }
       }
@@ -92,6 +94,9 @@
           "field": "dealId",
           "op": "eq",
           "value": "ctx.params.id"
+        },
+        "props": {
+          "records": true
         }
       }
     ]

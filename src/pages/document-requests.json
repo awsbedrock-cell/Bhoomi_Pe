@@ -30,7 +30,7 @@
               "tone": "warning"
             },
             {
-              "label": " a p p r o v e d",
+              "label": "Approved",
               "where": {
                 "field": "status",
                 "op": "eq",
@@ -38,7 +38,7 @@
               }
             },
             {
-              "label": " r e j e c t e d",
+              "label": "Not approved",
               "where": {
                 "field": "status",
                 "op": "eq",

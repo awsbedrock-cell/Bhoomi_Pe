@@ -31,7 +31,7 @@
         "param": "id",
         "props": {
           "title": "Request sent for {listingId}",
-          "text": "Our support team will call you back to understand your need.",
+          "text": "Our team will call you within 2 hours during business hours.",
           "show": {
             "field": "actionType",
             "op": "in",

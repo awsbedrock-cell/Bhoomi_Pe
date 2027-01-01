@@ -79,6 +79,16 @@ export const dealMeta: EntityMeta = {
       { when: [{ field: 'stage', op: 'eq', value: 'BOOKING' }], value: { literal: 'Booking' } },
       { when: [{ field: 'stage', op: 'eq', value: 'DISPUTED' }], value: { literal: 'Under dispute' } },
     ], otherwise: { literal: 'Dropped' }, prdRef: 'Deal Dashboard summary (lead → visit → negotiation → booking)' },
+    { kind: 'compute', id: 'deal-commission-label', field: 'commissionLabel', label: 'My commission', cases: [
+      { when: [{ field: 'stage', op: 'eq', value: 'DISPUTED' }], value: { literal: 'Shown after the dispute' } },
+      { when: [{ field: 'stage', op: 'eq', value: 'DROPPED' }], value: { literal: 'None' } },
+      { when: [{ field: 'commissionStatus', op: 'eq', value: 'PAID' }], value: { literal: 'Paid' } },
+      { when: [{ field: 'commissionStatus', op: 'eq', value: 'PENDING_PAYMENT' }], value: { literal: 'Waits for the payment' } },
+    ], otherwise: { literal: 'Not set yet' }, prdRef: 'Deal Dashboard FR-002' },
+    { kind: 'compute', id: 'deal-blocker-label', field: 'blockerLabel', label: 'What it waits for', cases: [
+      { when: [{ field: 'stage', op: 'eq', value: 'DISPUTED' }], value: { literal: 'We compare two claims' } },
+      { when: [{ field: 'blockerCategory', op: 'truthy' }], value: { literal: 'Our team clears a question' } },
+    ], otherwise: { literal: 'Nothing' }, prdRef: 'Deal Dashboard FR-003 (the broker sees a safe word, never the staff note)' },
   ],
   prd: ['broker-deal-dashboard'],
   idPrefix: 'del',

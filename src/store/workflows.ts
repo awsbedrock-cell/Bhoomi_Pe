@@ -78,6 +78,7 @@ export function pickBroker(listing: EntityRecord, exclude: readonly string[]): E
 
 /** Support or admin overrides routing with a recorded reason (Lead Routing BR-004, US-004). */
 export function overrideRouting(lead: EntityRecord, brokerId: string, reason: string, actor: Actor): WriteResult {
+  if (['BLOCKED', 'CLOSED'].includes(String(lead.status))) return fail(['This lead is blocked or closed. It cannot go to a broker.'])
   if (reason.trim().length < 10) return fail([S.workflows.overrideReason])
   const b = db.get('broker', brokerId)
   if (!b || !b.isVerified) return fail([S.workflows.overrideVerified])
@@ -97,6 +98,7 @@ export function markLeadContacted(lead: EntityRecord, actor: Actor): WriteResult
  * support is told (Lead Routing PD-007).
  */
 export function moveMissedLead(lead: EntityRecord, actor: Actor): WriteResult {
+  if (['BLOCKED', 'CLOSED'].includes(String(lead.status))) return fail(['This lead is blocked or closed. It cannot go to a broker.'])
   const listing = db.get('listing', String(lead.listingId))
   const tried = (lead.triedBrokerIds as string[] | undefined) ?? []
   const next = listing ? pickBroker(listing, tried) : undefined
@@ -115,7 +117,7 @@ export const accessEnded = (r: EntityRecord): boolean => r.status === 'EXPIRED' 
 const startOfTomorrow = (): number => { const d = new Date(nowMs()); d.setHours(24, 0, 0, 0); return d.getTime() }
 
 /** The accepted broker claim behind a deal: the buyer's own claim first, then the land's (Milestone PD-003). */
-const attributionFor = (listingId: string, mobile: string): string => {
+export const attributionFor = (listingId: string, mobile: string): string => {
   const valid = db.all('attributionClaim').filter((c) => c.status === 'VALID')
   return (valid.find((c) => c.buyerMobile === mobile) ?? valid.find((c) => c.listingId === listingId && c.type === 'LAND_SOURCE'))?.id ?? ''
 }
@@ -132,6 +134,7 @@ export function submitHubRequest(input: HubInput, actor: Actor): WriteResult {
     if (!doc) return fail([S.workflows.pickDocument])
     const rule = db.all('documentSharingRule').find((r) => r.documentType === doc.documentType)
     if (!rule || !rule.shareable || doc.accessControl === 'PLATFORM_RESTRICTED') return fail([fill(S.workflows.docRestricted, { brand: brand.name })])
+    if (doc.reviewStatus !== 'APPROVED') return fail([fill(S.workflows.docRestricted, { brand: brand.name })])
     const active = db.all('documentAccessRequest').some((r) => r.docId === doc.id && r.buyerId === input.buyerAccountId && ['PENDING_PAYMENT', 'UNDER_REVIEW', 'APPROVED'].includes(String(r.status)) && !accessEnded(r))
     if (active) return fail([S.workflows.docAlreadyRequested])
   }
@@ -192,6 +195,8 @@ export function submitHubRequest(input: HubInput, actor: Actor): WriteResult {
     db.notify({ recipientRole: 'SUPPORT', title: S.workflows.spamTitle, body: fill(S.workflows.spamBody, { mobile: mobile.slice(-4) }), link: '/admin/crm' })
     return lead
   }
+  const claim = broker && listing?.brokerId === broker.id ? db.all('attributionClaim').find((c) => c.brokerId === broker.id && c.listingId === listing.id && c.status === 'VALID') : undefined
+  if (claim && !db.all('deal').some((d) => d.brokerId === broker?.id && d.listingId === input.listingId)) db.create('deal', { attributionClaimId: claim.id, brokerId: claim.brokerId, listingId: input.listingId, stage: 'LEAD', previousStage: '', status: 'ACTIVE', commissionStatus: 'PENDING_RULE', blockerCategory: '', internalNotes: '', updatedAt: at, lastUpdatedByAdminId: '' }, actor)
   if (broker) db.notify({ recipientBrokerId: broker.id, title: S.workflows.leadRoutedTitle, body: fill(S.workflows.leadRoutedBody, { action: input.actionType, listing: String(listing?.title ?? '') }), link: '/broker/deals' })
   if (outOfArea) db.notify({ recipientRole: 'SUPPORT', title: S.workflows.outOfAreaTitle, body: String(listing?.locationText ?? ''), link: '/admin/crm' })
 
@@ -210,10 +215,14 @@ export function submitHubRequest(input: HubInput, actor: Actor): WriteResult {
     const pkg = db.all('servicePackage').find((p) => p.serviceType === 'DOCUMENT_PACKAGE' && p.status === 'ACTIVE')
     if (!pkg) return fail([S.workflows.noPackage])
     const order = db.create('paidServiceOrder', { buyerId: input.buyerAccountId, serviceType: 'DOCUMENT_PACKAGE', packageName: pkg.name, listingId: input.listingId, amountInr: pkg.amountInr, inclusionsSnapshot: pkg.inclusions, status: 'AWAITING_PAYMENT', statusBeforeReview: '', paymentBasis: 'NONE', termsAccepted: false, waiverReason: '' }, actor)
-    if (order.ok) db.create('documentAccessRequest', { docId: input.docId, listingId: input.listingId, buyerId: input.buyerAccountId, status: 'PENDING_PAYMENT', paidServiceOrderId: order.record.id, watermarkRef: '', adminReason: '', requestedAt: at, decidedAt: '', expiresAt: '' }, actor)
+    if (!order.ok) return order
+    for (const docId of sharedPapers(input.listingId, input.buyerAccountId)) db.create('documentAccessRequest', { docId, listingId: input.listingId, buyerId: input.buyerAccountId, status: 'PENDING_PAYMENT', paidServiceOrderId: order.record.id, watermarkRef: '', adminReason: '', requestedAt: at, decidedAt: '', expiresAt: '' }, actor)
   }
   return lead
 }
+
+/** The papers of a land that a buyer may read and has not asked for yet; one fee covers all of them. */
+export const sharedPapers = (listingId: string, buyerId: string): string[] => db.all('listingDocument').filter((d) => d.listingId === listingId && d.reviewStatus === 'APPROVED' && d.accessControl !== 'PLATFORM_RESTRICTED' && db.all('documentSharingRule').find((r) => r.documentType === d.documentType && r.status !== 'DRAFT' || r.documentType === d.documentType)?.shareable && !db.all('documentAccessRequest').some((r) => r.docId === d.id && r.buyerId === buyerId && ['PENDING_PAYMENT', 'UNDER_REVIEW', 'APPROVED'].includes(String(r.status)) && !accessEnded(r))).map((d) => d.id)
 
 /** Report button → complaint ticket (Complaint Management BR-006, source REPORT_BUTTON). */
 export function reportListingIssue(listingId: string, accountId: string, reason: string, description: string, actor: Actor, sessionId = ''): WriteResult {
@@ -268,10 +277,10 @@ export function toggleSave(listingId: string, buyerId: string, sessionId: string
 
 /** Broker shares a live listing (Verified Property Marketing Assets). */
 /** A buyer opened a broker-shared link: count a click on that broker's latest share of the listing (Marketing Assets US-002). */
-export function recordShareClick(brokerId: string, listingId: string): void {
-  const ev = db.all('brokerShareEvent').filter((e) => e.brokerId === brokerId && e.listingId === listingId).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0]
+export function recordShareClick(shareId: string): void {
+  const ev = db.get('brokerShareEvent', shareId)
   if (ev) db.update('brokerShareEvent', ev.id, { clicks: Number(ev.clicks ?? 0) + 1 }, { role: 'GUEST', label: 'Shared link', id: '' })
-  db.track('share_link_opened', { entityId: listingId, brokerId }, 'GUEST')
+  db.track('share_link_opened', { entityId: String(ev?.listingId ?? ''), brokerId: String(ev?.brokerId ?? '') }, 'GUEST')
 }
 
 /** Which blocked claims a broker's message makes, if any (Marketing Assets PD-010). */
@@ -281,22 +290,21 @@ export function messageClaims(message: string): string[] {
 }
 
 export function recordBrokerShare(broker: EntityRecord, listingId: string, channel: string, cardLanguage: string, actor: Actor, contact: { name: string; mobile: string } = { name: '', mobile: '' }, personalMessage = ''): WriteResult {
-  const boundary = db.all('boundaryGeometry').some((b) => b.listingId === listingId && b.displayApproved)
   const text = personalMessage.trim()
   // A text a person has approved for this broker and plot may be sent again without a new check.
   const approved = db.all('brokerShareEvent').some((e) => e.brokerId === broker.id && e.listingId === listingId && e.messageStatus === 'APPROVED' && e.personalMessage === text)
   const claims = approved ? [] : messageClaims(personalMessage)
   const messageStatus = !text ? 'NONE' : claims.length ? 'HELD_FOR_REVIEW' : 'SENT'
   const listing = db.get('listing', listingId)
-  const res = db.create('brokerShareEvent', { brokerId: broker.id, listingId, channel, cardLanguage, brokerIsVerifiedAtShare: Boolean(broker.isVerified), refAttached: Boolean(broker.isVerified), clicks: 0, contactName: contact.name, contactMobile: contact.mobile.replace(/\D/g, '').slice(-10), includesBoundary: boundary, personalMessage: personalMessage.trim(), messageStatus, heldReason: claims.length ? fill(S.workflows.claimHeld, { claims: claims.join(', ') }) : '', payloadSnapshot: { title: String(listing?.title ?? ''), place: String(listing?.locationText ?? ''), price: String(listing ? derived('listing', listing).priceDisplay ?? '' : ''), size: String(listing ? derived('listing', listing).sizeDisplay ?? '' : ''), listingId: String(listing?.listingId ?? ''), message: claims.length ? '' : text } }, actor)
+  const res = db.create('brokerShareEvent', { brokerId: broker.id, listingId, channel, cardLanguage, brokerIsVerifiedAtShare: Boolean(broker.isVerified), refAttached: Boolean(broker.isVerified), clicks: 0, contactName: contact.name, contactMobile: contact.mobile.replace(/\D/g, '').slice(-10), includesBoundary: false, personalMessage: personalMessage.trim(), messageStatus, heldReason: claims.length ? fill(S.workflows.claimHeld, { claims: claims.join(', ') }) : '', payloadSnapshot: { title: String(listing?.title ?? ''), place: String(listing?.locationText ?? ''), price: String(listing ? derived('listing', listing).priceDisplay ?? '' : ''), size: String(listing ? derived('listing', listing).sizeDisplay ?? '' : ''), listingId: String(listing?.listingId ?? ''), message: claims.length ? '' : text } }, actor)
   if (res.ok && claims.length) db.notify({ recipientRole: 'BROKER_OPS', title: S.workflows.claimHeldTitle, body: personalMessage.slice(0, 120), link: '/admin/brokers' })
   return res
 }
 
 /** Has this broker already sent this listing to this contact? (Verified Property Marketing Assets FR-004) */
-export function sharedBefore(brokerId: string, listingId: string, mobile: string): boolean {
+export function sharedBefore(brokerId: string, listingId: string, mobile: string): EntityRecord | undefined {
   const m = mobile.replace(/\D/g, '').slice(-10)
-  return Boolean(m) && db.all('brokerShareEvent').some((e) => e.brokerId === brokerId && e.listingId === listingId && e.contactMobile === m)
+  return m ? db.all('brokerShareEvent').filter((e) => e.brokerId === brokerId && e.listingId === listingId && e.contactMobile === m).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0] : undefined
 }
 
 /** Sign-up completion (User Onboarding PD-001, PD-002, PD-018): one account per phone number. */
@@ -324,7 +332,8 @@ export function submitClaim(broker: EntityRecord, data: Record<string, unknown>,
     db.notify({ recipientRole: 'BROKER_OPS', title: S.workflows.claimDisputeTitle, body: String(data.propertyIdentifier || data.buyerName || ''), link: '/admin/brokers' })
   }
   if (data.type === 'BUYER_LEAD' && !other) {
-    db.create('buyerLead', { buyerAccountId: '', name: String(data.buyerName ?? ''), mobile: buyerMobile, actionType: 'CALLBACK', listingId: String(data.listingId ?? ''), source: 'BROKER_CLAIM', budget: null, timeline: '', question: String(data.sourceDescription ?? ''), consent: true, status: 'ROUTED', intentLevel: 'INTERESTED', routedBrokerId: broker.isVerified ? broker.id : '', outOfArea: false, repeatCount: 0, adminNote: fill(S.workflows.claimLeadNote, { claim: res.record.id }) }, actor)
+    db.create('buyerLead', { buyerAccountId: '', name: String(data.buyerName ?? ''), mobile: buyerMobile, actionType: 'CALLBACK', listingId: String(data.listingId ?? ''), source: 'BROKER_CLAIM', budget: null, timeline: '', question: String(data.sourceDescription ?? ''), consent: true, status: broker.isVerified ? 'ROUTED' : 'ROUTING_FAILED', intentLevel: 'INTERESTED', routedBrokerId: broker.isVerified ? broker.id : '', routingReason: broker.isVerified ? S.workflows.whyOwnBroker : S.workflows.whyNone, outOfArea: false, repeatCount: 0, adminNote: fill(S.workflows.claimLeadNote, { claim: res.record.id }) }, actor)
+    if (!broker.isVerified) db.notify({ recipientRole: 'SUPPORT', title: 'A buyer needs a broker', body: String(data.buyerName ?? ''), link: '/admin/crm' })
   }
   return res
 }
@@ -350,7 +359,7 @@ export function registerBroker(data: Record<string, unknown>, actor: Actor): Wri
   if (mobile && db.all('broker').some((b) => b.mobileNumber === mobile)) return fail([S.workflows.brokerMobileTaken])
   // Same name in the same district is a possible duplicate: held for Broker Ops (PD-005).
   const dup = db.all('broker').find((b) => b.status !== 'KYC_REJECTED' && name && String(b.name).trim().toLowerCase() === name && b.operatingDistrict === data.operatingDistrict)
-  const res = db.create('broker', { ...data, ...(dup ? { previousStatus: data.status, status: 'DUPLICATE_REVIEW', internalReason: fill(S.workflows.brokerDuplicate, { id: dup.id }) } : {}) }, actor)
+  const res = db.create('broker', { ...data, ...(dup ? { previousStatus: data.status, status: 'DUPLICATE_REVIEW', dueAt: new Date(nowMs() + 2 * 86_400_000).toISOString(), internalReason: [String(data.internalReason ?? ''), fill(S.workflows.brokerDuplicate, { id: dup.id })].filter(Boolean).join(' ') } : {}) }, actor)
   if (res.ok && dup) db.notify({ recipientRole: 'BROKER_OPS', title: S.workflows.brokerDuplicateTitle, body: String(data.name ?? ''), link: '/admin/kyc' })
   return res
 }
@@ -445,7 +454,7 @@ export const MIN_PEERS = 5
 export type PeerBand = 'ABOVE' | 'SIMILAR' | 'BELOW'
 
 /**
- * How a listing's 7-day demand compares with similar live land nearby (same district, same land type).
+ * How a listing's demand of the last 30 days compares with similar live land nearby (same district, same land type).
  * Only the band is returned — never another listing's numbers or owner (Seller Demand PD-004).
  */
 export function peerBands(snapshot: EntityRecord): { scope: 'TALUKA' | 'DISTRICT'; shortlists: PeerBand; visits: PeerBand; interest: PeerBand } | null {
@@ -467,7 +476,13 @@ export function peerBands(snapshot: EntityRecord): { scope: 'TALUKA' | 'DISTRICT
     const mine = count(snapshot)
     return mine > median * 1.2 ? 'ABOVE' : mine < median * 0.8 ? 'BELOW' : 'SIMILAR'
   }
-  return { scope, visits: band((d) => Number(d.visitCount7d ?? 0)), shortlists: band((d) => Number(d.shortlistCount7d ?? 0)), interest: band(interest7d) }
+  // Thirty days, counted from what happened, not from the weekly numbers.
+  const late = (at: unknown) => nowMs() - Date.parse(String(at)) < 30 * 86_400_000
+  const of = (rows: EntityRecord[], at: string) => (d: EntityRecord) => rows.filter((r) => r.listingId === d.listingId && late(r[at])).length
+  const saves = of(db.all('savedListing').filter((x) => !x.deletedAt), 'savedAt')
+  const asks = of(db.all('buyerLead').filter((l) => l.mobileConfirmed && !['BLOCKED', 'SPAM_SUSPECTED'].includes(String(l.status))), 'createdAt')
+  const looks = of(db.all('listingImpressionEvent'), 'createdAt')
+  return { scope, visits: band((d) => looks(d) + Number(d.visitCount7d ?? 0)), shortlists: band((d) => Math.max(saves(d), Number(d.shortlistCount7d ?? 0))), interest: band((d) => Math.max(asks(d), interest7d(d) + Number(d.interestCountPrev7d ?? 0))) }
 }
 /** Interest is one count for the owner: serious enquiries and visit requests together (Seller Demand PD-003). */
 export const interest7d = (d: EntityRecord): number => Number(d.qualifiedLeadCount7d ?? 0) + Number(d.visitRequestCount7d ?? 0)
@@ -554,17 +569,25 @@ export function requestFieldCheck(listingId: string, reason: string, note: strin
  * (up to three in 30 days); any other edit, or a fourth price change, goes back to review.
  */
 export function saveListingEdit(listing: EntityRecord, patch: Record<string, unknown>, actor: Actor): WriteResult {
-  const priceKeys = ['askingPriceInr', 'priceVisible']
+  const priceKeys = ['askingPriceInr', 'priceVisible', 'priceMode', 'priceMin', 'priceMax']
   const changed = Object.keys(patch).filter((k) => JSON.stringify(patch[k]) !== JSON.stringify(listing[k]))
-  if (listing.status !== 'VERIFIED' || !changed.length) return db.update('listing', listing.id, patch, actor)
+  if (listing.status !== 'VERIFIED' || !changed.length) {
+    // A second change before the decision: what buyers saw of these fields is kept too.
+    const before = changed.length ? valuesBefore(listing) : undefined
+    const more = before ? changed.filter((k) => !(k in before)) : []
+    const saved = db.update('listing', listing.id, patch, actor)
+    if (saved.ok && before && more.length) keepBefore(listing, { ...before, ...Object.fromEntries(more.map((k) => [k, listing[k] ?? null])) }, actor)
+    return saved
+  }
   const onlyPrice = changed.every((k) => priceKeys.includes(k))
-  const count = Number(listing.priceChangesLast30d ?? 0) + (changed.some((k) => priceKeys.includes(k)) ? 1 : 0)
+  const count = Number(listing.priceChangesLast30d ?? 0) + (changed.some((k) => priceKeys.includes(k)) ? 1 : 0) // one save is one price change
   const toReview = !onlyPrice || count > 3
   // What buyers saw until now is kept until the change is decided, so a refused change can be put back (Listing Status PD-002).
   const res = db.update('listing', listing.id, { ...patch, priceChangesLast30d: Math.min(count, 3), ...(toReview ? { status: 'SUBMITTED', submittedAt: nowIso() } : {}) }, actor)
-  if (res.ok && toReview) db.create('auditLog', { actorId: actor.id ?? '', actorLabel: actor.label, actorRole: actor.role, action: 'listing.edit', targetType: 'listing', targetId: listing.id, fromState: 'VERIFIED', toState: 'SUBMITTED', result: 'ALLOWED', detail: JSON.stringify(Object.fromEntries(changed.map((k) => [k, listing[k] ?? null]))), createdAt: nowIso() }, actor)
+  if (res.ok && toReview) keepBefore(listing, Object.fromEntries(changed.map((k) => [k, listing[k] ?? null])), actor)
   return res
 }
+const keepBefore = (listing: EntityRecord, values: Record<string, unknown>, actor: Actor) => db.create('auditLog', { actorId: actor.id ?? '', actorLabel: actor.label, actorRole: actor.role, action: 'listing.edit', targetType: 'listing', targetId: listing.id, fromState: 'VERIFIED', toState: 'SUBMITTED', result: 'ALLOWED', detail: JSON.stringify(values), createdAt: nowIso() }, actor)
 
 /** What buyers saw before a change that nobody has decided yet; undefined when there is none. */
 export function valuesBefore(listing: EntityRecord): Record<string, unknown> | undefined {
@@ -602,7 +625,8 @@ export function addListingPhoto(listingId: string, dataUrl: string, caption: str
 
 /** Verified listings matching a buyer requirement; other accepted districts are used when the preferred one has none (CRM FR-003, FR-007). */
 export function matchListings(req: EntityRecord): EntityRecord[] {
-  const purpose: Record<string, string[]> = { AGRICULTURAL: ['AGRICULTURAL_LAND', 'FARMHOUSE_LAND'], RESIDENTIAL: ['RESIDENTIAL_PLOT'], COMMERCIAL: ['COMMERCIAL_PLOT'], INVESTMENT: ['AGRICULTURAL_LAND', 'RESIDENTIAL_PLOT', 'COMMERCIAL_PLOT', 'FARMHOUSE_LAND'] }
+  if (!req.landPurpose && !req.budgetMax && !req.preferredDistrict && !((req.additionalDistricts as string[] | undefined) ?? []).length) return [] // nothing is known yet, so nothing fits
+  const purpose: Record<string, string[]> = { AGRICULTURAL: ['AGRICULTURAL_LAND', 'FARMHOUSE_LAND'], RESIDENTIAL: ['RESIDENTIAL_PLOT'], COMMERCIAL: ['COMMERCIAL_PLOT', 'INDUSTRIAL_LAND', 'MIXED_USE_LAND'], INVESTMENT: ['AGRICULTURAL_LAND', 'RESIDENTIAL_PLOT', 'COMMERCIAL_PLOT', 'FARMHOUSE_LAND', 'INDUSTRIAL_LAND', 'MIXED_USE_LAND'] }
   const fits = (l: EntityRecord) =>
     l.status === 'VERIFIED' &&
     (!req.landPurpose || (purpose[String(req.landPurpose)] ?? []).includes(String(l.propertyType))) &&

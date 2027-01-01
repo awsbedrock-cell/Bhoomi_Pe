@@ -10,7 +10,13 @@
       {
         "component": "PageHeader",
         "props": {
-          "text": "Type it as you would say it."
+          "text": "Type it as you would say it.",
+          "actions": [
+            {
+              "label": "Save the wish of a buyer",
+              "to": "/admin/find/lead"
+            }
+          ]
         }
       }
     ],

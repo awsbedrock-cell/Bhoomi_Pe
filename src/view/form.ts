@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { t } from '../lib/i18n'
 import { validateRecord } from '../lib/validation'
 import { metaOf } from '../store/registry'
+import { matches } from '../store/api'
 import { db } from '../store/store'
 import { refTitle } from '../lib/labels'
 import { currentPersona } from '../store/session'
@@ -85,12 +86,13 @@ export type FormView = {
   busy: boolean
   submit: () => void
 }
-export function useForm({ fields, start, send, after }: { fields: FieldDef[]; start?: Values; send: (values: Values) => Outcome; after?: (o: Extract<Outcome, { ok: true }>) => void }): FormView {
+export function useForm({ fields: all, start, send, after }: { fields: FieldDef[]; start?: Values; send: (values: Values) => Outcome; after?: (o: Extract<Outcome, { ok: true }>) => void }): FormView {
   const [values, setValues] = useState<Values>(start ?? {})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [problems, setProblems] = useState<string[]>([])
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const fields = all.filter((f) => !f.if || matches(f.if, { id: '', ...values }))
   return {
     fields, values, errors, problems, message, busy,
     set: (key, value) => { setValues((v) => ({ ...v, [key]: value })); setErrors((e) => ({ ...e, [key]: '' })); setMessage('') },

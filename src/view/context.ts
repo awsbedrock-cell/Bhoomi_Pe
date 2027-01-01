@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import { liveMode } from '../platform/live'
 import { ACCESS, type AccessKey } from '../config/access'
+import { nowIso } from '../lib/clock'
 import { useLanguage } from '../lib/i18n'
 import { pages } from '../pages'
 import { api, matches } from '../store/api'
@@ -44,7 +45,7 @@ export function usePage(id: string, params: Record<string, string>): { page: Sit
   useSyncExternalStore(api.subscribe, api.version, api.version)
   const page = pageOf(id)
   const user = viewUser()
-  const ctx: Ctx = { params, user, page }
+  const ctx: Ctx = { params, user, page, now: nowIso() }
   let state: PageState = 'ok'
   if (!mayOpen(page, user.role)) state = user.isGuest ? 'signIn' : 'refused'
   else if (page.record) {

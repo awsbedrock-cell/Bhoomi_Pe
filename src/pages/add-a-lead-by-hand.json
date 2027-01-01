@@ -51,12 +51,41 @@
               "key": "actionType",
               "label": "What do they want?",
               "input": "choice",
-              "required": true
+              "required": true,
+              "options": [
+                {
+                  "value": "CALLBACK",
+                  "label": "A call"
+                },
+                {
+                  "value": "SITE_VISIT",
+                  "label": "A visit"
+                },
+                {
+                  "value": "FINANCING",
+                  "label": "Help with a loan"
+                },
+                {
+                  "value": "BOOKING",
+                  "label": "To book the land"
+                }
+              ]
             },
             {
               "key": "listingId",
-              "label": "Which land? (optional)",
+              "label": "Which land? (needed for a visit or a booking)",
               "input": "select"
+            },
+            {
+              "key": "visitSlotAt",
+              "label": "Which day and time?",
+              "input": "datetime",
+              "required": true,
+              "if": {
+                "field": "actionType",
+                "op": "eq",
+                "value": "SITE_VISIT"
+              }
             },
             {
               "key": "source",

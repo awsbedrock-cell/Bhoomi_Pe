@@ -39,7 +39,7 @@
               "tone": "warning"
             },
             {
-              "label": " r o u t e d",
+              "label": "Routed",
               "where": {
                 "field": "status",
                 "op": "eq",
@@ -47,7 +47,7 @@
               }
             },
             {
-              "label": " c l o s e d",
+              "label": "Closed",
               "where": {
                 "field": "status",
                 "op": "eq",

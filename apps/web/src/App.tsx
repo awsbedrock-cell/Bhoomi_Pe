@@ -8,7 +8,7 @@ import { googleCredential } from './lib/google'
 import Page from './Page'
 import Playground from './Playground'
 import EmptyState from './components/EmptyState'
-import { copyText, currentOrigin, downloadText, openExternal, pickImage, readImageAsDataUrl } from './lib/dom'
+import { copyText, currentOrigin, downloadText, openExternal, pickImage, readImageAsDataUrl, videoStill } from './lib/dom'
 
 setDevice({
   copy: copyText, open: openExternal, save: downloadText, origin: () => `${currentOrigin()}/#`,
@@ -16,6 +16,10 @@ setDevice({
   pickPhoto: async () => {
     const got = await pickImage()
     return got ? { src: await readImageAsDataUrl(got.file, 640), name: got.file.name, geoLat: got.geoLat, geoLng: got.geoLng } : null
+  },
+  pickVideo: async () => {
+    const got = await pickImage('video/*')
+    return got ? { src: await videoStill(got.file, 640).catch(() => ''), name: got.file.name, geoLat: got.geoLat, geoLng: got.geoLng } : null
   },
 })
 /** Gives shared code the router, and remembers whether there is a page to go back to. */

@@ -36,7 +36,7 @@
               "tone": "warning"
             },
             {
-              "label": " c l o s e d",
+              "label": "Closed",
               "where": {
                 "field": "status",
                 "op": "eq",

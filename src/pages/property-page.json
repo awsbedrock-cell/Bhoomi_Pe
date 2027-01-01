@@ -64,7 +64,8 @@
           "value": "ctx.params.id"
         },
         "props": {
-          "title": "{ctx.params.id.title}"
+          "title": "{ctx.params.id.title}",
+          "alsoLog": true
         }
       }
     ],

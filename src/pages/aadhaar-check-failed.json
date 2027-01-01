@@ -3,7 +3,7 @@
   "route": "/seller/id-check/failed",
   "layout": "StepLayout",
   "title": "The Aadhaar check did not work",
-  "access": "seller",
+  "access": "lister",
   "parent": "/seller",
   "slots": {
     "top": [

@@ -30,7 +30,8 @@
             "brokerRefId": "{ctx.params.shareId.brokerId}",
             "resolvedBrokerId": "{ctx.params.shareId.brokerId}",
             "clickedAt": "now"
-          }
+          },
+          "sharedWords": true
         }
       }
     ],

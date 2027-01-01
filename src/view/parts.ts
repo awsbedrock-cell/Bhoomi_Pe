@@ -12,12 +12,13 @@ import { getLanguage, LANGUAGES, setLanguage, t } from '../lib/i18n'
 import { nav } from '../lib/nav'
 import { api, matches } from '../store/api'
 import { saveDraft, useDraft as useSaved } from '../store/draft'
-import { runHandler } from '../store/handlers'
+import { brokerClosed, runHandler } from '../store/handlers'
 import { sendOtp, useDraft as useSignup, useOtp, verifyOtp } from '../store/onboarding'
 import { currentActor, useSession } from '../store/session'
 import { db, derived } from '../store/store'
+import { metaOf } from '../store/registry'
 import type { EntityRecord } from '../lib/entity'
-import { matchListings, peerBands, recordBrokerShare, sharedBefore, valuesBefore } from '../store/workflows'
+import { interest7d, matchListings, peerBands, recordShareClick, sharedPapers, recordBrokerShare, sharedBefore, valuesBefore } from '../store/workflows'
 import { mayFollow } from './context'
 import { pageStep, perform, recordSteps, useSteps } from './actions'
 import { fieldsFor, startFrom, useForm } from './form'
@@ -40,16 +41,22 @@ export function useHeader(p: BlockProps) {
   const logged = useRef('')
   const at = JSON.stringify(ctx.params)
   useEffect(() => {
-    if (!p.log || logged.current === at) return
+    if (logged.current === at) return
     logged.current = at
+    if (p.alsoLog && ctx.params.shared_by === 'buyer') api.create('buyerShareClickEvent', { listingId: ctx.params.id, sessionId: ctx.user.sessionId, clickedAt: nowIso() })
+    if (!p.log) return
     const values = Object.fromEntries(Object.entries(p.log as Values).map(([k, v]) => [k, v === 'now' ? nowIso() : typeof v === 'string' ? linkFrom(v, row, ctx) : v]))
-    if (Object.values(values).every((v) => v !== '')) api.create(String(p.logTo ?? p.entity), values)
+    if (Object.values(values).some((v) => v === '')) return
+    api.create(String(p.logTo ?? p.entity), values)
+    if (ctx.params.shareId) recordShareClick(s(ctx.params.shareId))
   })
   const step = p.stepTitles ? (p.stepTitles as Record<string, string>)[ctx.params.step] : undefined
+  const share = p.sharedWords ? db.get('brokerShareEvent', s(ctx.params.shareId)) : undefined
+  const words = share?.messageStatus === 'SENT' ? s(share.personalMessage) : ''
   const names = (p.progress as string[] | undefined) ?? []
   const where = names.indexOf(ctx.params.step ?? s(p.at))
   return {
-    title: step ? t(step) : fillFrom(p.title ?? ctx.page.title, p.entity, row, ctx), text: p.text ? fillFrom(p.text, p.entity, row, ctx) : '', eyebrow: p.eyebrow ? fillFrom(p.eyebrow, p.entity, row, ctx) : '',
+    title: step ? t(step) : fillFrom(p.title ?? ctx.page.title, p.entity, row, ctx), text: [words ? t('{name} writes: “{words}”', { name: s(db.get('broker', s(share?.brokerId))?.name), words }) : '', p.text ? fillFrom(p.text, p.entity, row, ctx) : ''].filter(Boolean).join(' '), eyebrow: p.eyebrow ? fillFrom(p.eyebrow, p.entity, row, ctx) : '',
     status: row && p.status && p.entity ? statusOf(p.entity, row) : null,
     back: p.back === false ? null : ctx.page.parent ? () => nav.back(linkFrom(s(ctx.page.parent).replace(/:(\w+)/g, '{ctx.params.$1}'), row, ctx)) : null,
     language: p.language === true, progress: names.length && where >= 0 ? { at: where + 1, of: names.length } : null,
@@ -100,7 +107,8 @@ export function useQuestion(p: BlockProps) {
   const saved = useSaved(name || 'none')
   const signup = useSignup()
   const row = p.row ?? (p.edit === 'first' ? p.rows[0] : undefined)
-  const wanted = ((p.ask as (string | FieldDef)[] | undefined) ?? []).filter((f) => typeof f === 'string' || !f.if || matches(f.if, { id: '', ...saved } as Row, ctx))
+  const [live, setLive] = useState<Values>({})
+  const wanted = ((p.ask as (string | FieldDef)[] | undefined) ?? []).filter((f) => typeof f === 'string' || !f.if || matches(f.if, { id: '', ...(p.start as Values | undefined), ...saved, ...live } as Row, ctx))
   const fields = fieldsFor(p.entity, wanted)
   const first: Values = { ...startFrom(fields, row), ...(p.start as Values | undefined), ...(p.signup ? { mobile: signup.mobile, name: signup.name, language: signup.language } : {}), ...(name ? Object.fromEntries(Object.entries(saved).filter(([k]) => fields.some((f) => f.key === k))) : {}) }
   const key = s(p.key_ ?? 'choice')
@@ -109,8 +117,9 @@ export function useQuestion(p: BlockProps) {
   const [problem, setProblem] = useState('')
   const form = useForm({ fields, start: first, send: (v) => { if (p.keep !== false) keep(v); return go(v) }, after: (o) => { if (o.to) nav.go(o.to) } })
   const choices = p.choices || p.choicesFrom ? choicesOf(p, ctx) : []
+  const shown = { ...form, set: (k: string, v: unknown) => { form.set(k, v); setLive((c) => ({ ...c, [k]: v })) } }
   return {
-    hidden: otherStep(p) || !holds(p), question: fillFrom(p.question ?? '', p.entity, row, ctx), help: p.help ? fillFrom(p.help, p.entity, row, ctx) : '', form: fields.length ? form : null, submit: t(p.submit ?? 'Continue'), choices,
+    hidden: otherStep(p) || !holds(p), question: fillFrom(p.question ?? '', p.entity, row, ctx), help: p.help ? fillFrom(p.help, p.entity, row, ctx) : '', form: fields.length ? shown : null, submit: t(p.submit ?? 'Continue'), choices,
     none: !choices.length && !fields.length ? t((p.choicesFrom as From | undefined)?.empty ?? '') : '', problem,
     picked: s(name ? saved[key] : p.signup ? (signup as unknown as Values)[key] : key === 'language' ? getLanguage() : ''), big: p.cards === true,
     pick: (c: Option) => {
@@ -183,23 +192,23 @@ export function useRequest(p: BlockProps) {
   const listing = api.get('listing', s(ctx.params.id)) ?? (p.row && p.entity === 'listing' ? p.row : undefined)
   const papers = listing ? db.all('listingDocument').filter((d) => d.listingId === listing.id).map((d) => paperOf(d as Row, ctx)).filter((d) => d.canAsk) : []
   const who: FieldDef[] = user.isGuest || !user.mobile ? [{ key: 'name', label: t('Your name'), input: 'text', required: true, max: 80 }, { key: 'mobile', label: t('Your mobile number'), input: 'phone', required: true }] : []
-  const consent: FieldDef = { key: 'consent', label: t('BhoomiPe or a verified broker may call me about this land'), input: 'checkbox', required: true }
+  const consent: FieldDef = { key: 'consent', label: t('I consent to BhoomiPe contacting me about this property. By proceeding, I accept the Terms and Privacy Policy.'), input: 'checkbox', required: true }
   const extra: Record<string, FieldDef[]> = {
     CALLBACK: [{ key: 'question', label: t('Your question (optional)'), input: 'textarea', max: 500 }],
     SITE_VISIT: [{ key: 'visitSlotAt', label: t('Which day and time suits you?'), input: 'datetime', required: true }],
-    DOCUMENT_ACCESS: [{ key: 'docId', label: t('Which paper?'), input: 'choice', required: true, options: papers.map((d) => ({ value: d.id, label: d.name })) }],
+    DOCUMENT_ACCESS: [],
     FINANCING: [{ key: 'budget', label: t('Your budget'), input: 'money' }, { key: 'timeline', label: t('When do you want to buy?'), input: 'text', max: 60 }],
     BOOKING: [{ key: 'budget', label: t('The price you have in mind'), input: 'money' }, { key: 'question', label: t('Anything we should know? (optional)'), input: 'textarea', max: 500 }],
   }
   const steps = listing && listing.status === 'VERIFIED' && !user.isStaff && listing.submittedByUserId !== user.id ? AVAILABLE_ACTIONS.filter((a) => a.type !== 'DOCUMENT_ACCESS' || papers.length).map((a, i) =>
-    user.isGuest && ['SITE_VISIT', 'DOCUMENT_ACCESS', 'BOOKING'].includes(a.type) ? pageStep({ label: a.label, icon: a.icon, do: 'signInFirst' }, { ctx }, a.type) : pageStep({ label: a.label, icon: a.icon, tone: i ? 'secondary' : 'primary', do: 'sendRequest', set: { actionType: a.type, listingId: listing.id }, ask: [...extra[a.type], ...who, consent], to: user.isGuest ? '' : a.type === 'DOCUMENT_ACCESS' ? '/buyer/document-requests' : '/buyer/requests/{id}/sent' }, { row: undefined, ctx }, a.type)) : []
+    user.isGuest && ['SITE_VISIT', 'DOCUMENT_ACCESS', 'BOOKING'].includes(a.type) ? pageStep({ label: a.label, icon: a.icon, do: 'signInFirst' }, { ctx }, a.type) : pageStep({ label: a.label, icon: a.icon, tone: i ? 'secondary' : 'primary', do: 'sendRequest', set: { actionType: a.type, listingId: listing.id, ...(a.type === 'DOCUMENT_ACCESS' ? { docId: papers[0].id } : {}) }, ask: [...extra[a.type], ...who, consent], to: user.isGuest ? '' : a.type === 'DOCUMENT_ACCESS' ? '/buyer/document-requests' : '/buyer/requests/{id}/sent' }, { row: undefined, ctx }, a.type)) : []
   const asked = useSaved('ask')
   const confirm = user.isGuest && asked.leadId ? [pageStep({ label: 'Confirm my number with the code', icon: 'phone', tone: 'primary', do: 'confirmNumber', ask: [{ key: 'code', label: 'The 6-digit code we sent you', input: 'code', required: true }] }, { ctx }, 'confirm')] : []
   const change = p.changes ? p.rows.filter((r) => ['REQUESTED', 'PENDING_READINESS', 'SCHEDULED'].includes(s(r.status))).slice(0, 3).flatMap((r) => [
     pageStep({ label: `${t('Change the time')} · ${titleOf('siteVisit', r)}`, do: 'changeVisit', set: { kind: 'RESCHEDULE' }, ask: [{ key: 'preferredSlot', label: 'New day and time', input: 'datetime', required: true }, { key: 'reason', label: 'Reason', input: 'textarea' }] }, { row: r, ctx }, `move-${r.id}`),
     pageStep({ label: `${t('Cancel')} · ${titleOf('siteVisit', r)}`, tone: 'danger', do: 'changeVisit', set: { kind: 'CANCEL' }, ask: [{ key: 'reason', label: 'Reason', input: 'textarea', required: true }] }, { row: r, ctx }, `stop-${r.id}`),
   ]) : []
-  return { title: t(p.title ?? (change.length ? 'Change a visit' : 'Interested in this land?')), text: t(p.text ?? (change.length ? '' : 'You ask, we call. Your number is not shown to the seller.')), actions: useSteps(p.changes ? change : [...confirm, ...steps]), none: listing?.submittedByUserId === user.id && user.id ? t('This is your own listing.') : '', hidden: p.changes === true && !change.length }
+  return { title: t(p.title ?? (change.length ? 'Change a visit' : 'Interested in this land?')), text: t(p.text ?? (change.length ? '' : listing && !papers.length && !user.isStaff ? 'You ask, we call. Your number is not shown to the seller. No papers can be asked for yet.' : 'You ask, we call. Your number is not shown to the seller.')), actions: useSteps(p.changes ? change : [...confirm, ...steps]), none: listing?.submittedByUserId === user.id && user.id ? t('This is your own listing.') : '', hidden: p.changes === true && !change.length }
 }
 export function useReport(p: BlockProps) {
   const ctx = ctxOf(p)
@@ -215,21 +224,26 @@ export function useShare(p: BlockProps) {
   const listings = broker ? api.list('listing', (l) => l.status === 'VERIFIED') : []
   const l = api.get('listing', broker ? s(pick.listingId) || s(listings[0]?.id) : s(ctx.params.id))
   const [message, setMessage] = useState('')
+  const [seen, setSeen] = useState<Row>()
   const form = useForm({
-    fields: broker ? [{ key: 'listingId', label: t('Which land?'), input: 'select', required: true, options: listings.map((x) => ({ value: x.id, label: t(x.title) })) }, { key: 'channel', label: t('Where do you share it?'), input: 'choice', required: true, options: ['WHATSAPP', 'LINK', 'SMS'].map((v) => ({ value: v, label: wordOf(v) })) }, { key: 'cardLanguage', label: t('Language of the card'), input: 'choice', options: ['EN', 'HI', 'OD'].map((v) => ({ value: v, label: wordOf(v) })) }, { key: 'contactName', label: t('Who gets it? (optional)'), input: 'text', max: 80 }, { key: 'contactMobile', label: t('Their mobile (optional)'), input: 'phone' }, { key: 'personalMessage', label: t('Your own words (optional)'), input: 'textarea', max: 300 }] : [],
+    fields: broker ? [{ key: 'listingId', label: t('Which land?'), input: 'select', required: true, options: listings.map((x) => ({ value: x.id, label: t(x.title) })) }, { key: 'channel', label: t('Where do you share it?'), input: 'choice', required: true, options: ['WHATSAPP', 'LINK', 'SMS'].map((v) => ({ value: v, label: wordOf(v) })) }, { key: 'cardLanguage', label: t('Language of the card'), input: 'choice', options: ['EN', 'HI', 'OD'].map((v) => ({ value: v, label: wordOf(v) })) }, { key: 'contactName', label: t('Who gets it? (optional)'), input: 'text', max: 80 }, { key: 'contactMobile', label: t('Their mobile (optional)'), input: 'phone' }, { key: 'personalMessage', label: t('Your own words (optional)'), input: 'textarea', max: 300 }, ...(seen ? [{ key: 'again', label: t('Send it again'), input: 'checkbox' as const }] : [])] : [],
     start: { listingId: l?.id, channel: 'WHATSAPP', cardLanguage: 'EN' },
     send: (v) => {
       if (!broker) return { ok: true }
-      const before = s(v.contactMobile) && sharedBefore(broker.id, s(v.listingId), s(v.contactMobile))
+      const closed = brokerClosed(broker)
+      if (closed) return { ok: false, errors: [closed], fieldErrors: {} }
+      const before = s(v.contactMobile) ? sharedBefore(broker.id, s(v.listingId), s(v.contactMobile)) : undefined
+      if (before && v.again !== true) { setSeen(before); return { ok: false, errors: [t('You sent this land to them on {date}. {opened} Tick “Send it again” to go on.', { date: dateText(before.createdAt), opened: t(Number(before.clicks) ? 'They opened it.' : 'They have not opened it yet.') })], fieldErrors: {} } }
       const r = recordBrokerShare(broker, s(v.listingId), s(v.channel), s(v.cardLanguage), currentActor(), { name: s(v.contactName), mobile: s(v.contactMobile) }, s(v.personalMessage))
       if (!r.ok) return { ok: false, errors: r.errors, fieldErrors: r.fieldErrors }
       saveDraft('share', { listingId: v.listingId })
       if (r.record.messageStatus === 'HELD_FOR_REVIEW') return { ok: true, message: 'Your words wait for a check by our team. Nothing was sent yet.' }
       send(s(v.channel), s(v.listingId), s(v.personalMessage), r.record.id)
-      return { ok: true, message: before ? 'Shared. You shared this land with them before.' : 'Shared and counted for you.' }
+      setSeen(undefined)
+      return { ok: true, message: 'Shared and counted for you.' }
     },
   })
-  const link = (id: string, share = '') => `${device.origin()}${share ? `/s/${share}` : `/listings/${id}`}`
+  const link = (id: string, share = '') => `${device.origin()}${share ? `/s/${share}` : `/listings/${id}?shared_by=buyer`}`
   const words = (x: Row, own = '') => [own, t('{title} — {size}, {price}. Verified on {brand}.', { title: t(x.title), size: sizeText(x), price: priceText(x), brand: brand.name })].filter(Boolean).join('\n')
   const send = (channel: string, id: string, own = '', share = '') => {
     const x = api.get('listing', id)
@@ -248,12 +262,13 @@ export function usePrice(p: BlockProps) {
   const order = p.entity === 'paidServiceOrder' ? p.row ?? p.rows.find((o) => o.status === 'AWAITING_PAYMENT') ?? p.rows[0] : undefined
   const listingId = s(ctx.params.listingId)
   const chosen = useSaved('papers')[listingId]
-  const pack = db.get('servicePackage', s(order?.packageId)) ?? db.all('servicePackage').find((x) => x.serviceType === (order?.serviceType ?? 'DOCUMENT_ACCESS') && x.status === 'ACTIVE')
+  const pack = db.get('servicePackage', s(order?.packageId)) ?? db.all('servicePackage').find((x) => x.serviceType === (order?.serviceType ?? 'DOCUMENT_PACKAGE') && x.status === 'ACTIVE')
   const tries = order ? db.all('paymentTransaction').filter((x) => x.orderId === order.id).sort((a, b) => Number(b.attemptNo) - Number(a.attemptNo)) : []
   const last = tries[0]
   const due = order?.status === 'AWAITING_PAYMENT'
   const waiting = due && last && ['CREATED', 'PENDING'].includes(s(last.status))
-  const askDoc = !due && listingId && !ctx.user.isGuest
+  const papers = listingId ? sharedPapers(listingId, ctx.user.id) : []
+  const askDoc = !due && listingId && !ctx.user.isGuest && !ctx.user.isStaff && papers.length > 0
   const accept: FieldDef = { key: 'termsAccepted', label: t('I accept the terms. The fee pays for the check and the access; it does not promise that the title is clear.'), input: 'checkbox', required: true }
   const demo: FieldDef = { key: 'result', label: t('Demo: how does the bank answer?'), input: 'choice', required: true, options: [{ value: 'SUCCESS', label: t('Paid') }, { value: 'FAILED', label: t('Refused') }, { value: 'PENDING', label: t('No answer yet') }] }
   const state = s(order?.status)
@@ -264,10 +279,10 @@ export function usePrice(p: BlockProps) {
     tries: tries.map((x) => ({ id: x.id, text: `${dateText(x.initiatedAt, true)} · ${wordOf(x.status)}` })),
     actions: useSteps([
       due && order ? pageStep({ label: waiting ? 'Check again' : last?.status === 'FAILED' ? 'Try again' : 'Pay {amountInr}', tone: 'primary', do: 'pay', ask: [accept, demo] }, { entity: 'paidServiceOrder', row: order, ctx }, 'pay') : null,
-      askDoc ? pageStep({ label: 'Ask for this paper', tone: 'primary', do: 'sendRequest', set: { actionType: 'DOCUMENT_ACCESS', listingId, docId: s(chosen), consent: true }, show: { all: [] } as unknown as Condition }, { ctx }, 'ask') : null,
+      askDoc ? pageStep({ label: papers.length > 1 ? t('Ask for the {n} papers of this land', { n: papers.length }) : 'Ask for this paper', tone: 'primary', do: 'sendRequest', set: { actionType: 'DOCUMENT_ACCESS', listingId, docId: papers.includes(s(chosen)) ? s(chosen) : papers[0], consent: true }, show: { all: [] } as unknown as Condition }, { ctx }, 'ask') : null,
       listingId && ctx.user.isGuest ? { ...pageStep({ label: 'Sign in to ask for papers', tone: 'primary', to: '/signup/language' }, { ctx }, 'in')! } : null,
     ]),
-    needPick: Boolean(askDoc && !chosen) ? t('Pick a paper from the list first.') : '',
+    needPick: !order && listingId && !papers.length ? t('No papers can be asked for yet.') : '',
   }
 }
 /** AgreedPrice: who recorded which price; the seller's side records, the buyer disputes. */
@@ -329,15 +344,16 @@ export function useDemand(p: BlockProps) {
   const bands = one ? peerBands(one.d as never) : null
   const now = one ? Number(one.d.visitCount7d ?? 0) : 0
   const prev = one ? Number(one.d.interestCountPrev7d ?? 0) : 0
-  const interest = one ? Number(one.d.shortlistCount7d ?? 0) + Number(one.d.qualifiedLeadCount7d ?? 0) + Number(one.d.visitRequestCount7d ?? 0) : 0
+  const interest = one ? interest7d(one.d as never) : 0
   const word = (b: unknown) => t({ BELOW: 'Less than similar land', SIMILAR: 'About the same as similar land', ABOVE: 'More than similar land' }[s(b)] ?? '')
   const nudge = one && calc.nudge && !(one.d.nudgeDismissed && Date.parse(s(one.d.nudgeDismissed)) > nowMs()) ? s(calc.nudge) : ''
+  const fewPhotos = Boolean(one) && db.all('mediaAsset').filter((m) => m.listingId === one?.l.id && m.reviewStatus === 'APPROVED').length < 3
   return {
     empty: t('You see the interest here once your land is live.'), title: one ? t(one.l.title) : '', options: owned.map((x) => ({ value: x.l.id, label: t(x.l.title) })), picked: one?.l.id ?? '', pick: (id: string) => saveDraft('demand', { listingId: id }),
-    counts: one ? [{ label: t('People who looked'), total: Number(one.d.visitCountTotal), week: now, band: bands ? word(bands.visits) : '' }, { label: t('Saved it'), total: Number(one.d.shortlistCountTotal), week: Number(one.d.shortlistCount7d), band: bands ? word(bands.shortlists) : '' }, { label: t('Asked about it'), total: Number(one.d.qualifiedLeadCountTotal), week: Number(one.d.qualifiedLeadCount7d), band: bands ? word(bands.interest) : '' }] : [],
+    counts: one ? [{ label: t('People who looked'), total: Number(one.d.visitCountTotal), week: now, band: bands ? word(bands.visits) : '' }, { label: t('Saved it'), total: Number(one.d.shortlistCountTotal), week: Number(one.d.shortlistCount7d), band: bands ? word(bands.shortlists) : '' }, { label: t('Asked about it or wanted to visit'), total: Number(one.d.qualifiedLeadCountTotal) + Number(one.d.visitRequestCountTotal), week: interest7d(one.d as never), band: bands ? word(bands.interest) : '' }] : [],
     trend: one ? { before: prev, now: interest, text: t(interest > prev ? 'More interest than the week before' : interest < prev ? 'Less interest than the week before' : 'The same interest as the week before') } : null,
-    peers: bands ? t(bands.scope === 'TALUKA' ? 'Compared with similar land in your block' : 'Compared with similar land in your district') : t('There is not enough similar land yet to compare.'), nudge: t(nudge), ready: t(calc.readinessPrompt ?? ''), fresh: one ? t('Counted until {date}', { date: dateText(one.d.lastRefreshedAt, true) }) : '',
-    actions: useSteps([one && nudge ? pageStep({ label: 'Change the price', tone: 'primary', to: `/seller/listings/${one.l.id}/edit` }, { ctx, row: one.l }, 'price') : null, one && nudge ? pageStep({ label: 'Hide for 7 days', do: 'hideNudge' }, { ctx, row: one.d }, 'hide') : null]),
+    peers: bands ? t(bands.scope === 'TALUKA' ? 'Compared with similar land in your block' : 'Compared with similar land in your district') : t('There is not enough similar land yet to compare.'), nudge: nudge ? t(fewPhotos ? 'Few people ask about this land. It has few photos: add some from the plot, the road and the corner stones.' : 'Few people ask about this land. Look at the price of similar land near you.') : '', ready: t(calc.readinessPrompt ?? ''), fresh: one ? t('Counted until {date}', { date: dateText(one.d.lastRefreshedAt, true) }) : '',
+    actions: useSteps([one && nudge ? pageStep({ label: 'Change the price', tone: fewPhotos ? 'secondary' : 'primary', to: `/seller/listings/${one.l.id}/edit` }, { ctx, row: one.l }, 'price') : null, one && nudge && fewPhotos ? pageStep({ label: 'Add photos', tone: 'primary', to: `/seller/listings/${one.l.id}/edit` }, { ctx, row: one.l }, 'photos') : null, one && nudge ? pageStep({ label: 'Hide for 7 days', do: 'hideNudge' }, { ctx, row: one.d }, 'hide') : null]),
   }
 }
 
@@ -361,7 +377,7 @@ export function useProfileMenu(p: BlockProps) {
   return {
     name: ctx.user.name, number: ctx.user.mobile ? `+91 •••••• ${ctx.user.mobile.slice(-4)}` : '', role: ctx.user.isStaff ? wordOf(ctx.user.role) : journeys.map(wordOf).join(' · '),
     links: links.filter(([, to]) => mayFollow(to, ctx.user.role) && (ctx.user.isStaff ? to === '/staff/personal-number' : true)).map(([label, to, icon]) => ({ label: t(label), to, icon })),
-    add: ctx.user.isStaff ? [] : ['SELLER', 'BROKER'].filter((j) => !journeys.includes(j)).map((j) => ({ label: t(j === 'SELLER' ? 'Also sell my land' : 'Also work as a broker'), run: () => { const o = runHandler('addJourney', { values: { journey: j }, ctx }); if (o.ok && o.to) nav.go(o.to) } })),
+    add: ctx.user.isStaff ? [] : ['SELLER', 'BROKER'].filter((j) => !journeys.includes(j)).map((j) => ({ label: t(j === 'SELLER' ? 'Also sell my land' : 'Also work as a broker'), run: () => { const o = runHandler('addJourney', { values: { journey: j }, ctx }); if (o.ok && o.to) nav.go(o.to) } })).concat(ctx.user.live ? [] : [{ label: t('Demo: I sign in on another phone'), run: () => { const o = runHandler('otherDevice', { values: {}, ctx }); if (o.ok && o.to) nav.go(o.to) } }]),
     change: journeys.length > 1 ? () => nav.go('/continue-as') : null, languages: LANGUAGES.map((l) => ({ value: l.value, label: l.label })), language: getLanguage(), setLanguage: (v: string) => { setLanguage(v); if (acc) api.update('account', acc.id, { language: v }) },
     dark, toggleDark: () => setDark(!dark), signOut: () => { const o = runHandler('signOut', { values: {}, ctx }); if (o.ok) nav.go(o.to ?? '/') },
   }
@@ -466,7 +482,8 @@ export function useConsent(p: BlockProps) {
 // ── Find in plain words
 type Chip = { key: string; label: string; test: (r: Row) => boolean }
 const KIND_WORDS: [RegExp, string][] = [[/complain|report|problem|shikayat/i, 'complaint'], [/visit|dekh/i, 'siteVisit'], [/buyer|lead|request|call/i, 'buyerLead'], [/land|plot|listing|farm|zameen|jami/i, 'listing']]
-const TYPE_WORDS: [RegExp, string][] = [[/farmhouse/i, 'FARMHOUSE_LAND'], [/farm|agri|paddy/i, 'AGRICULTURAL_LAND'], [/house|residential|home/i, 'RESIDENTIAL_PLOT'], [/shop|commercial/i, 'COMMERCIAL_PLOT']]
+const TYPE_WORDS: [RegExp, string][] = [[/farmhouse/i, 'FARMHOUSE_LAND'], [/farm|agri|paddy/i, 'AGRICULTURAL_LAND'], [/house|residential|home/i, 'RESIDENTIAL_PLOT'], [/shop|commercial/i, 'COMMERCIAL_PLOT'], [/factory|industr/i, 'INDUSTRIAL_LAND'], [/mixed/i, 'MIXED_USE_LAND']]
+const DAY_WORDS: [RegExp, number, number, string][] = [[/\btoday\b|\baaj\b/i, 0, 1, 'today'], [/\btomorrow\b/i, 1, 2, 'tomorrow'], [/\byesterday\b/i, -1, 0, 'yesterday'], [/this week/i, -6, 7, 'this week'], [/last week/i, -14, -6, 'last week'], [/this month/i, -30, 30, 'this month']]
 /** Reads a question with plain rules: a kind, a place, a land type, money and a state. It only finds. */
 export function readQuestion(q: string): { entity: string; chips: Chip[] } {
   const entity = KIND_WORDS.find(([re]) => re.test(q))?.[1] ?? 'listing'
@@ -478,7 +495,12 @@ export function readQuestion(q: string): { entity: string; chips: Chip[] } {
   if (type) chips.push({ key: 'type', label: wordOf(type), test: (r) => land(r)?.propertyType === type })
   const money = q.match(/(under|below|less than|upto|up to|over|above|more than)\s*(?:rs\.?|₹|inr)?\s*([\d.]+)\s*(lakh|lac|crore|cr)?/i)
   if (money) { const n = Number(money[2]) * ({ lakh: 1e5, lac: 1e5, crore: 1e7, cr: 1e7 }[s(money[3]).toLowerCase()] ?? 1); const up = /under|below|less|up/i.test(money[1]); chips.push({ key: 'money', label: `${t(up ? 'up to' : 'over')} ₹${n.toLocaleString('en-IN')}`, test: (r) => { const v = Number(land(r)?.askingPriceInr); return Boolean(v) && (up ? v <= n : v >= n) } }) }
-  const open = /\b(open|waiting|pending|new)\b/i.test(q)
+  const days = DAY_WORDS.find(([re]) => re.test(q))
+  if (days) { const from = new Date(nowMs()); from.setHours(0, 0, 0, 0); const start = from.getTime() + days[1] * 86_400_000; const end = from.getTime() + days[2] * 86_400_000; chips.push({ key: 'when', label: t(days[3]), test: (r) => { const at = Date.parse(s(entity === 'siteVisit' ? r.scheduledAt || r.requestedSlotAt : r.createdAt || r.submittedAt)); return at >= start && at < end } }) }
+  const field = metaOf(entity).statusField ?? 'status'
+  const named = [...new Set(api.list(entity).map((r) => s(r[field])))].find((v) => v && v !== 'OPEN' && (q.toLowerCase().includes(v.toLowerCase().replace(/_/g, ' ')) || q.toLowerCase().includes(wordOf(v).toLowerCase())))
+  if (named) chips.push({ key: 'state', label: wordOf(named), test: (r) => r[field] === named })
+  const open = !named && /\b(open|waiting|pending|new)\b/i.test(q)
   const state = { complaint: ['OPEN', 'PENDING_ACTION', 'ESCALATED', 'REOPENED'], siteVisit: ['REQUESTED', 'PENDING_READINESS', 'SCHEDULED'], buyerLead: ['ROUTED', 'ROUTING_FAILED'], listing: ['SUBMITTED', 'UNDER_REVIEW', 'PENDING_INFO'] }[entity] ?? []
   if (open) chips.push({ key: 'open', label: t('still open'), test: (r) => state.includes(s(r.status)) })
   return { entity, chips }
@@ -496,7 +518,7 @@ export function useAsk(p: BlockProps) {
   const found = !asked ? [] : api.list(entity).filter((r) => (on.length ? on.every((c) => c.test(r)) : words.some((w) => [titleOf(entity, r), r.id, s(r.ticketNo), s(r.listingId), s(r.mobile)].join(' ').toLowerCase().includes(w))))
   const link = (r: Row) => { const to = linkFrom(ENTITY_LINK[entity], r, ctx); return mayFollow(to, ctx.user.role) ? to : entity === 'listing' && r.status === 'VERIFIED' ? `/listings/${r.id}` : '' }
   const ask = (text: string) => { setQ(text); setAsked(text.trim()); setOff([]) }
-  return { q, setQ, ask: () => ask(q), examples: ['Farm land in Khordha under 50 lakh', 'Open complaints in Puri', 'Visits still open'].map((e) => ({ label: t(e), run: () => ask(e) })), kind: asked ? t(ENTITY_NAME[entity]) : '', chips: on.map((c) => ({ label: c.label, remove: () => setOff((x) => [...x, c.key]) })), count: asked ? t('{n} found', { n: found.length }) : '', items: found.slice(0, 20).map((r) => ({ id: r.id, title: titleOf(entity, r), status: statusOf(entity, r), to: link(r) })), note: t('It only finds. It never changes anything.') }
+  return { q, setQ, ask: () => ask(q), examples: ['Farm land in Khordha under 50 lakh', 'Open complaints in Puri', 'Visits still open'].map((e) => ({ label: t(e), run: () => ask(e) })), kind: asked ? t(ENTITY_NAME[entity]) : '', chips: on.map((c) => ({ label: c.label, remove: () => setOff((x) => [...x, c.key]) })), count: asked ? t('{n} found', { n: found.length }) : '', items: found.slice(0, 20).map((r) => ({ id: r.id, title: titleOf(entity, r), status: statusOf(entity, r), to: link(r) })), note: t(asked && !chips.length && !found.length ? 'We did not understand that. Say a little more: what do you look for, in which place, and for when?' : 'It only finds. It never changes anything.') }
 }
 export function useSwitch(p: BlockProps) {
   const ctx = ctxOf(p)

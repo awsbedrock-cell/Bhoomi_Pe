@@ -33,7 +33,7 @@
               "tone": "warning"
             },
             {
-              "label": " r e f u n d e d",
+              "label": "Refunded",
               "where": {
                 "field": "status",
                 "op": "eq",

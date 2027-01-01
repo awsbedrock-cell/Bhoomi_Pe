@@ -271,6 +271,7 @@ export const listingMeta: EntityMeta = {
     { action: 'resume', label: 'Resume (sends to review)', from: ['PAUSED'], to: 'SUBMITTED', actors: ['SELLER'], prdRef: 'State table: PAUSED' },
   ],
   rules: [
+    { kind: 'guard', id: 'lst-price-range', when: [{ field: 'priceMode', op: 'eq', value: 'RANGE' }, { field: 'priceMin', op: 'truthy' }, { field: 'priceMax', op: 'truthy' }], require: [{ field: 'priceMax', op: 'gteField', other: 'priceMin' }], message: 'The higher price must not be below the lower one', prdRef: 'Seller Listing PD-003' },
     { kind: 'compute', id: 'lst-completeness', field: 'completeness', label: 'Still needed for verification', cases: [
       { when: [{ field: 'locationText', op: 'falsy' }, { field: 'geoLat', op: 'falsy' }], value: { literal: 'Location or map pin' } },
       { when: [{ field: 'plotRefs', op: 'falsy' }], value: { literal: 'Plot / khata number' } },
@@ -282,9 +283,11 @@ export const listingMeta: EntityMeta = {
     { kind: 'compute', id: 'lst-size-display', field: 'sizeDisplay', label: 'Size', cases: [], otherwise: { format: 'number', field: 'landSizeValue', suffixField: 'landSizeUnit' }, prdRef: 'PDP API size_display' },
     { kind: 'compute', id: 'lst-buyer-visible', field: 'buyerVisible', label: 'Visible to buyers', cases: [{ when: [{ field: 'status', op: 'in', value: BUYER_VISIBLE_STATUSES }], value: { literal: true } }], otherwise: { literal: false }, prdRef: 'PDP BR-001' },
     { kind: 'compute', id: 'lst-seller-status', field: 'sellerStatusLabel', label: 'Status (seller view)', cases: [
-      { when: [{ field: 'status', op: 'eq', value: 'DRAFT' }], value: { literal: 'Draft' } },
-      { when: [{ field: 'status', op: 'in', value: ['SUBMITTED', 'UNDER_REVIEW', 'INTERNAL_APPROVED'] }], value: { literal: 'Under review' } },
-      { when: [{ field: 'status', op: 'eq', value: 'PENDING_INFO' }], value: { literal: 'Action needed' } },
+      { when: [{ field: 'status', op: 'eq', value: 'DRAFT' }], value: { literal: 'Incomplete' } },
+      { when: [{ field: 'status', op: 'eq', value: 'SUBMITTED' }], value: { literal: 'Under review' } },
+      { when: [{ field: 'status', op: 'eq', value: 'UNDER_REVIEW' }], value: { literal: 'Being verified' } },
+      { when: [{ field: 'status', op: 'eq', value: 'INTERNAL_APPROVED' }], value: { literal: 'Approved, not yet live' } },
+      { when: [{ field: 'status', op: 'eq', value: 'PENDING_INFO' }], value: { literal: 'More info needed' } },
       { when: [{ field: 'status', op: 'eq', value: 'HOLD' }], value: { literal: 'On hold' } },
       { when: [{ field: 'status', op: 'eq', value: 'VERIFIED' }], value: { literal: 'Live' } },
       { when: [{ field: 'status', op: 'eq', value: 'REJECTED' }], value: { literal: 'Not approved' } },

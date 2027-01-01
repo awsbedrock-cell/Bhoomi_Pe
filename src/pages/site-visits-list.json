@@ -45,7 +45,7 @@
               "tone": "warning"
             },
             {
-              "label": " c o m p l e t e d",
+              "label": "Completed",
               "where": {
                 "field": "status",
                 "op": "eq",

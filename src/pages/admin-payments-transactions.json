@@ -31,7 +31,7 @@
               "tone": "warning"
             },
             {
-              "label": " s u c c e s s",
+              "label": "Paid",
               "where": {
                 "field": "status",
                 "op": "eq",

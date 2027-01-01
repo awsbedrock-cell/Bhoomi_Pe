@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { device } from '@shared/lib/device'
 import { t } from '@shared/lib/i18n'
 import type { FieldDef, Values } from '@shared/view/types'
 import ChoiceList from './ChoiceList'
@@ -37,7 +38,7 @@ export default function Field({ field, value, error, onChange, form }: Props) {
       </div>
     )
   }
-  const many = ['choice', 'multi', 'datetime'].includes(field.input)
+  const many = ['choice', 'multi', 'datetime', 'photo'].includes(field.input)
   const name = <>{field.label}{field.required ? null : <span className="ml-s2 font-normal text-content-subtle">{/\(/.test(field.label) ? '' : t('optional')}</span>}</>
   const input = field.input === 'textarea' ? <textarea {...same} rows={3} value={text} maxLength={field.max} placeholder={field.placeholder} onChange={(e) => set(e.target.value)} className={BOX} />
     : field.input === 'select' ? (
@@ -48,6 +49,12 @@ export default function Field({ field, value, error, onChange, form }: Props) {
     ) : field.input === 'choice' ? <ChoiceList options={field.options ?? []} value={text} onPick={set} label={field.label} />
     : field.input === 'multi' ? <ChoiceList many options={field.options ?? []} value={Array.isArray(value) ? value.map(String) : []} onPick={set} label={field.label} />
     : field.input === 'datetime' ? <DateTimeChoice value={text} onPick={set} label={field.label} />
+    : field.input === 'photo' ? (
+      <div className="flex items-center gap-s3">
+        {text ? <img src={text} alt={field.label} className="h-20 w-28 rounded-md object-cover" /> : null}
+        <button type="button" onClick={() => void device.pickPhoto().then((p) => p && set(p.src))} className="min-h-[44px] rounded-md border border-border px-s4 font-bold text-primary-strong">{t(text ? 'Take another photo' : 'Add a photo')}</button>
+      </div>
+    )
     : field.input === 'readonly' ? <p id={id} className="rounded-md bg-muted px-s3 py-s2 text-content">{text || '—'}</p>
     : (
       <div className="flex items-stretch gap-s2">

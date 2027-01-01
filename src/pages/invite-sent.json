@@ -25,7 +25,7 @@
           "points": [
             "They open the link on their own phone.",
             "They type the code themselves. Never ask them for it.",
-            "The link works for 7 days."
+            "The link works for 10 minutes. Send a new one if it is too late."
           ],
           "actions": [
             {
