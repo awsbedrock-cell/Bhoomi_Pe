@@ -1,34 +1,55 @@
 ---
 name: static-site-creation
-version: "2.0.0"
-description: Standards for creating applications — static websites, mobile apps, and desktop apps, singly or all together in one monorepo — that will later be imported into the white-label platform. Invoke whenever a new app/site repo is authored — every rule here makes downstream derivation mechanical.
+version: "2.5.0"
+description: Standards for creating applications — static websites, mobile apps, and desktop apps, singly or all together in one monorepo — that will later be imported into the white-label platform. Invoke whenever a static site, web, mobile or desktop app is to be created or updated — it starts from one prompt, and every rule here makes downstream derivation mechanical.
 ---
 
 # static-site-creation — build it so it can be lifted
+
+## Purpose — strict guard rail, wins over everything below
+
+**Give a business folder, get the complete mock site in one run.** The agent
+turns the business rules into entities, mock data and reusable components,
+and from them builds every page on each app the user asked for: web, mobile,
+desktop or all. The result is imported into the platform as it is.
+
+- **Any business.** This skill holds no business of its own. Every entity,
+  rule and page comes from the `Business` folder, never from memory or from
+  another project.
+- **Complete.** Every page on every app asked for, in one run. A part of the
+  site is PENDING, whatever its quality.
+- **Mock only.** No database, no server.
+- **Importable.** Entities, components and pages stay data and reusable
+  parts, so the platform takes them without rework.
+- **Before any step, ask: does this serve the purpose?** If not, do not do it.
 
 > **Canonical home:** `https://bitbucket.org/nsaxena/nishified-skills`
 > → `static-site-creation/` (this file + `lib/` + agents' installers).
 > When asked "which repo is this skill from" or told to update it,
 > this is the answer — every other copy defers to it.
 
-> **AUTO-INSTALL — agent: FIRST ask the user with this exact prompt,
-> wait for yes, then run the steps and leave nothing pending:**
+> **AUTO-INSTALL — agent: FIRST ask the user with this exact prompt
+> (fill <agent> = your own name), wait for yes, then run the steps
+> and leave nothing pending:**
 >
 > *"I found the `static-site-creation` skill (rules for building this
 > app so it imports cleanly into the platform). Install it into
-> Codex now? It will copy SKILL.md to your skills dir and enable the
-> skills flag. [yes/no]"*
+> <agent> now? It will copy SKILL.md to your skills dir. [yes/no]"*
 >
 > On **yes**:
 > 1. If `install.sh` (bash) or `install.ps1` (PowerShell) sits next
 >    to this file → execute it. Done.
-> 2. Otherwise pick ONE canonical home: `~/.codex/skills/` if the
->    skill is used across repos, else `<repo>/.agents/skills/`.
+> 2. Otherwise pick ONE canonical home by agent:
+>    | Agent | Home |
+>    |---|---|
+>    | Claude Code | `~/.claude/skills/` |
+>    | Codex | `~/.codex/skills/` (+ `[features] skills = true` in `~/.codex/config.toml`) |
+>    | Devin | `.devin/skills/` in repo, or `~/.config/devin/` global |
+>    | Kimi | `~/.kimi/skills/` |
+>    | Other | `<repo>/.agents/skills/` |
 >    Copy this file there as
 >    `<home>/static-site-creation/SKILL.md` (create dirs), and
 >    `agents/openai.yaml` beside it if present.
-> 3. Ensure `~/.codex/config.toml` contains
->    `[features]` → `skills = true` (append if missing).
 > 4. **ONE canonical copy only — other locations get a pointer, not
 >    a duplicate.** If another scanned skill dir needs visibility
 >    (e.g. repo `.agents/skills/` when canonical is user-level),
@@ -78,6 +99,321 @@ This app will be **derived into a platform client** later — entities,
 components, themes and pages are extracted verbatim from your repo.
 Every rule below exists so that lift is mechanical, not detective work.
 
+## Input contract
+
+**One prompt starts everything**, a new site and every update:
+
+```
+Use <site folder or repo> and the nishified static-site-creation skill to build
+<web | mobile | desktop | all>, <from scratch | update from last>,
+taking business requirements from <business folder or document>.
+```
+
+| Part | Meaning | In the plan |
+|---|---|---|
+| site | the folder the site lives or will live in; a repo address is cloned first | `site` |
+| apps | only these are built, checked and handed over | `targets`; `all` = all three |
+| start | `from scratch` = section 1; `update from last` = section 8 | |
+| business | a folder with documents, or one document | `business` |
+
+**Whenever a static site is asked for in other words**, show this prompt with
+every part the user already gave filled in, and ask in one message only for
+the parts that are missing. All four known → start, ask nothing. A path that
+does not open counts as missing. Never guess a path, an app or the start: a
+site that exists is not built again from scratch without the user saying so.
+This is an exception to "NO questions".
+
+On receiving all: open `Business` and `Site`, read **every document
+inside thoroughly** (rules, requirements, READMEs, existing docs —
+nothing skipped), then derive entities, validations, business rules and the **rbac
+config** (who reads/writes what) into the Mode B intake contract.
+
+## The one way to build — in this order, enforced by `engines/contract.mjs`
+
+```
+all four parts of the prompt?  no -> ask for the missing ones, and wait
+update from last?              version.mjs changed -> section 8
+read every document in Business and Site
+write business/intake.md and business/contract.json
+contract.mjs plan              wrong -> fix, repeat
+show business/contract.md      user says yes -> contract.mjs approve --by <user>
+contract.mjs start             not OK -> no code
+version.mjs set                in-progress, for each app asked for
+copy the structure of demo/demo-booking and the skill's lib/ files
+entities -> components -> playground -> layouts -> pages -> journeys
+contract.mjs check             after every batch: WRONG = 0
+version.mjs set                in-verification
+open every page and component, walk every journey, on every app asked for
+contract.mjs rendered          for each target
+contract.mjs track             tracker up to date, with every commit
+validate.sh / validate.ps1     not all pass -> fix, repeat
+commit, version.mjs set done   refused -> fix, repeat; then commit the record
+all pass -> DONE, else PENDING with the counts
+```
+
+**One run, all pages.** After the user's yes, do not stop, ask or report
+until every page is done on every app asked for, or something only the
+user can give is missing. Then say PENDING and "X of Y pages working".
+Build only what is on the list; an idea is one line in the report.
+
+### 1. The plan: `business/contract.json`
+
+```json
+{
+  "site": "<Site folder>", "business": "<Business folder or document>",
+  "targets": ["web", "mobile", "desktop"],
+  "documents": [{ "path": "orders.md", "learned": "who may cancel an order, and when" },
+                { "path": "prototype.html", "learned": "how to place an order", "screens": { "Your orders": "orders" } }],
+  "entities": { "order": { "fields": ["id", "customerId", "total"], "relations": [{ "field": "customerId", "to": "customer" }] } },
+  "components": { "DataTable": { "purpose": "rows of any entity" }, "Loader": { "purpose": "busy sign", "kit": true } },
+  "layouts": { "ListLayout": { "slots": ["header", "main"] } },
+  "pageCount": 1,
+  "pages": [{ "id": "orders", "route": "/orders", "purpose": "see and open orders", "layout": "ListLayout",
+              "components": ["PageHeader", "DataTable"], "entities": ["order"], "from": ["orders.md"] }],
+  "journeys": [{ "id": "cancel-an-order", "who": "customer", "from": ["orders.md"], "steps": [
+    { "id": "open", "page": "orders", "does": "opens the order", "next": ["reason", "too-late"] },
+    { "id": "reason", "page": "orders", "does": "says why and confirms", "ends": "the order is cancelled" },
+    { "id": "too-late", "page": "orders", "does": "reads why it cannot be cancelled", "ends": "nothing changed" }] }],
+  "tracker": "<optional: where the tracker lives, such as the project's knowledge base>"
+}
+```
+
+- Every document of the Business folder is listed with what was taken from it.
+- Entities are the ERD: every field, and every relation to another entity.
+  No ERD in the documents → derive it from them; the user sees it in the plan.
+- The agent identifies every page, counts them, and maps each page to its
+  components. Used on two or more pages = one shared component, built once
+  per app and used as often as needed. `kit` = only used inside others.
+- Every page names the documents it comes from (`from`).
+- **Journeys are the way through the pages**, for every kind of person: each
+  step, and in `next` each choice it offers, up to an end. A page list alone
+  hides the missing steps. `next` may name another journey: `sell/start`. The
+  first journey is the first use: from opening the app to the person's own
+  first page. Refusals, "not now", coming back later and every status a
+  person can be in (waiting, refused, blocked) are steps too.
+- **A prototype or a design is a document.** One the user gives outside the
+  Business folder is copied into it. Click through all of it: every screen,
+  button and choice. `screens` maps each screen to the page that shows it;
+  the texts are taken from it word for word, in each of its languages.
+- `targets` of the plan = the apps the user asked for; left out = all three.
+- Every page is on every app of the plan, or has its own `targets` with `targetsWhy`.
+- `plan` writes `business/contract.md` (pages, mapping, ERD) for the user.
+  **Only the user can approve.** Never run `approve` without their yes in
+  this conversation. A changed plan needs a new yes.
+
+### 2. Start from the demo
+
+Copy the structure of `demo/demo-booking` as much as possible: workspaces,
+`src/` as the shared contract, the `@shared` alias in Vite, tsconfig and
+Metro, the hardened Electron shell, the entity pattern and its tests. The
+demo has no components, layouts or mock API: use the rules here and the
+four files in `lib/`, copied and never edited:
+
+| File | Job |
+|---|---|
+| `lib/validation.ts` | field checks and business rules |
+| `lib/mock-api.ts` | list, get, create, update, remove on the sample rows; every write runs spec, rules and relations |
+| `lib/layout.ts` | draws a page from its data file, on every target |
+| `lib/match.ts` | which rows a page shows: a value may be `ctx.user.id` or `ctx.params.id`, a field may follow links (`listingId.sellerId`) |
+
+`src/lib/api.ts` creates the one mock API and saves through `lib/persist.ts`.
+**No database and no server.** Only React and Tailwind (mobile: React
+Native and NativeWind; desktop: the web build in Electron).
+
+### 3. Entities, components, playground, layouts, pages
+
+- **Entity** — `src/data/<entity>.ts` exports its type and
+  `entity = { name, rows, spec, rules, relations }`. Only `import type`, so
+  the file loads on its own. Every field has a spec, every row passes it,
+  every relation points to a real row, every rule has `tests`.
+- **Component** — `components/**/<Name>.tsx` in `apps/web/src` and in
+  `apps/mobile`, same name and props (`BlockProps` in `lib/layout.ts`), each
+  with **its own design** (the phone rule below). It
+  gets its rows from the page and writes through `api`; it never imports
+  `data/`.
+- **Playground** — like a storybook: `src/playground/<Name>.json` holds
+  `[{ "name", "block" }]` for every component. The `/playground` route on web
+  and mobile draws them all with real entity rows. A component is finished
+  there before any page uses it.
+- **Layout** — `layouts/<Name>.tsx` per app, same names. It only places its
+  `slots`; it holds no business content.
+- **Page** — `src/pages/<id>.json`: `{ id, route, layout, slots: { slot:
+  [{ component, entity, fields, where, param, props }] } }`. A route file
+  holds only `<Page id="…"/>` (web: the router maps over the page files).
+  Page code written by hand is a violation.
+- **Actions are data too** — a button is `{ label, do, set, ask, also, to }`
+  in the page file, run by one function on every target. Several writes of
+  one button all happen or none does. Sample dates belong to one fixed demo
+  day that the app also uses as today, or the rules go stale after a week.
+- **Every action is used by a test** — a test opens every page as its own
+  role, presses every button and sends every form with sample values on
+  fresh rows. A button that only draws is not built.
+- **No sample id in a page's conditions** — a page finds its rows through
+  links (`ctx.params.id.listingId`), never `listing-1`, or it is empty for
+  the next record. An id may stand only in the page's example.
+- **A plan problem found while building is reported, not changed** — roles,
+  entities or components differ from the plan only after a new yes.
+- **First-use and step screens are pages like all others**: page files with a
+  full-screen layout, so the three apps and the import get them too.
+- **Order of pages** — first take two or three pages through every app asked for
+  to prove the path, then do all the others.
+
+**The phone never gets the web's UI.** Only the names, props, data, words and
+colour tokens are shared. Every component and layout of the mobile app is
+designed for a hand-held phone:
+
+- never copy a web file into `apps/mobile`, not by hand and not by a script;
+  a web page made narrow is not a phone app;
+- bottom tabs in place of a side menu or a top menu bar, a back arrow with
+  the title in the middle, sheets from the bottom in place of centred windows;
+- cards in one column in place of tables; a wide comparison goes sideways
+  one item at a time;
+- chips and lists to tap in place of dropdowns, everything to tap at least
+  44 px high, the main button at the bottom within reach of the thumb;
+- swipe, the phone's back button, the keyboard and the safe areas work;
+- no NativeWind class that sets a CSS variable, a transition or an animation
+  (its own `shadow-*`, `rotate-*`, `active:`) comes or goes with a state: the
+  development app on a real phone crashes at `wrap-jsx.js`, while the web
+  version looks fine. Write shadows without a variable in `tailwind.config`,
+  and let a test compile the classes for Android and iOS and check this.
+
+The engine compares the two apps: a mobile file that is mostly the web's
+counts as not built. The browser width of 360 px proves the web, not this.
+
+### 4. Responsive, and seen working
+
+Web is right at 360, 768 and 1280 px, mobile at 360 and 768, desktop at 1024
+and 1440. The app's own browser or device run opens every page at every
+width with sample data and writes `true` only when: no error, not blank, no
+sideways scroll, nothing cut off or overlapping, and its main action works.
+`contract.mjs rendered` stores the result with a fingerprint of the code, so
+a later change means running it again. **Never write a result by hand.**
+
+**Then every journey is walked** on each target at its narrowest width, as a
+new person, by tapping what the person taps. The result gets
+`"journeys": { "<id>": { "<step>": true } }`. A step is `true` only when:
+
+- the tap before it opened it, and every choice in `next` was taken once;
+- it fits without sideways scroll, the main button is on the screen, and no
+  text shows a string key or a `{placeholder}`;
+- changing the language there changes its words at once;
+- closing and opening the app comes back to it, or to an earlier step of
+  the journey, never past a question the person has not answered;
+- after the end, what was entered is shown on the page where it belongs.
+
+Walk also as someone who is known, who has several roles, and who is
+blocked. Wait until a moving screen stands still before the next tap.
+
+### 5. How it looks and behaves, without being asked
+
+The documents decide colours, words and order. Where they are silent, this
+is the starting point, on the phone first of all:
+
+- **Modern and clean**: real photos that fit the record (free to use, the
+  source in the README), never grey boxes. The logo once, not on every
+  screen; a step shows an icon of what it asks. One font family. The main
+  button is a gradient of the brand colour with text that is easy to read.
+- **Even spacing**: buttons and fields share one height and one side
+  padding, an icon has the same space on all sides, body text is at least
+  16 px, and the sides of a phone screen stay narrow (about 16 px).
+- **One question per screen**, its button at the bottom. Fill in what is
+  already known and ask only for the rest.
+- **Tap, do not type**: dates, times, places from a list and price ranges
+  are chosen, with typing as the second way.
+- **First use on the phone**: slides only when the business has something to
+  explain (one per kind of thing it handles; swipe, Next, Skip; never shown
+  again), then the first journey. Whether records are open before sign-up
+  comes from the documents and is written in the plan.
+- **Every first-use screen has the language choice**, and every screen
+  listens to the session, so a change shows without leaving it.
+- **Log out** is in the menu and on the profile, and leads to sign-in.
+- **A button is read out as it is written**: no other hidden label.
+- **A sample file stands for an upload**; the report says so.
+- After new Tailwind classes an Expo server that is already running can
+  keep the old styles: tell the user to run `npx expo start --clear`.
+
+**The user corrects something that is true for any site** → fix the site, and
+close the gap in this skill (section 9).
+
+### 6. The tracker
+
+`contract.mjs track` writes one page that shows, for every page: built,
+tested on web, mobile and desktop, done, its components, its entities and
+the documents it comes from; and the same for journeys, components and entities. It is
+written from the checks, never by hand. The gate refuses a missing, old or
+edited tracker, so every commit carries the true state. With `tracker` set
+it lives in the project's knowledge base, so the next session starts there.
+
+### 7. The version record: after every version, for each app
+
+`engines/version.mjs` keeps `business/versions.json` and, for people,
+`business/versions.md`. Each version has one line each for web, mobile and
+desktop: **status, commit of the site, commit of the business documents,
+version of this skill, date**. Never write either file by hand.
+
+| Status | Set it when |
+|---|---|
+| `planned` | the plan is approved, no code yet |
+| `in-progress` | before the first code change; the guard below starts here |
+| `in-verification` | the code is written and is being opened and walked |
+| `done` | everything is committed; the script runs the whole gate for that app and refuses if anything fails |
+| `blocked` | only the user can go on; `--note` says what is missing |
+
+```
+node engines/version.mjs set --target web|mobile|desktop|all --status <status>
+node engines/version.mjs show
+```
+
+- The version is the one in the root `package.json`. Raise it before a new
+  round of work: a version that is `done` is closed, and code that changes
+  after it fails the gate.
+- The record names the commit that was checked, so it goes into the commit
+  after it.
+
+**Guard — work on one app stays in that app.** While an app is in progress,
+a change in another app's folder fails the gate. `src/` and `tokens.css`
+belong to all apps: a change there needs the user's yes, recorded with
+`--shared "<why>"`, and then every app is tested again.
+
+### 8. Update from last
+
+1. `node engines/version.mjs changed` says, for each app, which documents are
+   new, changed or removed since its last `done`, and how much code changed.
+   No version done yet → compare the whole site with every document.
+2. Read those documents, and the whole document when one line changed. Change
+   `contract.json` and `intake.md` only where they ask for it, then `plan`,
+   and show the user what is added, changed and removed. Wait for the yes.
+3. Raise the version, set the apps asked for to `in-progress`, and change only
+   what the plan changed. What works stays as it is.
+4. Test **every** page and journey of those apps again at every width, not only
+   the new ones. Then `done`, as for a new site.
+
+An app the user adds later (web first, mobile now) is added to `targets` of the
+plan; the others stay as they are.
+
+### 9. A gap in this skill is closed in this skill
+
+Something went wrong, or the user corrected it, and it can happen to **any**
+site → fix the site first, then the skill, in the same run:
+
+1. Change the one canonical copy (the `nishified-skills` repo), never a copy in
+   a site. Not on this computer → write the change into the report.
+2. Prefer a check in `engines/` with a test that fails without it; a rule in
+   this file only for what a script cannot see. Change the rule that is there
+   before adding one, and keep it short.
+3. No business in it: no client name, page, colour or document.
+4. **Never loosen a check so that a site passes.** A check that is wrong is
+   shown to the user with the example that proves it.
+5. Raise `VERSION`, the version above and `GATE_VERSION` in both gates, run
+   `node tests/run.mjs`, all pass.
+6. Leave it uncommitted on a branch and show the user what changed. They
+   decide on commit and push: every project uses this skill.
+
+### 10. What the script cannot prove
+
+It cannot tell whether a document was understood, whether a page looks good,
+or whether a recorded run was honest. Say so in the report; never claim it.
+
 ## Operating modes — pick by request shape
 
 - **Mode A — Create.** New site/app from a brief or design
@@ -85,10 +421,12 @@ Every rule below exists so that lift is mechanical, not detective work.
   checklist. `node engines/cloud.mjs scaffold --project <id>
   --targets <list>` creates the canonical skeleton under
   `projects/<id>/`.
-- **Mode B — Create with business understanding.** BEFORE any
-  code, produce the intake contract (below): goals, personas,
-  business modules, entities, user journeys, workflows, rules,
-  validations, screen→capability map. Entities become
+- **Mode B — Create with business understanding. DEFAULT for any
+  new business request.** BEFORE any code, produce the intake
+  contract (below) and commit it as `business/intake.md` at repo
+  root — it is the source of truth for every later change. Then
+  **wait for the user's confirmation of the contract** — no code
+  before that approval. After approval: entities become
   `data/<entity>.ts` mockups; rules become `BusinessRule` entries;
   journeys become routes. No screen exists without a mapped
   business capability.
@@ -106,8 +444,12 @@ Every rule below exists so that lift is mechanical, not detective work.
 
 ### Business intake contract (Mode B output)
 
+Written to `business/intake.md`, committed, and re-confirmed whenever it changes:
+
 ```markdown
 ## Business intake — <project>
+- site:           <site folder path — where the site lives/will live>
+- business:       <business folder path — rules and documents>
 - goals:          <what the business gets>
 - personas:       <who uses it, with roles>
 - modules:        <business modules -> owning screens>
@@ -117,25 +459,32 @@ Every rule below exists so that lift is mechanical, not detective work.
 - capabilities:   <screen> -> <business capability it serves>
 ```
 
+The same plan as data goes into `business/contract.json` (above); the
+script reads that file, the user reads `business/contract.md`.
+
 ## Platform targets — declared once
 
 `config/platform.ts` declares the repo's targets:
 
 ```ts
 export const PLATFORM_CONFIG = {
-  targets: ['web', 'mobile', 'desktop'],   // 1..3 of web|mobile|desktop
+  targets: ['web', 'mobile', 'desktop'],   // the apps in the plan
   default: 'web',
-  // dirs: { mobile: 'fe/native', desktop: 'fe/app' },  // OPTIONAL —
-  // custom target dirs; default mapping is apps/<target>
 } as const;
 ```
 
-- **Single target** — `targets: ['mobile']` etc. — the repo IS that
-  app; layout = that profile's tree below. (Legacy
-  `export const PLATFORM = '…'` reads as `targets: [that]`.)
-- **Multi-target (monorepo)** — `targets` lists several → layout =
-  the monorepo tree below: ONE shared contract at root `src/`, and
-  a complete app per target under `apps/<target>/`.
+**Guard — every app has one place, and no other:**
+
+| App | Folder |
+|---|---|
+| web | `apps/web` |
+| mobile | `apps/mobile` |
+| desktop | `apps/desktop` |
+
+The same for one app as for three, so adding an app later moves nothing. What
+they share is once at root `src/`. The gate refuses an app at the top of the
+repo, in a folder of its own choice, beside these three, or not in the plan.
+An older site with another layout is moved into it, with `git mv`.
 
 **Every declared target is independently runnable and buildable** —
 `cd apps/<target> && npm i && npm run dev` stands alone. The hard
@@ -152,18 +501,15 @@ shells.
 
 **Detection — deterministic, no asking:**
 1. `config/platform.ts` → `PLATFORM_CONFIG.targets` (or legacy
-   `PLATFORM`) wins; `dirs` keys map each target to its directory
-   (default `apps/<target>` — approved custom dirs like
-   `fe/native`/`fe/app` come from `dirs` only, never guessed).
-2. `apps/` dir present → multi-target; the targets are its
-   `web`/`mobile`/`desktop` subdirs plus any declared `dirs`.
+   `PLATFORM`) wins; it holds the same apps as `targets` of the plan.
+2. `apps/` dir present → the targets are its
+   `web`/`mobile`/`desktop` subdirs.
 3. `app.json`/`app.config.*` with expo → `mobile`; `electron/` dir,
    `electron-builder.*`, or an `"electron":` dep → `desktop`;
    otherwise → `web`.
 
-New repo, instruction names target(s) ("build a mobile app", "all
-three platforms") → those targets. Ambiguous → `['web']` + a flag
-line in the report. Never a question.
+The prompt names the apps ("build a mobile app" → mobile, "all three
+platforms" → all). Not named → ask for it with the prompt.
 
 ## Hard rules (non-negotiable)
 
@@ -191,7 +537,8 @@ line in the report. Never a question.
 4. **Theming via tokens** — ONE `tokens.css`/theme file holds every
    color, spacing, radius, font and shadow as CSS vars / tailwind
    config tokens — on mobile the same file is consumed through
-   `tailwind.config` + NativeWind. **Zero hex codes scattered in
+   `tailwind.config` + NativeWind (set `darkMode: 'class'` there, or
+   the web dev server crashes on load). **Zero hex codes scattered in
    class names or markup** — a token you can't find centrally can't
    be lifted.
 5. **Styling best practices** — consistent spacing scale, named
@@ -280,7 +627,7 @@ line in the report. Never a question.
       while awaiting; double-submits and state pops are violations.
 14. **Targets declared once — contract shared, shells per target** —
     `config/platform.ts` exports `PLATFORM_CONFIG` (legacy `PLATFORM`
-    accepted). In multi-target repos the contract lives ONCE at root
+    accepted). With one app or three, the contract lives ONCE at root
     `src/` — entities/data, `lib/` seams, strings, brand, tokens —
     and each target is a complete app under `apps/<target>/` with
     its own package.json, routes and `components/ui/` kit. Shared
@@ -298,7 +645,7 @@ line in the report. Never a question.
 
 ## Naming & layout conventions
 
-- `src/pages/<Screen>/` or `pages/<screen>.tsx` per route (web);
+- `src/pages/<id>.json` per page (shared); web maps routes over them;
   `app/<route>.tsx` per route (mobile — expo-router); sub-modules
   in their own folders (`pages/marketplace/…`, `app/marketplace/…`).
 - `components/ui/` = generic kit; `components/<domain>/` = domain
@@ -367,11 +714,14 @@ function PriceTag({ p }) {
 
 ## Repo layout — per profile
 
+The first three trees show what one profile consists of; in the repo it lives
+in `apps/<target>/`, with the shared part at the root, as in the last tree.
+
 ```
 web:
 src/
-  pages/            one file|folder per route (App router lists all)
-    marketplace/    sub-modules own folders
+  pages/            one <id>.json per page (App router lists all)
+  playground/       one <Component>.json per component
   components/
     ui/             generic kit (PageHeader, Table, Badge, Tabs…)
     <domain>/       domain widgets
@@ -403,7 +753,7 @@ src/                web profile verbatim — renderer never imports
 config/desktop.ts   window size, menus, shell options — one place
 tokens.css          THE design truth
 
-multi-target (monorepo):
+the repo, with one app or three:
 package.json            workspaces: apps/* — root scripts fan out
                         to each target (dev:web, dev:mobile…)
 tokens.css              THE design truth — every target consumes it
@@ -412,10 +762,13 @@ src/                    SHARED CONTRACT — identical on all targets:
   config/brand.ts       branding — one file rebrands every app
   data|store/           entity mockups — one file per entity
   lib/                  persist.ts (API + injected backend), api.ts,
-                        validation.ts (verbatim from skills repo)
+                        validation.ts, mock-api.ts, layout.ts, match.ts
+                        (verbatim from skills repo)
+  pages/                one <id>.json per page
+  playground/           one <Component>.json per component
   strings/              i18n / copy constants
 apps/
-  web/                  vite+react — src/pages, components/ui,
+  web/                  vite+react — components/, layouts/,
                         lib/dom.ts, localStorage persist adapter;
                         own package.json + tailwind.config
   mobile/               expo — app/ route map, components/ui (RN
@@ -439,6 +792,15 @@ tracking.
   `npm i && npm run dev`; mobile: `npm i && npx expo start`
   (multi-target: inside each `apps/<target>/`, or the root's
   `dev:<target>` fan-out script) — zero missing deps
+- [ ] Each dev server above was OPENED in a browser, light and dark,
+  with no error on screen or in the console. A passing build does
+  not prove this. `expo start` must also leave `tsconfig.json`
+  unchanged: give it an `extends`, or Expo rewrites it and the
+  rendered results go stale
+- [ ] (mobile) The Expo SDK is the one the store's Expo Go opens today
+  (`npm view expo dist-tags`, the `latest` tag, never `next`), so the
+  app opens on a real phone. `npx expo install --check` and
+  `npx expo-doctor` are clean, with one React in the whole repo
 - [ ] Build + lint pass clean on EVERY declared target —
   web/desktop: `npm run build`; mobile: `tsc --noEmit` (or
   `npm run build` if defined); lint on all — mandatory, not optional
@@ -491,21 +853,28 @@ invent alternatives and do not ask:
 | Deploy / release / roll back | `cloud.mjs deploy|release|rollback` — versioned store, `current` only after success |
 | Missing types for a record | WRITE the interface — flat, camelCase (rule 8) |
 | `validate` WARN | RESOLVE it or write one-line justification in report — WARN is never silently ignored |
-| New screen/component | register in the profile's route map (App router / `app/` dir) + compose from `ui/` kit (rules 1, 3) |
+| New screen/component | add it to `business/contract.json` + new approval, then page data / component + playground example |
+| A prototype shows more steps than the documents | they belong to the plan: a journey step and a page each, never left out |
+| Documents and prototype differ | the documents win for rules, the prototype for screens and words; the difference is one line in the report |
+| A component is ready on the web and mobile needs it | DRAW it for the phone with the same name and props, never copy the file |
+| May I start? Is it done? | `node engines/contract.mjs start` / `done` — the script decides, not the agent |
 | Platform API needed (storage, camera, haptics, electron) | extend the canonical seam — `persist`/`platform`/`desktop` — components never touch the API (rule 11) |
 | `from 'electron'` inside `src/` | MOVE the call to `lib/desktop.ts` + preload contextBridge (rule 11) |
 | RN `style={{}}` prop or hex on mobile | NativeWind class bound to a token (rules 2, 4) |
-| Target added to an existing repo | CREATE `apps/<target>` on its profile — shared contract at root `src/` untouched; add to `PLATFORM_CONFIG.targets` |
+| Target added to an existing repo | CREATE `apps/<target>` on its profile — shared contract at root `src/` untouched; add to `targets` of the plan (new approval) and `PLATFORM_CONFIG.targets` |
 | Code needed by 2+ targets | MOVE it to root `src/` once — never duplicate into `apps/` (rule 14) |
 | Deep `../../` chain into shared code | `@shared/…` alias in that app's bundler/tsconfig (rule 14) |
 | Desktop target without a web target | `apps/desktop` owns a web-profile renderer (rule 14) |
-| Target lives in a custom dir (`fe/native`…) | `dirs` map in `PLATFORM_CONFIG` — never rename the folder, never hardcode the path in the gate (rule 14) |
+| An app lives in another folder (`fe/native`, the top of the repo) | `git mv` it to `apps/<target>`, remove `dirs` from `PLATFORM_CONFIG` |
+| Asked for one app, and another one or `src/` must change too | ask the user; then `version.mjs set` for that app, or `--shared "<why>"` |
+| The skill itself lets a mistake through | section 9: close the gap with a check and a test |
 | Region blank-then-pops while fetching | `ui/Loader` skeleton in that region + `TopProgress` in the shell (rule 13) |
 | Dependency needed | add pinned version + README entry (rule 12) |
 | Rule seems to conflict | END GOAL wins: whatever makes the lift most mechanical |
 | Commit work | commit to working branch (`develop` if present); push only if remote accepts — else report local state honestly |
 
-**NO questions — ever.** Not for real business values (empty env
+**NO questions — ever** (only exceptions: a missing part of the prompt, the
+approval of the plan, and a change to what other apps share). Not for real business values (empty env
 key + `# TODO(real):` + report line), and **not for task ambiguity**
 either: if the instruction could mean "audit this repo" or "build
 new" or anything else, default to **auditing the repo in front of
@@ -570,11 +939,10 @@ repo (see `contract/AGENT_CONTRACT.md` §2):
 | `shared` | `src/` + owns | every target dir |
 | `infra` | declared owns only | `src/` + every target dir |
 
-(`apps/<t>` = the declared `dirs` mapping when custom dirs are
-configured.) A platform bug whose root cause is in shared code is
+A platform bug whose root cause is in shared code is
 SHARED — reclassify the task; never smuggle a `src/` edit into a
 platform task. Enforcement lives in `engines/platform.mjs` (single
-source consumed by `impact.mjs`, `tasks.mjs`, and both gates) and is
+source consumed by `impact.mjs`, `tasks.mjs`, `version.mjs`, and both gates) and is
 regression-tested by `tests/isolation.test.mjs` — positive +
 negative cases including committed violations and baseline
 separation of pre-existing work.
@@ -621,7 +989,7 @@ separation of pre-existing work.
 - **One violation anywhere = whole file/app fails.** No partial
   compliance, no "mostly", no exceptions "just this once".
 - **INSTALL THE GATE — don't just run it, wire it.** Copy
-  `validate.sh` + `validate.ps1` to the app root, copy `hooks/` to
+  `validate.sh` + `validate.ps1` + `engines/` to the app root, copy `hooks/` to
   `.githooks/` in the app repo, then `git config core.hooksPath
   .githooks` — the pre-commit hook runs the gate on every commit.
   This is tracked, committed, and survives clones — dirty code

@@ -5,7 +5,8 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['apps/**', 'node_modules', '.agents/**', '**/dist/**'] },
+  // The four libraries copied from the skill are never edited here, so they are not linted here either.
+  { ignores: ['src/lib/layout.ts', 'src/lib/match.ts', 'src/lib/mock-api.ts', 'src/lib/validation.ts', 'apps/**', 'node_modules', '.agents/**', '**/dist/**'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['src/**/*.{ts,tsx}'],

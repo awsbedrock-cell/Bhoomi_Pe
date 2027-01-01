@@ -1,7 +1,7 @@
 {
   "name": "@bhoomipe/desktop",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "BhoomiPe desktop app — an Electron shell over the apps/web build.",
   "main": "dist-electron/electron/main.js",
   "scripts": {

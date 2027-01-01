@@ -5,7 +5,7 @@
 # Run from the APP ROOT (folder containing package.json).
 # Prints PASS/FAIL per check; exit 1 if anything fails.
 $fail = 0
-$GATE_VERSION = "2.0.0"
+$GATE_VERSION = "2.5.0"
 function Say($m) { Write-Host $m }
 $skipDirs = '^(node_modules|dist|build|\.expo|\.next|\.git|coverage)$'
 
@@ -67,11 +67,11 @@ if ($pfile) {
 }
 $pkg = Get-Content package.json -Raw
 if (-not $targets -and (Test-Path apps)) {
-  foreach ($d in "web", "mobile", "desktop") { if (Test-Path "apps/$d" -or ($DIRS[$d] -and (Test-Path $DIRS[$d]))) { $targets += $d } }
+  foreach ($d in "web", "mobile", "desktop") { if ((Test-Path "apps/$d") -or ($DIRS[$d] -and (Test-Path $DIRS[$d]))) { $targets += $d } }
   $targets = @($targets | Select-Object -Unique)
 }
 if (-not $targets) {
-  if ((Test-Path app.json -or (Get-ChildItem app.config.* -ErrorAction SilentlyContinue)) -and $pkg -match '"expo"') {
+  if (((Test-Path app.json) -or (Get-ChildItem app.config.* -ErrorAction SilentlyContinue)) -and $pkg -match '"expo"') {
     $targets = @("mobile")
   } elseif ((Test-Path electron) -or (Get-ChildItem electron-builder.* -ErrorAction SilentlyContinue) -or $pkg -match '"electron":') {
     $targets = @("desktop")
@@ -79,7 +79,11 @@ if (-not $targets) {
     $targets = @("web")
   }
 }
-$mode = "single"; if ($targets.Count -gt 1) { $mode = "monorepo" }
+$targets = @($targets)
+# one app lives in apps/<target> too; single = an old repo that is the app itself
+$mode = "single"; if ($targets.Count -gt 1 -or (Test-Path "apps/$($targets[0])")) { $mode = "monorepo" }
+# GATE_ONLY=web|mobile|desktop: build and test this app alone (version.mjs uses it)
+$run = $targets; if ($env:GATE_ONLY) { $run = @($env:GATE_ONLY) }
 
 function DirFor($t) {
   if ($mode -eq "monorepo") {
@@ -127,7 +131,7 @@ if ($mode -eq "monorepo") {
     foreach ($s in "data", "store", "strings") {
       if (Test-Path "$td/src/$s") { Say "WARN $td/src/$s duplicates the shared layer -- contract lives at root src/ (rule 14)" }
     }
-    $deep = Get-SrcFiles @("$td/src", "$td/app") '\.(ts|tsx)$' | Select-String "from ['`"](\.\./)+src/" | Select-Object -First 1
+    $deep = Get-SrcFiles @("$td/src", "$td/app") '\.(ts|tsx)$' | Select-String "from ['`"](\.\./)+src/(data|strings|config|pages|playground)/" | Select-Object -First 1
     if ($deep) { Say "WARN deep ../../ imports into shared src/ in $td -- use the @shared alias (rule 14)" }
   }
 }
@@ -163,7 +167,7 @@ $hits = $files | Where-Object { $_.FullName -notmatch '\\strings\\|\\i18n\\|\\da
 if ($hits) { Say "WARN possible inline copy outside strings layer (rule 9):"; $hits | Select-Object -First 10 | ForEach-Object { Say ("  " + $_.Filename + ":" + $_.LineNumber) } }
 
 # -- per-target profile checks + build/lint --
-foreach ($t in $targets) {
+foreach ($t in $run) {
   $dir = DirFor $t
   Say ("-- target: " + $t + " (dir: " + $dir + ")")
   $tpkg = ""; if (Test-Path "$dir/package.json") { $tpkg = Get-Content "$dir/package.json" -Raw }
@@ -263,11 +267,38 @@ if ((Test-Path tasks) -and (Get-Command node -ErrorAction SilentlyContinue)) {
   }
 }
 
+# -- the plan and the code match -- pages, components, entities, layouts --
+# GATE_STAGE=commit (set by the pre-commit hook) accepts unfinished work,
+# never wrong work. Without it every page must exist and be seen working.
+$ceng = ""
+foreach ($c in @((Join-Path $PSScriptRoot "engines\contract.mjs"),
+                 (Join-Path $HOME ".codex\skills\static-site-creation\engines\contract.mjs"),
+                 (Join-Path $HOME ".claude\skills\static-site-creation\engines\contract.mjs"))) {
+  if (Test-Path $c) { $ceng = $c; break }
+}
+$step = "done"; if ($env:GATE_STAGE -eq "commit") { $step = "check" }
+if (-not $ceng) { Say "FAIL plan cannot be checked -- contract.mjs engine not found"; $fail = 1 }
+else {
+  $only = @(); if ($env:GATE_ONLY) { $only = @("--target", $env:GATE_ONLY) }
+  $cout = @(node $ceng $step --cwd $PWD @only)
+  if ($LASTEXITCODE -eq 0) { Say ("PASS plan and code match -- " + $cout[-1]) }
+  else { Say "FAIL plan and code do not match:"; $cout | Select-Object -First 40 | ForEach-Object { Say $_ }; Say $cout[-1]; $fail = 1 }
+}
+
+# -- the version record: which version of each app is how far, on which commits --
+# GATE_RECORD=skip is set by version.mjs itself, which runs this gate before it writes "done".
+if ($ceng -and $env:GATE_RECORD -ne "skip") {
+  $final = @("--final"); if ($env:GATE_STAGE -eq "commit") { $final = @() }
+  $vout = @(node (Join-Path (Split-Path $ceng) "version.mjs") check --cwd $PWD @final)
+  if ($LASTEXITCODE -eq 0) { Say ("PASS version record -- " + $vout[-1]) }
+  else { Say "FAIL version record:"; $vout | Select-Object -First 20 | ForEach-Object { Say $_ }; $fail = 1 }
+}
+
 # -- rules status -- enforcement visibility (every run) --
 Say "-- rules status --"
-Say "ENFORCED (gate-checked): hex-in-tokens(r4) seams(r11) electron-confined(r11/14) expo-seam(r11) electron-hardened(r14) structure(r1/14) build+lint(r12) tests(P1) platform-isolation(P2/P4)"
+Say "ENFORCED (gate-checked): hex-in-tokens(r4) seams(r11) electron-confined(r11/14) expo-seam(r11) electron-hardened(r14) structure(r1/14) build+lint(r12) tests(P1) platform-isolation(P2/P4) plan+approval+pages+components+playground+layouts+entities+responsive+app-folders(contract.mjs) version-record+one-app-at-a-time(version.mjs)"
 Say "WARN (flagged, not blocking): brand-config(r6) platform-declared(r14) typed-entities(r8) env-docs invented-data(r7) inline-copy(r9) orphans(r1) style-props(r2) dup-shared(r14) deep-imports(r14)"
-Say "UNCHECKED (contract only -- agent honesty): ui-kit(r3) dark-mode(r5) loading-states(r13) strings-depth(r9) persist-injection(r11) docs/branches(handoff)"
+Say "UNCHECKED (contract only -- agent honesty): documents-really-read visual-quality dark-mode(r5) loading-states(r13) strings-depth(r9) persist-injection(r11) docs/branches(handoff)"
 
 if ($fail -eq 0) { Say ("== ALL CHECKS PASS (" + $mode + ": " + ($targets -join ", ") + ") ==") } else { Say "== PENDING -- violations open (ALL OR NONE) ==" }
 exit $fail

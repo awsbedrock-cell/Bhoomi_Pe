@@ -71,7 +71,7 @@ function walkTests(dir, out = []) {
 }
 
 const { targets, dirs } = detect(CWD);
-const monorepo = targets.length > 1;
+const monorepo = targets.length > 1 || existsSync(join(CWD, 'apps', targets[0]));
 const dirFor = t => monorepo ? (dirs[t] || join('apps', t)) : '.';
 
 console.log(`== test-runner == targets: ${targets.join(', ')}`);

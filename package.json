@@ -2,7 +2,7 @@
   "name": "bhoomipe",
   "private": true,
   "type": "module",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "BhoomiPe — web, mobile and desktop apps over one shared contract (src/), per the static-site-creation skill.",
   "workspaces": [
     "apps/*"

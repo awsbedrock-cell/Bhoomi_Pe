@@ -1,4 +1,4 @@
 interface:
   display_name: "Static Site Creation"
   short_description: "Build web, mobile and desktop apps — singly or as one monorepo — that lift cleanly into the white-label platform"
-default_prompt: "Build this application strictly per $static-site-creation — declare targets in config/platform.ts (PLATFORM_CONFIG), then follow each profile (web: React+Tailwind+react-router · mobile: Expo+expo-router+NativeWind · desktop: Electron over the web profile). Multi-target repos = shared contract at root src/ + one app per target under apps/<target>/, each independently runnable. Reusable components + token theming + configurable branding + separated typed entity mock layer on every target. Follow every hard rule and the validate guard; the checklist must fully pass before handoff."
+default_prompt: "Use <site folder or repo> and $static-site-creation to build <web | mobile | desktop | all>, <from scratch | update from last>, taking business requirements from <business folder or document>."

@@ -65,17 +65,12 @@ switch (CMD) {
     needProject();
     if (existsSync(PDIR)) fail(`${PDIR} exists — scaffold is non-destructive; use update tasks`);
     const targets = (arg('--targets', 'web')).split(',').filter(Boolean);
-    const dirs = {};
-    for (const kv of (arg('--dirs', '') || '').split(',').filter(Boolean)) {
-      const [k, v] = kv.split(':'); dirs[k] = v;
-    }
-    const multi = targets.length > 1;
-    const srcRoot = multi ? join(PDIR, 'src') : join(PDIR, 'src');
-    // shared contract (root src/ in monorepo; src/ in flat layout)
+    if (arg('--dirs', '')) fail('--dirs is gone: every app lives in apps/<target>');
+    const srcRoot = join(PDIR, 'src');
+    // shared contract
     for (const d of ['data', 'store', 'lib', 'strings', 'config', 'tests']) mkdirSync(join(srcRoot, d), { recursive: true });
     w(join(srcRoot, 'config', 'platform.ts'),
-      `export const PLATFORM_CONFIG = {\n  targets: ${JSON.stringify(targets)} as const,\n  default: '${targets[0]}',\n` +
-      (Object.keys(dirs).length ? `  dirs: ${JSON.stringify(dirs)},\n` : '') + `};\n`);
+      `export const PLATFORM_CONFIG = {\n  targets: ${JSON.stringify(targets)} as const,\n  default: '${targets[0]}',\n};\n`);
     w(join(srcRoot, 'config', 'tokens.css'), ':root {\n  --primary: #1f6feb;\n  --bg: #ffffff;\n  --fg: #111111;\n}\n');
     w(join(srcRoot, 'strings', 'en.json'), JSON.stringify({ app: { name: PROJECT } }, null, 2));
     w(join(srcRoot, 'lib', 'persist.ts'), '// canonical persistence seam — inject backend adapter here\nexport const persist = { get: async (_k: string) => null as unknown, set: async (_k: string, _v: unknown) => {} };\n');
@@ -84,23 +79,23 @@ switch (CMD) {
     // per-target apps
     for (const t of targets) {
       const tpl = TARGET_TPL[t]; if (!tpl) fail(`unknown target ${t}`);
-      const dir = join(PDIR, dirs[t] || (multi ? `apps/${t}` : '.'));
+      const dir = join(PDIR, 'apps', t);
       w(join(dir, 'package.json'), JSON.stringify(tpl.pkg(PROJECT), null, 2));
       mkdirSync(join(dir, t === 'desktop' ? 'electron' : 'src'), { recursive: true });
     }
-    if (multi) w(join(PDIR, 'package.json'), JSON.stringify({ name: PROJECT, private: true, workspaces: targets.map(t => dirs[t] || `apps/${t}`) }, null, 2));
+    w(join(PDIR, 'package.json'), JSON.stringify({ name: PROJECT, version: '0.1.0', private: true, workspaces: targets.map(t => `apps/${t}`) }, null, 2));
     // environment.yaml — declarative-repo-setup blueprint
     w(join(PDIR, 'environment.yaml'), [
       `# environment.yaml — Devin snapshot-setup blueprint`,
       `project: ${PROJECT}`,
       `targets: [${targets.join(', ')}]`,
       `steps:`,
-      ...targets.map(t => `  - name: install ${t}\n    workdir: ${dirs[t] || (multi ? `apps/${t}` : '.')}\n    command: npm install`),
+      ...targets.map(t => `  - name: install ${t}\n    workdir: apps/${t}\n    command: npm install`),
       `  - name: validate\n    workdir: .\n    command: node engines/test-runner.mjs --cwd .`,
       ``,
     ].join('\n'));
     mkdirSync(join(PDIR, '.cloud'), { recursive: true });
-    log('scaffold', { project: PROJECT, targets, dirs });
+    log('scaffold', { project: PROJECT, targets });
     console.log(`scaffolded ${PROJECT} -> ${PDIR}  targets: ${targets.join(', ')}`);
     break;
   }
@@ -116,9 +111,8 @@ switch (CMD) {
       if (dm) for (const kv of dm[1].split(',')) { const [k, v] = kv.split(':'); if (k && v) dirs[k.trim().replace(/['"]/g, '')] = v.trim().replace(/['"]/g, ''); }
     }
     if (!targets.length) targets = ['web'];
-    const multi = targets.length > 1;
     for (const t of targets) {
-      const dir = join(PDIR, dirs[t] || (multi ? `apps/${t}` : '.'));
+      const dir = join(PDIR, dirs[t] || (targets.length > 1 || existsSync(join(PDIR, 'apps', t)) ? `apps/${t}` : '.'));
       const tpl = TARGET_TPL[t];
       if (!existsSync(join(dir, 'package.json'))) { console.log(`  ${t}: SKIP — no package.json`); continue; }
       if (!existsSync(join(dir, 'node_modules'))) {

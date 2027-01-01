@@ -31,11 +31,11 @@ const PACKAGES = {
     'hooks/pre-commit', 'hooks/pre-commit.ps1',
     'engines/check-update.mjs', 'engines/test-runner.mjs',
     'engines/impact.mjs', 'engines/tasks.mjs', 'engines/cloud.mjs',
-    'engines/platform.mjs',
-    'tests/isolation.test.mjs',
+    'engines/platform.mjs', 'engines/contract.mjs', 'engines/version.mjs',
+    'tests/isolation.test.mjs', 'tests/contract.test.mjs', 'tests/version.test.mjs', 'tests/site.mjs', 'tests/run.mjs',
   ],
   'static-site-creation-validator': ['SKILL.md', 'README.md'],
-  'lib': ['validation.ts'],
+  'lib': ['validation.ts', 'mock-api.ts', 'layout.ts', 'match.ts'],
   'contract': ['AGENT_CONTRACT.md', 'claude.md', 'devin.md'],
 };
 

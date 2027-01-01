@@ -1,7 +1,7 @@
 {
   "name": "@bhoomipe/mobile",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "BhoomiPe mobile app (Expo + expo-router + NativeWind) over the shared contract in ../../src.",
   "main": "expo-router/entry",
   "scripts": {

@@ -6,7 +6,7 @@
 # Run from the APP ROOT (the folder containing package.json).
 # Prints PASS/FAIL per check; exit 1 if anything fails.
 fail=0
-GATE_VERSION="2.0.0"
+GATE_VERSION="2.5.0"
 say() { printf '%s\n' "$*"; }
 EXCL="--exclude-dir=node_modules --exclude-dir=dist --exclude-dir=build --exclude-dir=.expo --exclude-dir=.next --exclude-dir=.git --exclude-dir=coverage"
 
@@ -57,7 +57,10 @@ if [ -z "$targets" ]; then
 fi
 targets=$(echo $targets)
 n=$(set -- $targets; echo $#)
-mode=single; [ "$n" -gt 1 ] && mode=monorepo
+# one app lives in apps/<target> too; single = an old repo that is the app itself
+mode=single; { [ "$n" -gt 1 ] || [ -d "apps/$targets" ]; } && mode=monorepo
+# GATE_ONLY=web|mobile|desktop: build and test this app alone (version.mjs uses it)
+run="${GATE_ONLY:-$targets}"
 
 # target's app dir — declared dirs override, else apps/<t>
 dirfor() {
@@ -113,7 +116,7 @@ if [ "$mode" = monorepo ]; then
     for s in data store strings; do
       [ -d "$td/src/$s" ] && say "WARN $td/src/$s duplicates the shared layer — contract lives at root src/ (rule 14)"
     done
-    grep -rqE "from ['\"](\.\./)+src/" "$td/src" "$td/app" $EXCL 2>/dev/null && \
+    grep -rqE "from ['\"](\.\./)+src/(data|strings|config|pages|playground)/" "$td/src" "$td/app" $EXCL 2>/dev/null && \
       say "WARN deep ../../ imports into shared src/ in $td — use the @shared alias (rule 14)"
   done
 fi
@@ -152,7 +155,7 @@ hits=$(grep -rEn '>[A-Za-z][A-Za-z0-9'"'"'&\x27.\x2c-]+ [A-Za-z0-9'"'"'&\x27.\x2
 if [ -n "$hits" ]; then say "WARN possible inline copy outside strings layer (rule 9):"; echo "$hits" | head -10; fi
 
 # ── per-target profile checks + build/lint ──
-for t in $targets; do
+for t in $run; do
   dir=$(dirfor "$t")
   say "-- target: $t (dir: $dir)"
 
@@ -239,11 +242,40 @@ if [ -d tasks ] && command -v node >/dev/null 2>&1; then
   fi
 fi
 
+# ── the plan and the code match — pages, components, entities, layouts ──
+# GATE_STAGE=commit (set by the pre-commit hook) accepts unfinished work,
+# never wrong work. Without it every page must exist and be seen working.
+CENG=""
+for c in "$(dirname "$0")/engines/contract.mjs" \
+         "$HOME/.codex/skills/static-site-creation/engines/contract.mjs" \
+         "$HOME/.claude/skills/static-site-creation/engines/contract.mjs"; do
+  [ -f "$c" ] && CENG="$c" && break
+done
+step=done; [ "$GATE_STAGE" = commit ] && step=check
+if [ -z "$CENG" ]; then
+  say "FAIL plan cannot be checked — contract.mjs engine not found"; fail=1
+elif cout=$(node "$CENG" $step --cwd "$PWD" ${GATE_ONLY:+--target "$GATE_ONLY"} 2>&1); then
+  say "PASS plan and code match — $(echo "$cout" | tail -1)"
+else
+  say "FAIL plan and code do not match:"; echo "$cout" | head -40; echo "$cout" | tail -1; fail=1
+fi
+
+# ── the version record: which version of each app is how far, on which commits ──
+# GATE_RECORD=skip is set by version.mjs itself, which runs this gate before it writes "done".
+if [ -n "$CENG" ] && [ "$GATE_RECORD" != skip ]; then
+  final=--final; [ "$GATE_STAGE" = commit ] && final=
+  if vout=$(node "$(dirname "$CENG")/version.mjs" check --cwd "$PWD" $final 2>&1); then
+    say "PASS version record — $(echo "$vout" | tail -1)"
+  else
+    say "FAIL version record:"; echo "$vout" | head -20; fail=1
+  fi
+fi
+
 # ── rules status — enforcement visibility (every run) ──
 say "-- rules status --"
-say "ENFORCED (gate-checked): hex-in-tokens(r4) seams(r11) electron-confined(r11/14) expo-seam(r11) electron-hardened(r14) structure(r1/14) build+lint(r12) tests(P1) platform-isolation(P2/P4)"
+say "ENFORCED (gate-checked): hex-in-tokens(r4) seams(r11) electron-confined(r11/14) expo-seam(r11) electron-hardened(r14) structure(r1/14) build+lint(r12) tests(P1) platform-isolation(P2/P4) plan+approval+pages+components+playground+layouts+entities+responsive+app-folders(contract.mjs) version-record+one-app-at-a-time(version.mjs)"
 say "WARN (flagged, not blocking): brand-config(r6) platform-declared(r14) typed-entities(r8) env-docs invented-data(r7) inline-copy(r9) orphans(r1) style-props(r2) dup-shared(r14) deep-imports(r14)"
-say "UNCHECKED (contract only — agent honesty): ui-kit(r3) dark-mode(r5) loading-states(r13) strings-depth(r9) persist-injection(r11) docs/branches(handoff)"
+say "UNCHECKED (contract only — agent honesty): documents-really-read visual-quality dark-mode(r5) loading-states(r13) strings-depth(r9) persist-injection(r11) docs/branches(handoff)"
 
 [ $fail -eq 0 ] && say "== ALL CHECKS PASS ($mode: $targets) ==" || say "== PENDING — violations open (ALL OR NONE) =="
 exit $fail

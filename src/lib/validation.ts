@@ -250,7 +250,7 @@ export function runRuleTests(rules: BusinessRule[], ctx?: Record<string, unknown
       const r = runRules(tc.input, [rule], { ...ctx, ...tc.ctx })
       const errFields = Object.keys(r.errors)
       const expErr = tc.expectErrors ?? []
-      const patchOk = Object.entries(tc.expectPatch ?? {}).every(([k, v]) => r.patch[k] === v)
+      const patchOk = Object.entries(tc.expectPatch ?? {}).every(([k, v]) => JSON.stringify(r.patch[k]) === JSON.stringify(v))
       const errOk = expErr.every(f => errFields.includes(f)) &&
         (tc.expectErrors ? errFields.length === expErr.length : errFields.length === 0)
       out.push({

@@ -8,7 +8,9 @@
  * or "is this change in scope" MUST come from here — a second copy
  * of these rules would drift.
  *
- *   detect(root)                 -> { targets, dirs, monorepo, dirFor }
+ *   detect(root)                 -> { targets, declared, dirs, monorepo, dirFor }
+ *   layoutProblems(root, det, wanted) -> [text]  apps outside apps/<target>
+ *   businessFiles(root, path)    -> { dir, files } | null  (a folder or one document)
  *   dirScope(root, det, cat)     -> { allowedDirs, protectedDirs,
  *                                    allowedPlatforms, protectedPlatforms }
  *   gitBaseline(root)            -> { commit, dirty[] }   (claim-time record)
@@ -20,7 +22,27 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { execSync } from 'node:child_process';
-import { join, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+
+export const TARGETS = ['web', 'mobile', 'desktop'];
+const SKIP = /^(node_modules|\.git|dist|build|\.expo|\.next|\.docusaurus|coverage|release)$/;
+const DOC = /\.(md|mdx|txt|html?|pdf|docx?|xlsx?|csv|pptx?)$/i;
+export function walk(dir, out = []) {
+  if (!existsSync(dir)) return out;
+  for (const e of readdirSync(dir).sort()) {
+    if (SKIP.test(e)) continue;
+    const p = join(dir, e);
+    if (statSync(p).isDirectory()) walk(p, out); else out.push(p);
+  }
+  return out;
+}
+/** The business documents: every one in a folder, or the one document the user named. */
+export function businessFiles(root, path) {
+  const p = isAbsolute(path) ? path : join(root, path);
+  if (!existsSync(p)) return null;
+  if (!statSync(p).isDirectory()) return { dir: dirname(p), only: basename(p), files: [basename(p)] };
+  return { dir: p, only: null, files: walk(p).filter((f) => DOC.test(f)).map((f) => relative(p, f).replace(/\\/g, '/')) };
+}
 
 // ── target detection (the gate's contract — keep semantics in sync
 //    with validate.sh / validate.ps1) ──
@@ -42,6 +64,7 @@ export function detect(root) {
     }
     break;
   }
+  const declared = [...targets];
   if (!targets.length && existsSync(join(root, 'apps')))
     for (const t of ['web', 'mobile', 'desktop'])
       if (existsSync(join(root, 'apps', t))) targets.push(t);
@@ -51,9 +74,32 @@ export function detect(root) {
     else if (existsSync(join(root, 'electron')) || pkg.devDependencies?.electron) targets = ['desktop'];
     else targets = ['web'];
   }
-  const monorepo = targets.length > 1;
-  const dirFor = t => monorepo ? (dirs[t] || join('apps', t)) : '.';
-  return { targets, dirs, monorepo, dirFor };
+  // one app lives in apps/<target> too; '.' is only for old repos that are the app themselves
+  const monorepo = targets.length > 1 || existsSync(join(root, 'apps', targets[0]));
+  const dirFor = t => monorepo || !targets.includes(t) ? (dirs[t] || join('apps', t)) : '.';
+  return { targets, declared, dirs, monorepo, dirFor };
+}
+
+/** Each app has one place, apps/<target>. Anything that looks like an app elsewhere is named. */
+export function layoutProblems(root, det, wanted = TARGETS) {
+  const out = [], has = (...p) => existsSync(join(root, ...p));
+  for (const [t, d] of Object.entries(det.dirs)) if (d.replace(/\\/g, '/').replace(/^\.\/|\/$/g, '') !== `apps/${t}`) out.push(`the ${t} app is declared in ${d}: it belongs in apps/${t}`);
+  if (has('apps')) for (const e of readdirSync(join(root, 'apps'))) {
+    if (!statSync(join(root, 'apps', e)).isDirectory() || SKIP.test(e)) continue;
+    if (!TARGETS.includes(e)) out.push(`apps/${e}: only apps/web, apps/mobile and apps/desktop may exist`);
+    else if (!wanted.includes(e)) out.push(`apps/${e} exists, but the plan does not build ${e}`);
+  }
+  for (const t of det.declared) if (!wanted.includes(t)) out.push(`config/platform.ts lists ${t}, but the plan does not build it`);
+  for (const f of ['index.html', 'vite.config.ts', 'vite.config.js', 'app.json', 'app.config.ts', 'app.config.js', 'app', 'electron'])
+    if (has(f)) out.push(`${f} is at the top of the repo: an app lives in apps/web, apps/mobile or apps/desktop`);
+  for (const f of walk(root)) {
+    const rel = relative(root, f).replace(/\\/g, '/');
+    if (basename(f) !== 'package.json' || rel === 'package.json' || /^(apps|\.[^/]+)\//.test(rel)) continue;
+    let pkg; try { pkg = JSON.parse(readFileSync(f, 'utf8')); } catch { continue; }
+    const app = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).find((n) => ['expo', 'react-native', 'electron', 'vite'].includes(n));
+    if (app) out.push(`${dirname(rel)} is an app (${app}): it belongs in apps/web, apps/mobile or apps/desktop`);
+  }
+  return out;
 }
 
 // ── category -> allowed/protected scope (symmetric for all targets) ──
