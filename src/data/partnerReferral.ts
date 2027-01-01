@@ -1,7 +1,9 @@
 /** PartnerReferral — consent-first referral to a reviewed partner with minimum data shared (Closed Partner Panel). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
-import { PARTNER_CATEGORIES } from './partner'
+import type { Entity } from '../lib/mock-api'
+/** The same list as in data/partner.ts; a test keeps them equal. Copied because an entity file loads on its own. */
+const PARTNER_CATEGORIES = ['FINANCE', 'LEGAL', 'DOCUMENT_HELP'] as const
 
 export const REFERRAL_STATUSES = ['NEED_OPEN', 'PARTNER_SELECTED', 'CONSENT_REQUESTED', 'CONSENT_GRANTED', 'HANDED_OFF', 'IN_PROGRESS', 'CLOSED'] as const
 export const REFERRAL_SOURCES = ['FINANCING_CANDIDATE', 'SUPPORT_RAISED', 'ADMIN_CREATED'] as const
@@ -35,6 +37,7 @@ export type PartnerReferral = {
   closedAt: string
   createdBy: string
   updatedAt: string
+  stoppedReason: string
 }
 
 export const partnerReferralSpec: EntitySpec = {
@@ -56,6 +59,16 @@ export const partnerReferralSpec: EntitySpec = {
   closedAt: { label: "Closed at" },
   createdBy: { label: "Created by" },
   updatedAt: { label: "Updated at" },
+  id: { label: 'Id', required: true },
+  referralNo: { label: 'Referral no' },
+  listingId: { label: 'Listing' },
+  partnerId: { label: 'Partner' },
+  status: { label: 'Status', enum: REFERRAL_STATUSES },
+  consentGiven: { label: 'Consent given' },
+  handoffChannel: { label: 'Handoff channel' },
+  closureOutcome: { label: 'Closure outcome', enum: REFERRAL_OUTCOMES },
+  createdAt: { label: 'Created at', type: 'date' },
+  stoppedReason: { label: 'Why it was stopped' },
 }
 
 export const partnerReferralMeta: EntityMeta = {
@@ -92,6 +105,7 @@ export const partnerReferralMeta: EntityMeta = {
     { key: 'closedAt', input: 'datetime', locked: true },
     { key: 'createdBy', input: 'ref', ref: 'account', locked: true },
     { key: 'updatedAt', input: 'datetime', locked: true },
+    { key: 'stoppedReason', input: 'textarea', locked: true },
   ],
   transitions: [
     { action: 'select_partner', label: 'Select reviewed partner', from: ['NEED_OPEN'], to: 'PARTNER_SELECTED', actors: ['ADMIN'], inputs: ['partnerId'], guards: [{ field: 'partnerId', op: 'truthy', message: 'Pick a partner from the closed panel' }], prdRef: 'Partner Panel BR-001' },
@@ -109,6 +123,23 @@ export const partnerReferralMeta: EntityMeta = {
 }
 
 export const partnerReferrals: PartnerReferral[] = [
-  { id: 'prf-001', referralNo: 'R-000001', referralType: 'FINANCE', source: 'FINANCING_CANDIDATE', customerUserId: 'acc-005', listingId: 'lst-002', reason: 'Buyer needs about 60% financing for the Patia plot and agreed to a referral.', partnerId: 'ptn-001', status: 'CONSENT_GRANTED', consentGiven: true, handoffChannel: '', closureOutcome: '', closureNote: '', createdAt: '2026-11-27T06:00:00.000Z', sourceRef: "prf-001-source", needCode: "PAR-01", needApprovedBy: "acc-001", needApprovedAt: "2026-11-28T05:30:00.000Z", consentId: "", payloadHash: "a3f9c2e1", handedOffBy: "acc-001", handedOffAt: "2026-11-28T05:30:00.000Z", partnerAcknowledgedAt: "2026-11-28T05:30:00.000Z", closedBy: "acc-001", closedAt: "2026-11-28T05:30:00.000Z", createdBy: "acc-001", updatedAt: "2026-11-27T06:00:00.000Z" },
-  { id: 'prf-002', referralNo: 'R-000002', referralType: 'LEGAL', source: 'SUPPORT_RAISED', customerUserId: 'acc-002', listingId: 'lst-001', reason: 'Buyer wants an independent title check before negotiating.', partnerId: '', status: 'NEED_OPEN', consentGiven: false, handoffChannel: '', closureOutcome: '', closureNote: '', createdAt: '2026-12-15T06:00:00.000Z', sourceRef: "prf-002-source", needCode: "PAR-02", needApprovedBy: "acc-002", needApprovedAt: "2026-12-04T09:15:00.000Z", consentId: "", payloadHash: "7bd04e9a", handedOffBy: "acc-002", handedOffAt: "2026-12-04T09:15:00.000Z", partnerAcknowledgedAt: "2026-12-04T09:15:00.000Z", closedBy: "acc-002", closedAt: "2026-12-04T09:15:00.000Z", createdBy: "acc-002", updatedAt: "2026-12-15T06:00:00.000Z" },
+  { id: 'prf-001', referralNo: 'R-000001', referralType: 'FINANCE', source: 'FINANCING_CANDIDATE', customerUserId: 'acc-005', listingId: 'lst-002', reason: 'Buyer needs about 60% financing for the Patia plot and agreed to a referral.', partnerId: 'ptn-001', status: 'CONSENT_GRANTED', consentGiven: true, handoffChannel: '', closureOutcome: '', closureNote: '', createdAt: '2026-11-27T06:00:00.000Z', sourceRef: "prf-001-source", needCode: "PAR-01", needApprovedBy: "acc-001", needApprovedAt: "2026-11-28T05:30:00.000Z", consentId: "", payloadHash: "a3f9c2e1", handedOffBy: "acc-001", handedOffAt: "2026-11-28T05:30:00.000Z", partnerAcknowledgedAt: "2026-11-28T05:30:00.000Z", closedBy: "acc-001", closedAt: "2026-11-28T05:30:00.000Z", createdBy: "acc-001", updatedAt: "2026-11-27T06:00:00.000Z", stoppedReason: '' },
+  { id: 'prf-002', referralNo: 'R-000002', referralType: 'LEGAL', source: 'SUPPORT_RAISED', customerUserId: 'acc-002', listingId: 'lst-001', reason: 'Buyer wants an independent title check before negotiating.', partnerId: '', status: 'NEED_OPEN', consentGiven: false, handoffChannel: '', closureOutcome: '', closureNote: '', createdAt: '2026-12-15T06:00:00.000Z', sourceRef: "prf-002-source", needCode: "PAR-02", needApprovedBy: "acc-002", needApprovedAt: "2026-12-04T09:15:00.000Z", consentId: "", payloadHash: "7bd04e9a", handedOffBy: "acc-002", handedOffAt: "2026-12-04T09:15:00.000Z", partnerAcknowledgedAt: "2026-12-04T09:15:00.000Z", closedBy: "acc-002", closedAt: "2026-12-04T09:15:00.000Z", createdBy: "acc-002", updatedAt: "2026-12-15T06:00:00.000Z", stoppedReason: '' },
 ]
+
+export const entity: Entity<PartnerReferral> = {
+  name: 'partnerReferral',
+  rows: partnerReferrals,
+  spec: partnerReferralSpec,
+  rules: [],
+  relations: [
+    { field: 'customerUserId', to: 'account' },
+    { field: 'listingId', to: 'listing' },
+    { field: 'partnerId', to: 'partner' },
+    { field: 'needApprovedBy', to: 'account' },
+    { field: 'handedOffBy', to: 'account' },
+    { field: 'closedBy', to: 'account' },
+    { field: 'createdBy', to: 'account' },
+    { field: 'consentId', to: 'referralConsent' },
+  ],
+}

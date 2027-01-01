@@ -1,6 +1,7 @@
 /** DocumentAccessRequest — full-document request: login, sharing rule, payment and admin gate (Document Access; Document Access Control). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const DOC_REQUEST_STATUSES = ['PENDING_PAYMENT', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'EXPIRED'] as const
 
@@ -31,6 +32,13 @@ export const documentAccessRequestSpec: EntitySpec = {
   createdAt: { label: "Created at" },
   approvedAt: { label: "Approved at" },
   rejectionReasonCategory: { label: "Rejection reason category" },
+  id: { label: 'Id', required: true },
+  status: { label: 'Status', enum: DOC_REQUEST_STATUSES },
+  paidServiceOrderId: { label: 'Paid service order' },
+  watermarkRef: { label: 'Watermark ref' },
+  requestedAt: { label: 'Requested at', type: 'date' },
+  decidedAt: { label: 'Decided at', type: 'date' },
+  expiresAt: { label: 'Expires at', type: 'date' },
 }
 
 const REVIEW = ['ADMIN', 'VERIFIER', 'VERIFICATION_LEAD', 'SUPPORT'] as const
@@ -64,7 +72,6 @@ export const documentAccessRequestMeta: EntityMeta = {
     { action: 'expire', label: 'Expire', from: ['PENDING_PAYMENT', 'APPROVED'], to: 'EXPIRED', actors: ['SYSTEM', 'ADMIN'], prdRef: 'Document Access §17' },
   ],
   rules: [
-    { kind: 'guard', id: 'dar-buyer-not-owner', require: [{ field: 'buyerId', op: 'truthy' }], message: 'Full documents need a signed-in, OTP-verified buyer', prdRef: 'Document Access summary' },
   ],
   prd: ['buyer-document-access', 'seller-document-control'],
   idPrefix: 'dar',
@@ -80,3 +87,34 @@ export const documentAccessRequests: DocumentAccessRequest[] = [
   { id: 'dar-007', docId: 'doc-030', listingId: 'lst-019', buyerId: 'acc-023', status: 'REJECTED', paidServiceOrderId: 'pso-008', watermarkRef: '', adminReason: 'Owner name on ROR does not match; sent to legal check.', requestedAt: '2026-12-12T06:00:00.000Z', decidedAt: '2026-12-11T06:00:00.000Z', expiresAt: '', paymentStatus: "OTHER", createdAt: "2026-12-12T06:00:00.000Z", approvedAt: "", rejectionReasonCategory: "" },
   { id: 'dar-008', docId: 'doc-033', listingId: 'lst-020', buyerId: 'acc-002', status: 'APPROVED', paidServiceOrderId: 'pso-009', watermarkRef: 'WM-002-008', adminReason: 'Sharing rule allows ROR after paid request.', requestedAt: '2026-12-13T06:00:00.000Z', decidedAt: '2026-12-14T06:00:00.000Z', expiresAt: '2027-01-13T06:00:00.000Z', paymentStatus: "OTHER", createdAt: "2026-12-13T06:00:00.000Z", approvedAt: "2026-12-16T07:05:00.000Z", rejectionReasonCategory: "" },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in documentAccessRequestMeta.rules. */
+export const documentAccessRequestRules: BusinessRule[] = [
+  {
+    id: 'dar-buyer-not-owner',
+    type: 'guard',
+    entity: 'documentAccessRequest',
+    description: 'Document Access summary',
+    priority: 100,
+    when: { field: 'buyerId', op: 'notEmpty' },
+    field: 'buyerId',
+    message: 'Full documents need a signed-in, OTP-verified buyer',
+    tests: [
+      { input: { buyerId: '' }, expectErrors: ['buyerId'] },
+      { input: { buyerId: 'x' } },
+    ],
+  },
+]
+
+export const entity: Entity<DocumentAccessRequest> = {
+  name: 'documentAccessRequest',
+  rows: documentAccessRequests,
+  spec: documentAccessRequestSpec,
+  rules: documentAccessRequestRules,
+  relations: [
+    { field: 'docId', to: 'listingDocument' },
+    { field: 'listingId', to: 'listing' },
+    { field: 'buyerId', to: 'account' },
+    { field: 'paidServiceOrderId', to: 'paidServiceOrder' },
+  ],
+}

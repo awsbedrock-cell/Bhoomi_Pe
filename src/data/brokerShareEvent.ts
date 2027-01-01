@@ -1,6 +1,7 @@
 /** BrokerShareEvent — a verified broker shares a listing card with attribution; only allowlisted public fields (Verified Property Marketing Assets). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const SHARE_CHANNELS = ['WHATSAPP', 'COPY_LINK'] as const
 export const CARD_LANGUAGES = ['EN', 'HI', 'OD', 'KN', 'TE', 'TA'] as const
@@ -41,6 +42,12 @@ export const brokerShareEventSpec: EntitySpec = {
   contactName: { label: 'Shared with', max: 100 },
   contactMobile: { label: 'Their mobile', type: 'phone' },
   payloadSnapshot: { label: "Payload snapshot" },
+  id: { label: 'Id', required: true },
+  brokerIsVerifiedAtShare: { label: 'Broker is verified at share' },
+  refAttached: { label: 'Ref attached' },
+  includesBoundary: { label: 'Includes boundary' },
+  clicks: { label: 'Clicks', type: 'number' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 export const brokerShareEventMeta: EntityMeta = {
@@ -73,7 +80,6 @@ export const brokerShareEventMeta: EntityMeta = {
     { action: 'report_message', label: 'Report this message', from: ['SENT', 'APPROVED'], to: 'REPORTED', actors: ['BUYER', 'ADMIN', 'SUPPORT'], effects: [{ kind: 'create', entity: 'notification', values: { recipientRole: { literal: 'BROKER_OPS' }, title: { literal: 'A broker share message was reported' }, body: { field: 'personalMessage' }, link: { literal: '/admin/brokers' }, read: { literal: false } } }], prdRef: 'Marketing Assets PD-010 (buyers and admins can report a message)' },
   ],
   rules: [
-    { kind: 'set', id: 'share-ref-only-verified', when: [{ field: 'brokerIsVerifiedAtShare', op: 'falsy' }], set: { refAttached: { literal: false } }, prdRef: 'Marketing Assets: attribution ref only for verified brokers' },
   ],
   prd: ['broker-marketing-assets'],
   idPrefix: 'shr',
@@ -86,3 +92,31 @@ export const brokerShareEvents: BrokerShareEvent[] = [
   { id: 'shr-004', brokerId: 'brk-005', listingId: 'lst-011', channel: 'WHATSAPP', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'KN', contactName: 'Shivakumar M', contactMobile: '7848012345', includesBoundary: true, clicks: 0, personalMessage: 'Clear title land, guaranteed returns in 2 years!', messageStatus: 'HELD_FOR_REVIEW', heldReason: 'Held for review — the message says: clear title, guaranteed return. Only approved listing facts may be claimed.', createdAt: '2026-12-17T06:00:00.000Z', payloadSnapshot: "{}" },
   { id: 'shr-005', brokerId: 'brk-001', listingId: 'lst-011', channel: 'COPY_LINK', brokerIsVerifiedAtShare: true, refAttached: true, cardLanguage: 'TE', contactName: 'Srinivas Rao', contactMobile: '9000012345', includesBoundary: true, clicks: 2, personalMessage: '', messageStatus: 'NONE', heldReason: '', createdAt: '2026-12-16T06:00:00.000Z', payloadSnapshot: "{}" },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in brokerShareEventMeta.rules. */
+export const brokerShareEventRules: BusinessRule[] = [
+  {
+    id: 'share-ref-only-verified',
+    type: 'set',
+    entity: 'brokerShareEvent',
+    description: 'Marketing Assets: attribution ref only for verified brokers',
+    priority: 10,
+    when: { field: 'brokerIsVerifiedAtShare', op: 'falsy' },
+    field: 'refAttached',
+    value: false,
+    tests: [
+      { input: { brokerIsVerifiedAtShare: false }, expectPatch: { refAttached: false } },
+    ],
+  },
+]
+
+export const entity: Entity<BrokerShareEvent> = {
+  name: 'brokerShareEvent',
+  rows: brokerShareEvents,
+  spec: brokerShareEventSpec,
+  rules: brokerShareEventRules,
+  relations: [
+    { field: 'brokerId', to: 'broker' },
+    { field: 'listingId', to: 'listing' },
+  ],
+}

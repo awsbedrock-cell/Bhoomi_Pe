@@ -1,6 +1,7 @@
 /** KnowledgeArticle — approved company literature, policy and run books linked to complaints (Complaint Management FR-008, BR-005). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const ARTICLE_CATEGORIES = ['POLICY', 'LITERATURE', 'REFUND_POLICY', 'RUN_BOOK', 'OTHER'] as const
 export const ARTICLE_STATUSES = ['DRAFT', 'APPROVED', 'RETIRED'] as const
@@ -28,6 +29,11 @@ export const knowledgeArticleSpec: EntitySpec = {
   version: { label: "Version", type: 'number' },
   attachmentPath: { label: "Attachment path" },
   approvedAt: { label: "Approved at" },
+  id: { label: 'Id', required: true },
+  linkedComplaintIds: { label: 'Linked complaint ids' },
+  status: { label: 'Status', enum: ARTICLE_STATUSES },
+  draftedBy: { label: 'Drafted by' },
+  approvedBy: { label: 'Approved by' },
 }
 
 export const knowledgeArticleMeta: EntityMeta = {
@@ -65,3 +71,15 @@ export const knowledgeArticles: KnowledgeArticle[] = [
   { id: 'kb-002', title: 'Run book: competing ownership claim on a live listing', category: 'RUN_BOOK', body: '1) Hold the listing at once. 2) Ask both parties for the ROR and mutation record. 3) Escalate to Legal / Risk within one working day. 4) Tell the complainant what happens next.', linkedComplaintIds: ['cmp-002'], status: 'APPROVED', draftedBy: 'emp-005', approvedBy: 'emp-010', articleKey: "knowledgearticle_2", version: 1, attachmentPath: "gs://bhoomipe-private/knowledgearticle/kb-002.pdf", approvedAt: "2026-12-04T09:15:00.000Z" },
   { id: 'kb-003', title: 'Site visit etiquette for coordinators', category: 'LITERATURE', body: 'Arrive 15 minutes early, carry the listing ID, never discuss price beyond the listed price, and record the outcome the same day.', linkedComplaintIds: ['cmp-001'], status: 'DRAFT', draftedBy: 'emp-005', approvedBy: '', articleKey: "knowledgearticle_3", version: 1, attachmentPath: "gs://bhoomipe-private/knowledgearticle/kb-003.pdf", approvedAt: "" },
 ]
+
+export const entity: Entity<KnowledgeArticle> = {
+  name: 'knowledgeArticle',
+  rows: knowledgeArticles,
+  spec: knowledgeArticleSpec,
+  rules: [],
+  relations: [
+    { field: 'linkedComplaintIds', to: 'complaint' },
+    { field: 'draftedBy', to: 'employee' },
+    { field: 'approvedBy', to: 'employee' },
+  ],
+}

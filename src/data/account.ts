@@ -1,6 +1,7 @@
 /** Account — one account per phone number; journeys attach to it (User Onboarding & Roles PD-001, PD-007, BR-002). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const LANGUAGES = ['EN', 'HI', 'OD'] as const
 export const JOURNEYS = ['BUYER', 'SELLER', 'BROKER'] as const
@@ -45,6 +46,20 @@ export const accountSpec: EntitySpec = {
   email: { label: 'Email', type: 'email' },
   status: { label: 'Status', required: true, enum: ACCOUNT_STATUSES },
   suspendedReason: { label: 'Suspension reason', max: 500 },
+  id: { label: 'Id', required: true },
+  journeys: { label: 'Journeys' },
+  signInMethods: { label: 'Sign in methods' },
+  sellIntent: { label: 'Sell intent', enum: SELL_INTENTS },
+  nameLocked: { label: 'Name locked' },
+  termsVersion: { label: 'Terms version' },
+  deletionRequestedAt: { label: 'Deletion requested at', type: 'date' },
+  assistedBy: { label: 'Assisted by' },
+  recoveryReason: { label: 'Recovery reason' },
+  createdAt: { label: 'Created at', type: 'date' },
+  phoneChangedAt: { label: 'Phone changed at', type: 'date' },
+  recoveryRequestedAt: { label: 'Recovery requested at', type: 'date' },
+  recoveryNewMobile: { label: 'Recovery new mobile' },
+  lastActiveAt: { label: 'Last active at', type: 'date' },
 }
 
 export const accountMeta: EntityMeta = {
@@ -84,7 +99,6 @@ export const accountMeta: EntityMeta = {
     { action: 'delete', label: 'Delete on user request', from: ['ACTIVE', 'SUSPENDED'], to: 'DELETED', actors: ['ADMIN'], tone: 'danger', prdRef: 'PD-020' },
   ],
   rules: [
-    { kind: 'guard', id: 'acct-journey-sell-intent', when: [{ field: 'sellIntent', op: 'eq', value: 'AS_BROKER' }], require: [{ field: 'journeys', op: 'includes', value: 'BROKER' }], message: 'A broker intent needs the broker journey', prdRef: 'PD-022' },
     { kind: 'compute', id: 'acct-mobile-display', field: 'mobileDisplay', label: 'Mobile', cases: [], otherwise: { format: 'last4', field: 'mobile' }, prdRef: 'Request Hub ADR-001' },
   ],
   prd: ['user-onboarding-and-roles'],
@@ -117,3 +131,31 @@ export const accounts: Account[] = [
   { id: 'acc-023', name: 'Pooja Hegde', mobile: '9938013474', language: 'EN', email: '', journeys: ['BUYER'], signInMethods: ['PHONE_OTP'], sellIntent: '', status: 'ACTIVE', nameLocked: false, termsVersion: 'v2', deletionRequestedAt: '', assistedBy: '', suspendedReason: '', recoveryReason: '', createdAt: '2026-11-23T06:00:00.000Z', phoneChangedAt: '', recoveryRequestedAt: '', recoveryNewMobile: '', lastActiveAt: '2026-11-23T06:00:00.000Z' },
   { id: 'acc-024', name: 'Suresh Babu', mobile: '9938021393', language: 'EN', email: '', journeys: ['BUYER'], signInMethods: ['PHONE_OTP', 'GOOGLE'], sellIntent: '', status: 'ACTIVE', nameLocked: false, termsVersion: 'v2', deletionRequestedAt: '', assistedBy: '', suspendedReason: '', recoveryReason: '', createdAt: '2026-11-26T06:00:00.000Z', phoneChangedAt: '', recoveryRequestedAt: '', recoveryNewMobile: '', lastActiveAt: '2026-11-26T06:00:00.000Z' },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in accountMeta.rules. */
+export const accountRules: BusinessRule[] = [
+  {
+    id: 'acct-journey-sell-intent',
+    type: 'guard',
+    entity: 'account',
+    description: 'PD-022',
+    priority: 100,
+    when: { any: [{ not: { field: 'sellIntent', op: 'eq', value: 'AS_BROKER' } }, { field: 'journeys', op: 'matches', value: '(^|,)BROKER(,|$)' }] },
+    field: 'journeys',
+    message: 'A broker intent needs the broker journey',
+    tests: [
+      { input: { sellIntent: 'AS_BROKER', journeys: [] }, expectErrors: ['journeys'] },
+      { input: { sellIntent: 'AS_BROKER', journeys: ['BROKER'] } },
+    ],
+  },
+]
+
+export const entity: Entity<Account> = {
+  name: 'account',
+  rows: accounts,
+  spec: accountSpec,
+  rules: accountRules,
+  relations: [
+    { field: 'assistedBy', to: 'employee' },
+  ],
+}

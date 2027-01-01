@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const GATE_CHECK_OVERRIDE_GATES = ['DOCUMENT', 'DISPUTE', 'VISIT', 'PAYMENT'] as const
 
@@ -23,6 +24,7 @@ export const gateCheckOverrideSpec: EntitySpec = {
   adminId: { label: "Admin", required: true },
   reason: { label: "Reason", required: true, min: 20 },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const gateCheckOverrideMeta: EntityMeta = {
@@ -46,7 +48,18 @@ export const gateCheckOverrideMeta: EntityMeta = {
 }
 
 export const gateCheckOverrides: GateCheckOverride[] = [
-  { id: "gco-001", gateCheckId: "gat-001", gate: "DOCUMENT", adminId: "adm-001", reason: "Checked against the ROR and seller documents.", createdAt: "2026-11-28T05:30:00.000Z" },
-  { id: "gco-002", gateCheckId: "gat-002", gate: "DISPUTE", adminId: "adm-002", reason: "Duplicate of an earlier entry; merged.", createdAt: "2026-12-04T09:15:00.000Z" },
-  { id: "gco-003", gateCheckId: "gat-003", gate: "VISIT", adminId: "adm-003", reason: "Customer asked by phone; recorded by support.", createdAt: "2026-12-11T11:40:00.000Z" },
+  { id: "gco-001", gateCheckId: "mgc-001", gate: "DOCUMENT", adminId: "emp-001", reason: "Checked against the ROR and seller documents.", createdAt: "2026-11-28T05:30:00.000Z" },
+  { id: "gco-002", gateCheckId: "mgc-002", gate: "DISPUTE", adminId: "emp-002", reason: "Duplicate of an earlier entry; merged.", createdAt: "2026-12-04T09:15:00.000Z" },
+  { id: "gco-003", gateCheckId: "mgc-003", gate: "VISIT", adminId: "emp-003", reason: "Customer asked by phone; recorded by support.", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<GateCheckOverride> = {
+  name: 'gateCheckOverride',
+  rows: gateCheckOverrides,
+  spec: gateCheckOverrideSpec,
+  rules: [],
+  relations: [
+    { field: 'gateCheckId', to: 'milestoneGateCheck' },
+    { field: 'adminId', to: 'employee' },
+  ],
+}

@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const DOCUMENT_AUDIT_LOG_EVENT_TYPES = ['PERMISSION_CHANGED', 'ACCESS_REQUESTED', 'ACCESS_APPROVED', 'ACCESS_DECLINED', 'URL_ISSUED'] as const
 
@@ -34,6 +35,7 @@ export const documentAuditLogSpec: EntitySpec = {
   buyerId: { label: "Buyer" },
   adminReason: { label: "Admin reason" },
   timestamp: { label: "Timestamp", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const documentAuditLogMeta: EntityMeta = {
@@ -66,3 +68,16 @@ export const documentAuditLogs: DocumentAuditLog[] = [
   { id: "dal-002", eventType: "ACCESS_REQUESTED", docId: "doc-002", listingId: "lst-002", actorId: "emp-002", actorRole: "OTHER", fromPermission: "", toPermission: "", buyerId: "acc-002", adminReason: "Duplicate of an earlier entry; merged.", timestamp: "2026-12-04T09:15:00.000Z" },
   { id: "dal-003", eventType: "ACCESS_APPROVED", docId: "doc-003", listingId: "lst-003", actorId: "emp-003", actorRole: "OTHER", fromPermission: "", toPermission: "", buyerId: "acc-003", adminReason: "Customer asked by phone; recorded by support.", timestamp: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<DocumentAuditLog> = {
+  name: 'documentAuditLog',
+  rows: documentAuditLogs,
+  spec: documentAuditLogSpec,
+  rules: [],
+  relations: [
+    { field: 'docId', to: 'listingDocument' },
+    { field: 'listingId', to: 'listing' },
+    { field: 'actorId', to: 'employee' },
+    { field: 'buyerId', to: 'account' },
+  ],
+}

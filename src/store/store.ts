@@ -8,10 +8,11 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { persist } from '../lib/persist'
 import { request } from '../lib/api'
 import { liveMode, mirrorCommit } from '../platform/live'
-import { validateRecord } from '../lib/validation'
+import { runRules, validateRecord } from '../lib/validation'
 import { allHold, applyTransition, availableTransitions, checkRelated, computeAll, relatedRows, resolveValues, runSaveRules, type Effect } from '../lib/rules'
 import type { EntityRecord } from '../lib/entity'
-import { REGISTRY, metaOf, type EntityKey } from './registry'
+import { REGISTRY, metaOf, rulesOf, type EntityKey } from './registry'
+import { nowIso, nowMs, restartDemoClock } from '../lib/clock'
 
 export type Actor = { role: string; label: string; id?: string }
 export type WriteResult = { ok: true; record: EntityRecord } | { ok: false; fieldErrors: Record<string, string>; errors: string[] }
@@ -21,7 +22,7 @@ type State = Record<string, EntityRecord[]>
 /** Same key the platform live bridge (platform/live.ts, generated) hydrates. */
 const DB_KEY = 'db:v4'
 /** Bump when the bundled sample rows change, so returning demo visitors get them (live mode keeps hydrated rows). */
-const SEED_VERSION = 'hub-tables-2026-12'
+const SEED_VERSION = 'v0.3.0'
 const SEED_KEY = 'db:seed'
 
 function seed(): State {
@@ -69,7 +70,7 @@ function subscribe(l: () => void) {
 let seq = 0
 function newId(prefix: string) {
   seq += 1
-  return `${prefix}-${Date.now().toString(36)}${seq.toString(36)}`
+  return `${prefix}-${nowMs().toString(36)}${seq.toString(36)}`
 }
 
 function audit(actor: Actor, action: string, targetType: string, targetId: string, result: 'ALLOWED' | 'BLOCKED', detail = '', fromState = '', toState = '') {
@@ -84,7 +85,7 @@ function audit(actor: Actor, action: string, targetType: string, targetId: strin
     toState,
     result,
     detail,
-    createdAt: new Date().toISOString(),
+    createdAt: nowIso(),
   }
   return entry
 }
@@ -93,9 +94,16 @@ function withAudit(next: State, entry: EntityRecord): State {
   return { ...next, auditLog: [entry, ...(next.auditLog ?? [])] }
 }
 
+/** The entity's own rules (data/<entity>.ts), then those of its meta that need the clock or compare two fields. */
+export function applySaveRules(key: string, record: EntityRecord): { record: EntityRecord; errors: string[] } {
+  const own = runRules(record, rulesOf(key), { now: nowIso() })
+  const dated = runSaveRules({ ...record, ...own.patch } as EntityRecord, metaOf(key).rules)
+  return { record: dated.record, errors: [...Object.values(own.errors), ...dated.errors] }
+}
+
 function validate(key: string, record: EntityRecord): { record: EntityRecord; fieldErrors: Record<string, string>; errors: string[] } {
   const meta = metaOf(key)
-  const ruled = runSaveRules(record, meta.rules)
+  const ruled = applySaveRules(key, record)
   const fieldErrors = validateRecord(ruled.record, meta.spec)
   return { record: ruled.record, fieldErrors, errors: ruled.errors }
 }
@@ -127,8 +135,8 @@ function applyEffects(start: State, effects: readonly Effect[] | undefined, sour
         ? relatedRows(e.forEach, src, next[e.forEach.entity] ?? []).map((r) => ({ ...src, ...Object.fromEntries(Object.entries(r).map(([k, v]) => [`rel_${k}`, v])) }))
         : [src]
       for (const s of sources) {
-        const rec: EntityRecord = { createdAt: new Date().toISOString(), ...(e.forEach ? resolveValues(e.values, s) : values), id: newId(meta.idPrefix) }
-        const ruled = runSaveRules(rec, meta.rules).record as EntityRecord
+        const rec: EntityRecord = { createdAt: nowIso(), ...(e.forEach ? resolveValues(e.values, s) : values), id: newId(meta.idPrefix) }
+        const ruled = applySaveRules(e.entity, rec).record
         next = withAudit({ ...next, [e.entity]: [ruled, ...(next[e.entity] ?? [])] }, audit(actor, `${e.entity}.create`, e.entity, ruled.id, 'ALLOWED', 'effect'))
       }
     } else {
@@ -156,7 +164,7 @@ export const db = {
     const draft: EntityRecord = { ...data, id: newId(meta.idPrefix) }
     const v = validate(key, draft)
     if (Object.keys(v.fieldErrors).length || v.errors.length) return { ok: false, fieldErrors: v.fieldErrors, errors: v.errors }
-    const record: EntityRecord = { createdAt: new Date().toISOString(), ...v.record }
+    const record: EntityRecord = { createdAt: nowIso(), ...v.record }
     commit(withAudit({ ...state, [key]: [record, ...(state[key] ?? [])] }, audit(actor, `${key}.create`, key, record.id, 'ALLOWED')))
     return { ok: true, record }
   },
@@ -210,18 +218,19 @@ export const db = {
 
   /** Analytics event (PRD tracking requirements). Not audited — telemetry, not a business action. */
   track(type: string, data: Record<string, unknown> = {}, role = 'GUEST'): void {
-    const ev: EntityRecord = { id: newId('evt'), type, role, entityId: String(data.entityId ?? ''), meta: JSON.stringify(data), createdAt: new Date().toISOString() }
+    const ev: EntityRecord = { id: newId('evt'), type, role, entityId: String(data.entityId ?? ''), meta: JSON.stringify(data), createdAt: nowIso() }
     commit({ ...state, analyticsEvent: [ev, ...(state.analyticsEvent ?? [])].slice(0, 500) })
   },
 
   /** Notify a person (by account) or a team (by role). */
   notify(n: { recipientAccountId?: string; recipientRole?: string; recipientBrokerId?: string; recipientSellerId?: string; title: string; body: string; link?: string }): void {
-    const rec: EntityRecord = { id: newId('ntf'), recipientAccountId: n.recipientAccountId ?? '', recipientRole: n.recipientRole ?? '', recipientBrokerId: n.recipientBrokerId ?? '', recipientSellerId: n.recipientSellerId ?? '', title: n.title, body: n.body, link: n.link ?? '', read: false, createdAt: new Date().toISOString() }
+    const rec: EntityRecord = { id: newId('ntf'), recipientAccountId: n.recipientAccountId ?? '', recipientRole: n.recipientRole ?? '', recipientBrokerId: n.recipientBrokerId ?? '', recipientSellerId: n.recipientSellerId ?? '', title: n.title, body: n.body, link: n.link ?? '', read: false, createdAt: nowIso() }
     commit({ ...state, notification: [rec, ...(state.notification ?? [])] })
   },
 
 
   reset(): void {
+    restartDemoClock()
     commit(seed())
   },
 }

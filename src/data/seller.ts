@@ -1,6 +1,7 @@
 /** Seller — seller profile and identity verification (Seller Onboarding: Seller, KycReview, KYC state machine). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const SELLER_ROLES = ['OWNER', 'DEVELOPER', 'REPRESENTATIVE'] as const
 export const SELLER_KYC_STATUSES = ['OWNER_CONFIRMATION_PENDING', 'KYC_PENDING', 'KYC_SUBMITTED', 'KYC_APPROVED', 'KYC_REJECTED', 'KYC_HOLD', 'SUSPENDED'] as const
@@ -33,6 +34,14 @@ export const sellerSpec: EntitySpec = {
   aadhaarMaskedReference: { label: 'Aadhaar reference', pattern: /^(X{4}-X{4}-\d{4})?$/, patternName: 'must be masked as XXXX-XXXX-1234 — the full number is never stored (PD-005)' },
   rejectionCount: { label: 'Rejections', type: 'number', min: 0 },
   internalReason: { label: 'Internal reason', max: 2000 },
+  id: { label: 'Id', required: true },
+  kycStatus: { label: 'Kyc status', enum: SELLER_KYC_STATUSES },
+  assistedOnboarding: { label: 'Assisted onboarding' },
+  agentId: { label: 'Agent' },
+  reapplyAllowedAt: { label: 'Reapply allowed at', type: 'date' },
+  kycSubmittedAt: { label: 'Kyc submitted at', type: 'date' },
+  sellerReasonCategory: { label: 'Seller reason category', enum: SELLER_REASON_CATEGORIES },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 const REVIEWERS = ['ADMIN', 'VERIFICATION_LEAD', 'VERIFIER'] as const
@@ -70,7 +79,6 @@ export const sellerMeta: EntityMeta = {
     { action: 'reinstate', label: 'Reinstate', from: ['SUSPENDED'], to: 'KYC_PENDING', actors: ['ADMIN'], prdRef: 'Seller Onboarding §17' },
   ],
   rules: [
-    { kind: 'guard', id: 'seller-assisted-agent', when: [{ field: 'assistedOnboarding', op: 'truthy' }], require: [{ field: 'agentId', op: 'truthy' }], message: 'Assisted onboarding must record the field agent (BR-002)', prdRef: 'BR-002' },
     { kind: 'compute', id: 'seller-kyc-age', field: 'kycWaiting', label: 'KYC waiting', cases: [{ when: [{ field: 'kycStatus', op: 'eq', value: 'KYC_SUBMITTED' }, { field: 'kycSubmittedAt', op: 'olderThanDays', value: 1 }], value: { literal: 'Over 24 h — Verification Lead' } }, { when: [{ field: 'kycStatus', op: 'eq', value: 'KYC_SUBMITTED' }], value: { literal: 'Within 24 h' } }], otherwise: { literal: '—' }, prdRef: 'Seller Onboarding PD-008 — a manual KYC review waiting over 24 hours goes to the Verification Lead' },
     { kind: 'compute', id: 'seller-can-list', field: 'canSubmitListing', label: 'Listings can go live', cases: [{ when: [{ field: 'kycStatus', op: 'eq', value: 'KYC_APPROVED' }], value: { literal: true } }], otherwise: { literal: false }, prdRef: 'BR-001, FR-004 (starting and submitting a listing is allowed before KYC; going live is not)' },
   ],
@@ -89,3 +97,33 @@ export const sellers: Seller[] = [
   { id: 'sel-008', accountId: 'acc-013', role: 'OWNER', kycStatus: 'KYC_APPROVED', assistedOnboarding: true, agentId: 'emp-007', district: 'geo-coimbatore', address: 'Near Kinathukadavu bus stand, Kinathukadavu', aadhaarMaskedReference: 'XXXX-XXXX-1748', rejectionCount: 0, reapplyAllowedAt: '', kycSubmittedAt: '', sellerReasonCategory: '', internalReason: '', createdAt: '2026-10-26T06:00:00.000Z' },
   { id: 'sel-009', accountId: 'acc-014', role: 'OWNER', kycStatus: 'KYC_APPROVED', assistedOnboarding: false, agentId: '', district: 'geo-cuttack', address: 'Near Athagarh bus stand, Athagarh', aadhaarMaskedReference: 'XXXX-XXXX-1885', rejectionCount: 0, reapplyAllowedAt: '', kycSubmittedAt: '', sellerReasonCategory: '', internalReason: '', createdAt: '2026-10-30T06:00:00.000Z' },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in sellerMeta.rules. */
+export const sellerRules: BusinessRule[] = [
+  {
+    id: 'seller-assisted-agent',
+    type: 'guard',
+    entity: 'seller',
+    description: 'BR-002',
+    priority: 100,
+    when: { any: [{ not: { field: 'assistedOnboarding', op: 'truthy' } }, { field: 'agentId', op: 'notEmpty' }] },
+    field: 'agentId',
+    message: 'Assisted onboarding must record the field agent (BR-002)',
+    tests: [
+      { input: { assistedOnboarding: true, agentId: '' }, expectErrors: ['agentId'] },
+      { input: { assistedOnboarding: true, agentId: 'x' } },
+    ],
+  },
+]
+
+export const entity: Entity<Seller> = {
+  name: 'seller',
+  rows: sellers,
+  spec: sellerSpec,
+  rules: sellerRules,
+  relations: [
+    { field: 'accountId', to: 'account' },
+    { field: 'district', to: 'geography' },
+    { field: 'agentId', to: 'employee' },
+  ],
+}

@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const GATEWAY_EVENT_OUTCOMES = ['APPLIED', 'IGNORED_DUPLICATE', 'UNKNOWN_TRANSACTION', 'REJECTED_SIGNATURE', 'AMOUNT_MISMATCH'] as const
 
@@ -31,6 +32,7 @@ export const gatewayEventSpec: EntitySpec = {
   outcome: { label: "Outcome", required: true, enum: GATEWAY_EVENT_OUTCOMES },
   receivedAt: { label: "Received at", required: true },
   processedAt: { label: "Processed at" },
+  id: { label: 'Id', required: true },
 }
 
 export const gatewayEventMeta: EntityMeta = {
@@ -62,3 +64,13 @@ export const gatewayEvents: GatewayEvent[] = [
   { id: "gea-002", gateway: "Gateway event gateway 2", gatewayEventId: "Gateway event gateway event id 2", eventType: "Gateway event event type 2", signatureValid: false, transactionId: "txn-002", payload: "{}", outcome: "IGNORED_DUPLICATE", receivedAt: "2026-12-04T09:15:00.000Z", processedAt: "2026-12-04T09:15:00.000Z" },
   { id: "gea-003", gateway: "Gateway event gateway 3", gatewayEventId: "Gateway event gateway event id 3", eventType: "Gateway event event type 3", signatureValid: false, transactionId: "txn-003", payload: "{}", outcome: "UNKNOWN_TRANSACTION", receivedAt: "2026-12-11T11:40:00.000Z", processedAt: "" },
 ]
+
+export const entity: Entity<GatewayEvent> = {
+  name: 'gatewayEvent',
+  rows: gatewayEvents,
+  spec: gatewayEventSpec,
+  rules: [],
+  relations: [
+    { field: 'transactionId', to: 'paymentTransaction' },
+  ],
+}

@@ -5,8 +5,9 @@
  * languages (share cards in Kannada, Telugu, Tamil, English, Odia and Hindi — Marketing Assets PD-009), so the demo rows
  * spread across five states matching those languages. Replace with the real Phase 1 list when it arrives.
  */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const GEOGRAPHY_TYPES = ['STATE', 'DISTRICT', 'TALUKA', 'VILLAGE'] as const
 
@@ -30,6 +31,10 @@ export const geographySpec: EntitySpec = {
   normalisedName: { label: 'Normalised name', required: true, pattern: /^[a-z0-9 ]+$/, patternName: 'must be lowercase ASCII' },
   mapX: { label: 'Map X', type: 'number', min: 0, max: 100 },
   mapY: { label: 'Map Y', type: 'number', min: 0, max: 100 },
+  id: { label: 'Id', required: true },
+  parentId: { label: 'Parent' },
+  lat: { label: 'Lat', type: 'number' },
+  lng: { label: 'Lng', type: 'number' },
 }
 
 export const geographyMeta: EntityMeta = {
@@ -51,7 +56,6 @@ export const geographyMeta: EntityMeta = {
   ],
   transitions: [],
   rules: [
-    { kind: 'guard', id: 'geo-parent', when: [{ field: 'type', op: 'neq', value: 'STATE' }], require: [{ field: 'parentId', op: 'truthy' }], message: 'A district, taluka or village needs a parent area', prdRef: 'buyer-search §16 Geography' },
   ],
   prd: ['buyer-search'],
   idPrefix: 'geo',
@@ -89,3 +93,31 @@ export const geographies: Geography[] = [
   { id: 'geo-patia', name: 'Patia', type: 'VILLAGE', parentId: 'geo-bhubaneswar', normalisedName: 'patia', mapX: 75, mapY: 29, lat: null, lng: null },
   { id: 'geo-bentapur', name: 'Bentapur', type: 'VILLAGE', parentId: 'geo-jatni', normalisedName: 'bentapur', mapX: 69, mapY: 35, lat: null, lng: null },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in geographyMeta.rules. */
+export const geographyRules: BusinessRule[] = [
+  {
+    id: 'geo-parent',
+    type: 'guard',
+    entity: 'geography',
+    description: 'buyer-search §16 Geography',
+    priority: 100,
+    when: { any: [{ not: { field: 'type', op: 'neq', value: 'STATE' } }, { field: 'parentId', op: 'notEmpty' }] },
+    field: 'parentId',
+    message: 'A district, taluka or village needs a parent area',
+    tests: [
+      { input: { type: 'STATE_OTHER', parentId: '' }, expectErrors: ['parentId'] },
+      { input: { type: 'STATE_OTHER', parentId: 'x' } },
+    ],
+  },
+]
+
+export const entity: Entity<Geography> = {
+  name: 'geography',
+  rows: geographies,
+  spec: geographySpec,
+  rules: geographyRules,
+  relations: [
+    { field: 'parentId', to: 'geography' },
+  ],
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ENTITY_KEYS, REGISTRY } from '@shared/store/registry'
 import { validateRecord } from '@shared/lib/validation'
-import { runSaveRules } from '@shared/lib/rules'
+import { applySaveRules } from '@shared/store/store'
 
 const ids = new Map(ENTITY_KEYS.map((k) => [k, new Set(REGISTRY[k].rows.map((r) => String(r.id)))]))
 
@@ -11,7 +11,7 @@ describe('every sample row obeys its entity spec, save rules and references', ()
       const { meta, rows } = REGISTRY[k]
       const problems: string[] = []
       for (const r of rows) {
-        const ruled = runSaveRules(r, meta.rules)
+        const ruled = applySaveRules(k, r)
         const fe = validateRecord(ruled.record, meta.spec)
         for (const [f, m] of Object.entries(fe)) problems.push(`${String(r.id)} ${f}: ${m}`)
         for (const e of ruled.errors) problems.push(`${String(r.id)}: ${e}`)

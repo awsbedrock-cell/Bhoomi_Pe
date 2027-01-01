@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type BoundaryOverlapFlag = {
   id: string
@@ -17,6 +18,7 @@ export const boundaryOverlapFlagSpec: EntitySpec = {
   sourceListingId: { label: "Source listing", required: true },
   overlappingListingId: { label: "Overlapping listing", required: true },
   reviewed: { label: "Reviewed" },
+  id: { label: 'Id', required: true },
 }
 
 export const boundaryOverlapFlagMeta: EntityMeta = {
@@ -42,3 +44,14 @@ export const boundaryOverlapFlags: BoundaryOverlapFlag[] = [
   { id: "bof-002", sourceListingId: "lst-002", overlappingListingId: "lst-002", reviewed: false },
   { id: "bof-003", sourceListingId: "lst-003", overlappingListingId: "lst-003", reviewed: false },
 ]
+
+export const entity: Entity<BoundaryOverlapFlag> = {
+  name: 'boundaryOverlapFlag',
+  rows: boundaryOverlapFlags,
+  spec: boundaryOverlapFlagSpec,
+  rules: [],
+  relations: [
+    { field: 'sourceListingId', to: 'listing' },
+    { field: 'overlappingListingId', to: 'listing' },
+  ],
+}

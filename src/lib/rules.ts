@@ -10,6 +10,7 @@
  */
 
 import { evalCondition, type Condition as CanonicalCondition } from './validation'
+import { nowMs } from './clock'
 
 export type Op =
   | 'eq' | 'neq' | 'in' | 'notIn'
@@ -142,7 +143,7 @@ const time = (v: unknown) => (v ? Date.parse(String(v)) : Number.NaN)
  * (trimmed length), `<field>__ms` (epoch ms), `<field>__has` (array membership), and literals taken
  * from the record or the clock at evaluation time. No condition is ever eval'd.
  */
-export function toCanonical(c: Condition, r: Rec, now: number = Date.now()): { cond: CanonicalCondition; view: Rec } {
+export function toCanonical(c: Condition, r: Rec, now: number = nowMs()): { cond: CanonicalCondition; view: Rec } {
   const v = r[c.field]
   const view: Rec = { ...r }
   const f = c.field
@@ -185,7 +186,7 @@ export function toCanonical(c: Condition, r: Rec, now: number = Date.now()): { c
   }
 }
 
-export function evaluate(c: Condition, r: Rec, now: number = Date.now()): boolean {
+export function evaluate(c: Condition, r: Rec, now: number = nowMs()): boolean {
   const { cond, view } = toCanonical(c, r, now)
   return evalCondition(cond, view, { needle: view.__needle })
 }
@@ -201,7 +202,7 @@ export function failing(conds: readonly Condition[] | undefined, r: Rec, now?: n
 const INR = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 const NUM = new Intl.NumberFormat('en-IN')
 
-export function resolve(expr: ValueExpr, r: Rec, now: number = Date.now()): unknown {
+export function resolve(expr: ValueExpr, r: Rec, now: number = nowMs()): unknown {
   if ('literal' in expr) return expr.literal
   if ('now' in expr) return new Date(now).toISOString()
   if ('daysFromNow' in expr) return new Date(now + expr.daysFromNow * 86_400_000).toISOString()
@@ -268,7 +269,7 @@ export function applyTransition<T extends Rec>(
   t: Transition,
   statusField: string,
   inputs: Rec = {},
-  now: number = Date.now(),
+  now: number = nowMs(),
 ): { record: T; errors: string[] } {
   const draft: Rec = { ...record, ...inputs }
   const errors = failing(t.guards, draft, now)

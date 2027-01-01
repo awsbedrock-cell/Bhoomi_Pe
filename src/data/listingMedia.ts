@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const LISTING_MEDIA_MEDIA_TYPES = ['PHOTO', 'VIDEO'] as const
 
@@ -19,6 +20,7 @@ export const listingMediaSpec: EntitySpec = {
   listingId: { label: "Listing", required: true },
   storagePath: { label: "Storage path", required: true },
   mediaType: { label: "Media type", required: true, enum: LISTING_MEDIA_MEDIA_TYPES },
+  id: { label: 'Id', required: true },
 }
 
 export const listingMediaMeta: EntityMeta = {
@@ -44,3 +46,13 @@ export const listingMedias: ListingMedia[] = [
   { id: "lmi-002", listingId: "lst-002", storagePath: "gs://bhoomipe-private/listingmedia/lmi-002.pdf", mediaType: "VIDEO" },
   { id: "lmi-003", listingId: "lst-003", storagePath: "gs://bhoomipe-private/listingmedia/lmi-003.pdf", mediaType: "PHOTO" },
 ]
+
+export const entity: Entity<ListingMedia> = {
+  name: 'listingMedia',
+  rows: listingMedias,
+  spec: listingMediaSpec,
+  rules: [],
+  relations: [
+    { field: 'listingId', to: 'listing' },
+  ],
+}

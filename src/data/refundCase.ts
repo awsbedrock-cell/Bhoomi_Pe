@@ -1,6 +1,7 @@
 /** RefundCase — a refund with maker-checker: the person who executes is not the person who decided (Paid Services, Payments and Refunds). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const REFUND_STATUSES = ['REQUESTED', 'UNDER_REVIEW', 'APPROVED', 'DENIED', 'PROCESSING', 'REFUNDED', 'FAILED'] as const
 export const REFUND_REASONS = ['DUPLICATE_PAYMENT', 'SERVICE_NOT_DELIVERABLE', 'PACKAGE_ISSUE', 'COMPLAINT_REQUEST'] as const
@@ -43,6 +44,14 @@ export const refundCaseSpec: EntitySpec = {
   refundIdempotencyKey: { label: "Refundempotency key" },
   gatewayRefundId: { label: "Gateway refund" },
   updatedAt: { label: "Updated at" },
+  id: { label: 'Id', required: true },
+  complaintRef: { label: 'Complaint ref' },
+  status: { label: 'Status', enum: REFUND_STATUSES },
+  accessStatus: { label: 'Access status' },
+  decidedBy: { label: 'Decided by' },
+  executedBy: { label: 'Executed by' },
+  failureCode: { label: 'Failure code' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 export const refundCaseMeta: EntityMeta = {
@@ -91,3 +100,18 @@ export const refundCases: RefundCase[] = [
   { id: 'ref-001', orderId: 'pso-002', reason: 'DUPLICATE_PAYMENT', complaintRef: 'cmp-003', amountInr: 999, status: 'REFUNDED', accessStatus: 'ACCESSED', decidedBy: 'emp-008', decisionReason: 'Duplicate capture confirmed in the gateway report.', executedBy: 'emp-001', failureCode: '', createdAt: '2026-12-01T10:30:00.000Z', transactionId: "txn-001", source: "SYSTEM_DUPLICATE", amountMinor: 99900, requestedBy: "emp-001", decidedAt: "2026-11-28T05:30:00.000Z", executedAt: "2026-11-28T05:30:00.000Z", refundIdempotencyKey: "ref-001-refund", gatewayRefundId: "", updatedAt: "2026-12-01T10:30:00.000Z" },
   { id: 'ref-002', orderId: 'pso-001', reason: 'SERVICE_NOT_DELIVERABLE', complaintRef: '', amountInr: 999, status: 'REQUESTED', accessStatus: 'NOT_ACCESSED', decidedBy: '', decisionReason: '', executedBy: '', failureCode: '', createdAt: '2026-12-17T11:00:00.000Z', transactionId: "txn-002", source: "STAFF", amountMinor: 99900, requestedBy: "emp-002", decidedAt: "2026-12-04T09:15:00.000Z", executedAt: "2026-12-04T09:15:00.000Z", refundIdempotencyKey: "ref-002-refund", gatewayRefundId: "", updatedAt: "2026-12-17T11:00:00.000Z" },
 ]
+
+export const entity: Entity<RefundCase> = {
+  name: 'refundCase',
+  rows: refundCases,
+  spec: refundCaseSpec,
+  rules: [],
+  relations: [
+    { field: 'orderId', to: 'paidServiceOrder' },
+    { field: 'complaintRef', to: 'complaint' },
+    { field: 'decidedBy', to: 'employee' },
+    { field: 'executedBy', to: 'employee' },
+    { field: 'transactionId', to: 'paymentTransaction' },
+    { field: 'requestedBy', to: 'employee' },
+  ],
+}

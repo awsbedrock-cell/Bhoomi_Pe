@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 /** TODO(real): the hub gives no values for decision, reason_category — free text until engineering fixes the enum. */
 export type BrokerKycAuditLog = {
@@ -24,6 +25,7 @@ export const brokerKycAuditLogSpec: EntitySpec = {
   internalNote: { label: "Internal note" },
   adminId: { label: "Admin", required: true },
   timestamp: { label: "Timestamp", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const brokerKycAuditLogMeta: EntityMeta = {
@@ -48,7 +50,18 @@ export const brokerKycAuditLogMeta: EntityMeta = {
 }
 
 export const brokerKycAuditLogs: BrokerKycAuditLog[] = [
-  { id: "bkal-001", brokerId: "brk-001", decision: "OTHER", reasonCategory: "", internalNote: "Called the buyer; will visit on Saturday.", adminId: "adm-001", timestamp: "2026-11-28T05:30:00.000Z" },
-  { id: "bkal-002", brokerId: "brk-002", decision: "OTHER", reasonCategory: "", internalNote: "Owner confirmed boundary stones on the north side.", adminId: "adm-002", timestamp: "2026-12-04T09:15:00.000Z" },
-  { id: "bkal-003", brokerId: "brk-003", decision: "OTHER", reasonCategory: "", internalNote: "Waiting for the clear scan from the seller.", adminId: "adm-003", timestamp: "2026-12-11T11:40:00.000Z" },
+  { id: "bkal-001", brokerId: "brk-001", decision: "OTHER", reasonCategory: "", internalNote: "Called the buyer; will visit on Saturday.", adminId: "emp-001", timestamp: "2026-11-28T05:30:00.000Z" },
+  { id: "bkal-002", brokerId: "brk-002", decision: "OTHER", reasonCategory: "", internalNote: "Owner confirmed boundary stones on the north side.", adminId: "emp-002", timestamp: "2026-12-04T09:15:00.000Z" },
+  { id: "bkal-003", brokerId: "brk-003", decision: "OTHER", reasonCategory: "", internalNote: "Waiting for the clear scan from the seller.", adminId: "emp-003", timestamp: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<BrokerKycAuditLog> = {
+  name: 'brokerKycAuditLog',
+  rows: brokerKycAuditLogs,
+  spec: brokerKycAuditLogSpec,
+  rules: [],
+  relations: [
+    { field: 'brokerId', to: 'broker' },
+    { field: 'adminId', to: 'employee' },
+  ],
+}

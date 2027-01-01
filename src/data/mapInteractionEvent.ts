@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type MapInteractionEvent = {
   id: string
@@ -23,6 +24,7 @@ export const mapInteractionEventSpec: EntitySpec = {
   confidenceLabel: { label: "Confidence label" },
   zoomLevel: { label: "Zoom level", type: 'number' },
   timestamp: { label: "Timestamp", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const mapInteractionEventMeta: EntityMeta = {
@@ -51,3 +53,13 @@ export const mapInteractionEvents: MapInteractionEvent[] = [
   { id: "mie-002", eventType: "Map interaction event event type 2", listingId: "lst-002", sessionId: "Map interaction event session id 2", confidenceLabel: "", zoomLevel: 2, timestamp: "2026-12-04T09:15:00.000Z" },
   { id: "mie-003", eventType: "Map interaction event event type 3", listingId: "lst-003", sessionId: "Map interaction event session id 3", confidenceLabel: "", zoomLevel: 0, timestamp: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<MapInteractionEvent> = {
+  name: 'mapInteractionEvent',
+  rows: mapInteractionEvents,
+  spec: mapInteractionEventSpec,
+  rules: [],
+  relations: [
+    { field: 'listingId', to: 'listing' },
+  ],
+}

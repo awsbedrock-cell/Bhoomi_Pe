@@ -1,7 +1,9 @@
 /** DocumentSharingRule — BhoomiPe (not the owner) decides per document type whether full copies can be shared (Document Access Control FR-001, FR-004, PD-005). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
-import { TRACKED_DOCUMENT_TYPES } from './listing'
+import type { Entity } from '../lib/mock-api'
+/** The same list as in data/listing.ts; a test keeps them equal. Copied because an entity file loads on its own. */
+const TRACKED_DOCUMENT_TYPES = ['ROR', 'ENCUMBRANCE_CERTIFICATE', 'TITLE_DEED', 'SURVEY_SKETCH', 'MUTATION_RECORD', 'KHATA', 'PATTA'] as const
 
 export type DocumentSharingRule = {
   id: string
@@ -33,6 +35,10 @@ export const documentSharingRuleSpec: EntitySpec = {
   draftedBy: { label: "Drafted by" },
   approvedBy: { label: "Approved by" },
   approvedAt: { label: "Approved at" },
+  id: { label: 'Id', required: true },
+  shareable: { label: 'Shareable' },
+  requiresAdminReview: { label: 'Requires admin review' },
+  updatedBy: { label: 'Updated by' },
 }
 
 export const documentSharingRuleMeta: EntityMeta = {
@@ -76,3 +82,15 @@ export const documentSharingRules: DocumentSharingRule[] = [
   { id: 'dsr-006', documentType: 'KHATA', shareable: true, requiresAdminReview: true, accessDays: 30, changeReason: 'Public land record; shared after review', updatedBy: 'emp-001', referralType: "DOCUMENT_HELP", version: 1, allowedFields: [], manualHandoffAllowed: false, status: "RETIRED", draftedBy: "acc-006", approvedBy: "acc-006", approvedAt: "" },
   { id: 'dsr-007', documentType: 'PATTA', shareable: true, requiresAdminReview: true, accessDays: 30, changeReason: 'Public land record; shared after review', updatedBy: 'emp-001', referralType: "FINANCE", version: 1, allowedFields: [], manualHandoffAllowed: false, status: "DRAFT", draftedBy: "acc-007", approvedBy: "acc-007", approvedAt: "" },
 ]
+
+export const entity: Entity<DocumentSharingRule> = {
+  name: 'documentSharingRule',
+  rows: documentSharingRules,
+  spec: documentSharingRuleSpec,
+  rules: [],
+  relations: [
+    { field: 'updatedBy', to: 'employee' },
+    { field: 'draftedBy', to: 'account' },
+    { field: 'approvedBy', to: 'account' },
+  ],
+}

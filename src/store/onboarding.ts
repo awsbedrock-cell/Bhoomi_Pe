@@ -9,6 +9,7 @@ import { useSyncExternalStore } from 'react'
 import { persist } from '../lib/persist'
 import { OTP_RULES } from '../data/account'
 import { db } from './store'
+import { nowMs } from '../lib/clock'
 
 export type SignupDraft = {
   language: string
@@ -72,7 +73,7 @@ export type OtpView = {
   channel: 'SMS' | 'CALL'
 }
 
-export function otpView(mobile: string, now: number = Date.now()): OtpView {
+export function otpView(mobile: string, now: number = nowMs()): OtpView {
   const s = otpState(mobile)
   const sentAt = Date.parse(s.sentAt)
   const secondsLeft = Number.isNaN(sentAt) ? 0 : Math.max(0, Math.round((sentAt + OTP_RULES.validityMinutes * 60_000 - now) / 1000))
@@ -94,7 +95,7 @@ export function otpView(mobile: string, now: number = Date.now()): OtpView {
 export type SendResult = { ok: true } | { ok: false; reason: 'SMS_LIMIT' | 'CALL_LIMIT' | 'LOCKED' }
 
 /** Send a new code by SMS (or read it out by phone call). A new code replaces the old one and restarts the timer. */
-export function sendOtp(mobile: string, channel: 'SMS' | 'CALL' = 'SMS', now: number = Date.now()): SendResult {
+export function sendOtp(mobile: string, channel: 'SMS' | 'CALL' = 'SMS', now: number = nowMs()): SendResult {
   const s = otpState(mobile)
   const v = otpView(mobile, now)
   if (v.locked && channel === 'SMS') return { ok: false, reason: 'LOCKED' }
@@ -108,7 +109,7 @@ export function sendOtp(mobile: string, channel: 'SMS' | 'CALL' = 'SMS', now: nu
 export type VerifyResult = { ok: true; accountId: string } | { ok: false; reason: 'WRONG' | 'EXPIRED' | 'LOCKED' | 'FORMAT'; triesLeft: number }
 
 /** Check a code. An account is never created here — only after name and terms (PD-001). */
-export function verifyOtp(mobile: string, code: string, now: number = Date.now()): VerifyResult {
+export function verifyOtp(mobile: string, code: string, now: number = nowMs()): VerifyResult {
   const v = otpView(mobile, now)
   if (v.locked) return { ok: false, reason: 'LOCKED', triesLeft: 0 }
   if (v.expired) return { ok: false, reason: 'EXPIRED', triesLeft: v.triesLeft }

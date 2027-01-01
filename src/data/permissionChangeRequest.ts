@@ -1,7 +1,9 @@
 /** PermissionChangeRequest — admin-level grants need a second Admin; every change is logged (Access Control and Audit; User Onboarding PD-019). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
-import { EMPLOYEE_ROLES } from './role'
+import type { Entity } from '../lib/mock-api'
+/** The same list as in data/role.ts; a test keeps them equal. Copied because an entity file loads on its own. */
+const EMPLOYEE_ROLES = ['ADMIN', 'VERIFICATION_LEAD', 'VERIFIER', 'SUPPORT', 'BROKER_OPS', 'CONTENT_ADMIN', 'FIELD_AGENT', 'FINANCE', 'LEGAL_RISK', 'LEADERSHIP'] as const
 
 export const PCR_STATUSES = ['PENDING', 'APPLIED', 'REJECTED', 'EXPIRED', 'CANCELLED'] as const
 
@@ -42,6 +44,11 @@ export const permissionChangeRequestSpec: EntitySpec = {
   decisionReason: { label: "Decision reason" },
   expiresAt: { label: "Expires at" },
   decidedAt: { label: "Decided at" },
+  id: { label: 'Id', required: true },
+  fromRole: { label: 'From role' },
+  approvedBy: { label: 'Approved by' },
+  status: { label: 'Status', enum: PCR_STATUSES },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 export const permissionChangeRequestMeta: EntityMeta = {
@@ -87,3 +94,19 @@ export const permissionChangeRequestMeta: EntityMeta = {
 export const permissionChangeRequests: PermissionChangeRequest[] = [
   { id: 'pcr-001', employeeId: 'emp-004', fromRole: 'VERIFIER', toRole: 'VERIFICATION_LEAD', reason: 'Covering the verification lead role during leave in January.', requestedBy: 'emp-003', approvedBy: '', status: 'PENDING', createdAt: '2026-12-16T06:00:00.000Z', changeType: "ROLE_ADD", subjectUserId: "acc-001", roleId: "rol-guest", permissionId: "", tempEndAt: "2026-11-28T05:30:00.000Z", isAdminLevel: false, decidedBy: "acc-001", decisionReason: "Checked against the ROR and seller documents.", expiresAt: "2026-11-28T05:30:00.000Z", decidedAt: "2026-11-28T05:30:00.000Z" },
 ]
+
+export const entity: Entity<PermissionChangeRequest> = {
+  name: 'permissionChangeRequest',
+  rows: permissionChangeRequests,
+  spec: permissionChangeRequestSpec,
+  rules: [],
+  relations: [
+    { field: 'employeeId', to: 'employee' },
+    { field: 'requestedBy', to: 'employee' },
+    { field: 'approvedBy', to: 'employee' },
+    { field: 'subjectUserId', to: 'account' },
+    { field: 'roleId', to: 'role' },
+    { field: 'decidedBy', to: 'account' },
+    { field: 'permissionId', to: 'permission' },
+  ],
+}

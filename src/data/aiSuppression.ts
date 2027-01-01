@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const AI_SUPPRESSION_SCOPES = ['SUGGESTION', 'SUGGESTION_TYPE', 'SURFACE'] as const
 export const AI_SUPPRESSION_SURFACES = ['SUGGESTION_TYPE', 'SURFACE'] as const
@@ -35,6 +36,7 @@ export const aiSuppressionSpec: EntitySpec = {
   createdAt: { label: "Created at", required: true },
   liftedBy: { label: "Lifted by" },
   liftedAt: { label: "Lifted at" },
+  id: { label: 'Id', required: true },
 }
 
 export const aiSuppressionMeta: EntityMeta = {
@@ -67,3 +69,16 @@ export const aiSuppressions: AiSuppression[] = [
   { id: "asi2-002", scope: "SUGGESTION_TYPE", suggestionId: "ai-002", surface: "SURFACE", suggestionType: "", reason: "Duplicate of an earlier entry; merged.", incidentId: "aic-002", createdBy: "acc-002", createdAt: "2026-12-04T09:15:00.000Z", liftedBy: "emp-002", liftedAt: "2026-12-04T09:15:00.000Z" },
   { id: "asi2-003", scope: "SURFACE", suggestionId: "ai-003", surface: "SUGGESTION_TYPE", suggestionType: "", reason: "Customer asked by phone; recorded by support.", incidentId: "aic-003", createdBy: "acc-003", createdAt: "2026-12-11T11:40:00.000Z", liftedBy: "emp-003", liftedAt: "" },
 ]
+
+export const entity: Entity<AiSuppression> = {
+  name: 'aiSuppression',
+  rows: aiSuppressions,
+  spec: aiSuppressionSpec,
+  rules: [],
+  relations: [
+    { field: 'suggestionId', to: 'aiSuggestion' },
+    { field: 'incidentId', to: 'accessIncident' },
+    { field: 'createdBy', to: 'account' },
+    { field: 'liftedBy', to: 'employee' },
+  ],
+}

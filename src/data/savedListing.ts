@@ -1,6 +1,7 @@
 /** SavedListing — a buyer's shortlist (Share & Save Property). Guests save on the device; saves move to the profile on sign-in. */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type SavedListing = {
   id: string
@@ -14,6 +15,10 @@ export type SavedListing = {
 export const savedListingSpec: EntitySpec = {
   listingId: { label: 'Listing', required: true },
   savedAt: { label: 'Saved at', required: true, type: 'date' },
+  id: { label: 'Id', required: true },
+  buyerId: { label: 'Buyer' },
+  sessionId: { label: 'Session' },
+  deletedAt: { label: 'Deleted at', type: 'date' },
 }
 
 export const savedListingMeta: EntityMeta = {
@@ -30,7 +35,6 @@ export const savedListingMeta: EntityMeta = {
   ],
   transitions: [],
   rules: [
-    { kind: 'guard', id: 'save-owner', require: [{ field: 'buyerId', op: 'anyOf', other: ['buyerId', 'sessionId'] }], message: 'A save belongs to a buyer or, for a guest, to the device session', prdRef: 'Share & Save: guest saves' },
   ],
   prd: ['buyer-share-save'],
   idPrefix: 'sav',
@@ -49,3 +53,32 @@ export const savedListings: SavedListing[] = [
   { id: 'sav-010', buyerId: 'acc-024', sessionId: '', listingId: 'lst-023', savedAt: '2026-12-14T06:00:00.000Z', deletedAt: '' },
   { id: 'sav-011', buyerId: 'acc-018', sessionId: '', listingId: 'lst-025', savedAt: '2026-12-15T06:00:00.000Z', deletedAt: '' },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in savedListingMeta.rules. */
+export const savedListingRules: BusinessRule[] = [
+  {
+    id: 'save-owner',
+    type: 'guard',
+    entity: 'savedListing',
+    description: 'Share & Save: guest saves',
+    priority: 100,
+    when: { any: [{ field: 'buyerId', op: 'notEmpty' }, { field: 'sessionId', op: 'notEmpty' }] },
+    field: 'buyerId',
+    message: 'A save belongs to a buyer or, for a guest, to the device session',
+    tests: [
+      { input: { buyerId: '', sessionId: '' }, expectErrors: ['buyerId'] },
+      { input: { buyerId: 'x' } },
+    ],
+  },
+]
+
+export const entity: Entity<SavedListing> = {
+  name: 'savedListing',
+  rows: savedListings,
+  spec: savedListingSpec,
+  rules: savedListingRules,
+  relations: [
+    { field: 'listingId', to: 'listing' },
+    { field: 'buyerId', to: 'account' },
+  ],
+}

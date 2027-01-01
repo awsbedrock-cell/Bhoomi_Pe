@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const PARTNER_REVIEW_OUTCOMES = ['APPROVED', 'REJECTED'] as const
 
@@ -31,6 +32,7 @@ export const partnerReviewSpec: EntitySpec = {
   approvedBy: { label: "Approved by" },
   approvedAt: { label: "Approved at" },
   recordedAt: { label: "Recorded at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const partnerReviewMeta: EntityMeta = {
@@ -62,3 +64,15 @@ export const partnerReviews: PartnerReview[] = [
   { id: "pra-002", partnerId: "ptn-002", categoriesReviewed: [], checklist: "{}", outcome: "REJECTED", notes: "Owner confirmed boundary stones on the north side.", recordedBy: "acc-002", approvedBy: "acc-002", approvedAt: "2026-12-04T09:15:00.000Z", recordedAt: "2026-12-04T09:15:00.000Z" },
   { id: "pra-003", partnerId: "ptn-003", categoriesReviewed: [], checklist: "{}", outcome: "APPROVED", notes: "Waiting for the clear scan from the seller.", recordedBy: "acc-003", approvedBy: "acc-003", approvedAt: "", recordedAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<PartnerReview> = {
+  name: 'partnerReview',
+  rows: partnerReviews,
+  spec: partnerReviewSpec,
+  rules: [],
+  relations: [
+    { field: 'partnerId', to: 'partner' },
+    { field: 'recordedBy', to: 'account' },
+    { field: 'approvedBy', to: 'account' },
+  ],
+}

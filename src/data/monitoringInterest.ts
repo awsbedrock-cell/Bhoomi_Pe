@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type MonitoringInterest = {
   id: string
@@ -21,6 +22,7 @@ export const monitoringInterestSpec: EntitySpec = {
   districtId: { label: "District", required: true },
   talukaId: { label: "Taluka" },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const monitoringInterestMeta: EntityMeta = {
@@ -48,3 +50,16 @@ export const monitoringInterests: MonitoringInterest[] = [
   { id: "mio-002", userId: "acc-002", listingId: "lst-002", districtId: "geo-st-ka", talukaId: "", createdAt: "2026-12-04T09:15:00.000Z" },
   { id: "mio-003", userId: "acc-003", listingId: "lst-003", districtId: "geo-st-ap", talukaId: "", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<MonitoringInterest> = {
+  name: 'monitoringInterest',
+  rows: monitoringInterests,
+  spec: monitoringInterestSpec,
+  rules: [],
+  relations: [
+    { field: 'userId', to: 'account' },
+    { field: 'listingId', to: 'listing' },
+    { field: 'districtId', to: 'geography' },
+    { field: 'talukaId', to: 'geography' },
+  ],
+}

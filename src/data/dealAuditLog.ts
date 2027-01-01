@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type DealAuditLog = {
   id: string
@@ -25,6 +26,7 @@ export const dealAuditLogSpec: EntitySpec = {
   reasonForChange: { label: "Reason for change", required: true },
   adminId: { label: "Admin", required: true },
   timestamp: { label: "Timestamp", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const dealAuditLogMeta: EntityMeta = {
@@ -50,7 +52,18 @@ export const dealAuditLogMeta: EntityMeta = {
 }
 
 export const dealAuditLogs: DealAuditLog[] = [
-  { id: "dal2-001", dealId: "del-001", fieldChanged: "Deal audit log field changed 1", oldValue: "", newValue: "Deal audit log new value 1", reasonForChange: "Checked against the ROR and seller documents.", adminId: "adm-001", timestamp: "2026-11-28T05:30:00.000Z" },
-  { id: "dal2-002", dealId: "del-002", fieldChanged: "Deal audit log field changed 2", oldValue: "", newValue: "Deal audit log new value 2", reasonForChange: "Duplicate of an earlier entry; merged.", adminId: "adm-002", timestamp: "2026-12-04T09:15:00.000Z" },
-  { id: "dal2-003", dealId: "del-003", fieldChanged: "Deal audit log field changed 3", oldValue: "", newValue: "Deal audit log new value 3", reasonForChange: "Customer asked by phone; recorded by support.", adminId: "adm-003", timestamp: "2026-12-11T11:40:00.000Z" },
+  { id: "dal2-001", dealId: "del-001", fieldChanged: "Deal audit log field changed 1", oldValue: "", newValue: "Deal audit log new value 1", reasonForChange: "Checked against the ROR and seller documents.", adminId: "emp-001", timestamp: "2026-11-28T05:30:00.000Z" },
+  { id: "dal2-002", dealId: "del-002", fieldChanged: "Deal audit log field changed 2", oldValue: "", newValue: "Deal audit log new value 2", reasonForChange: "Duplicate of an earlier entry; merged.", adminId: "emp-002", timestamp: "2026-12-04T09:15:00.000Z" },
+  { id: "dal2-003", dealId: "del-003", fieldChanged: "Deal audit log field changed 3", oldValue: "", newValue: "Deal audit log new value 3", reasonForChange: "Customer asked by phone; recorded by support.", adminId: "emp-003", timestamp: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<DealAuditLog> = {
+  name: 'dealAuditLog',
+  rows: dealAuditLogs,
+  spec: dealAuditLogSpec,
+  rules: [],
+  relations: [
+    { field: 'dealId', to: 'deal' },
+    { field: 'adminId', to: 'employee' },
+  ],
+}

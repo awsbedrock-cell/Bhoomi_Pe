@@ -6,6 +6,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const INVITE_STATUSES = ['SENT', 'ACCEPTED', 'EXPIRED', 'CANCELLED'] as const
 export const INVITE_CHANNELS = ['SMS', 'WHATSAPP'] as const
@@ -33,6 +34,10 @@ export const inviteSpec: EntitySpec = {
   channel: { label: 'Send by', required: true, enum: INVITE_CHANNELS },
   status: { label: 'Status', required: true, enum: INVITE_STATUSES },
   helperEmployeeId: { label: 'Helper', required: true },
+  id: { label: 'Id', required: true },
+  acceptedAccountId: { label: 'Accepted account' },
+  expiresAt: { label: 'Expires at', type: 'date' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 export const inviteMeta: EntityMeta = {
@@ -70,3 +75,14 @@ export const invites: Invite[] = [
   { id: 'inv-002', name: 'Gopal Naik', mobile: '9861203344', journey: 'SELLER', channel: 'SMS', status: 'EXPIRED', helperEmployeeId: 'emp-007', acceptedAccountId: '', expiresAt: '2026-12-10T05:00:00.000Z', createdAt: '2026-12-03T05:00:00.000Z' },
   { id: 'inv-003', name: 'Bijay Mohapatra', mobile: '9437612345', journey: 'SELLER', channel: 'SMS', status: 'ACCEPTED', helperEmployeeId: 'emp-007', acceptedAccountId: '', expiresAt: '2026-11-25T05:00:00.000Z', createdAt: '2026-11-18T05:00:00.000Z' },
 ]
+
+export const entity: Entity<Invite> = {
+  name: 'invite',
+  rows: invites,
+  spec: inviteSpec,
+  rules: [],
+  relations: [
+    { field: 'helperEmployeeId', to: 'employee' },
+    { field: 'acceptedAccountId', to: 'account' },
+  ],
+}

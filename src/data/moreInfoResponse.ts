@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type MoreInfoResponse = {
   id: string
@@ -21,6 +22,7 @@ export const moreInfoResponseSpec: EntitySpec = {
   uploadedDocumentIds: { label: "Uploaded documents" },
   editedFields: { label: "Edited fields" },
   submittedAt: { label: "Submitted at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const moreInfoResponseMeta: EntityMeta = {
@@ -48,3 +50,14 @@ export const moreInfoResponses: MoreInfoResponse[] = [
   { id: "mir2-002", requestId: "mir-001", sellerId: "sel-002", uploadedDocumentIds: "[]", editedFields: "[]", submittedAt: "2026-12-04T09:15:00.000Z" },
   { id: "mir2-003", requestId: "mir-001", sellerId: "sel-003", uploadedDocumentIds: "[]", editedFields: "[]", submittedAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<MoreInfoResponse> = {
+  name: 'moreInfoResponse',
+  rows: moreInfoResponses,
+  spec: moreInfoResponseSpec,
+  rules: [],
+  relations: [
+    { field: 'requestId', to: 'moreInfoRequest' },
+    { field: 'sellerId', to: 'seller' },
+  ],
+}

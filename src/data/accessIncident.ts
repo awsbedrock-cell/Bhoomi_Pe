@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const ACCESS_INCIDENT_INCIDENT_TYPES = ['UNAUTHORISED_SUCCESS', 'AUDIT_GAP', 'OVER_PRIVILEGED_ROLE', 'CROSS_TENANT_ATTEMPT', 'OTHER'] as const
 export const ACCESS_INCIDENT_STATUSES = ['OPEN', 'CONTAINED', 'RESOLVED'] as const
@@ -32,6 +33,7 @@ export const accessIncidentSpec: EntitySpec = {
   closedBy: { label: "Closed by" },
   createdAt: { label: "Created at", required: true },
   updatedAt: { label: "Updated at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const accessIncidentMeta: EntityMeta = {
@@ -64,3 +66,14 @@ export const accessIncidents: AccessIncident[] = [
   { id: "aic-002", incidentType: "AUDIT_GAP", status: "CONTAINED", description: "Buyer reported the plot size differs from the ROR.", auditEventIds: [], actionsTaken: "", openedBy: "acc-002", closedBy: "acc-002", createdAt: "2026-12-04T09:15:00.000Z", updatedAt: "2026-12-04T09:15:00.000Z" },
   { id: "aic-003", incidentType: "OVER_PRIVILEGED_ROLE", status: "RESOLVED", description: "Partner asked for documents outside the agreed list.", auditEventIds: [], actionsTaken: "", openedBy: "acc-003", closedBy: "acc-003", createdAt: "2026-12-11T11:40:00.000Z", updatedAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<AccessIncident> = {
+  name: 'accessIncident',
+  rows: accessIncidents,
+  spec: accessIncidentSpec,
+  rules: [],
+  relations: [
+    { field: 'openedBy', to: 'account' },
+    { field: 'closedBy', to: 'account' },
+  ],
+}

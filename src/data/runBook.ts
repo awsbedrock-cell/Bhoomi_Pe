@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const RUN_BOOK_STATUSES = ['DRAFT', 'APPROVED', 'RETIRED'] as const
 
@@ -29,6 +30,7 @@ export const runBookSpec: EntitySpec = {
   createdBy: { label: "Created by", required: true },
   approvedBy: { label: "Approved by" },
   approvedAt: { label: "Approved at" },
+  id: { label: 'Id', required: true },
 }
 
 export const runBookMeta: EntityMeta = {
@@ -60,3 +62,15 @@ export const runBooks: RunBook[] = [
   { id: "rbu-002", title: "Document request follow-up", situation: "Run book situation 2", steps: "Run book steps 2", sourceComplaintId: "cmp-002", status: "APPROVED", createdBy: "acc-002", approvedBy: "emp-002", approvedAt: "2026-12-04T09:15:00.000Z" },
   { id: "rbu-003", title: "Monitoring visit, Jatni", situation: "Run book situation 3", steps: "Run book steps 3", sourceComplaintId: "cmp-003", status: "RETIRED", createdBy: "acc-003", approvedBy: "emp-003", approvedAt: "" },
 ]
+
+export const entity: Entity<RunBook> = {
+  name: 'runBook',
+  rows: runBooks,
+  spec: runBookSpec,
+  rules: [],
+  relations: [
+    { field: 'sourceComplaintId', to: 'complaint' },
+    { field: 'createdBy', to: 'account' },
+    { field: 'approvedBy', to: 'employee' },
+  ],
+}

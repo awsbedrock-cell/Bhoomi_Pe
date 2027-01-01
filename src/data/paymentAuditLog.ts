@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const PAYMENT_AUDIT_LOG_TARGET_TYPES = ['ORDER', 'TRANSACTION', 'REFUND', 'PACKAGE'] as const
 export const PAYMENT_AUDIT_LOG_ACTOR_TYPES = ['BUYER', 'STAFF', 'GATEWAY', 'SYSTEM'] as const
@@ -34,6 +35,7 @@ export const paymentAuditLogSpec: EntitySpec = {
   reason: { label: "Reason" },
   metadata: { label: "Metadata" },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const paymentAuditLogMeta: EntityMeta = {
@@ -66,3 +68,13 @@ export const paymentAuditLogs: PaymentAuditLog[] = [
   { id: "pal-002", targetType: "TRANSACTION", targetId: "tar-002", action: "Payment audit log action 2", oldStatus: "", newStatus: "", actorId: "emp-002", actorType: "STAFF", reason: "Duplicate of an earlier entry; merged.", metadata: "{}", createdAt: "2026-12-04T09:15:00.000Z" },
   { id: "pal-003", targetType: "REFUND", targetId: "tar-003", action: "Payment audit log action 3", oldStatus: "", newStatus: "", actorId: "emp-003", actorType: "GATEWAY", reason: "Customer asked by phone; recorded by support.", metadata: "{}", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<PaymentAuditLog> = {
+  name: 'paymentAuditLog',
+  rows: paymentAuditLogs,
+  spec: paymentAuditLogSpec,
+  rules: [],
+  relations: [
+    { field: 'actorId', to: 'employee' },
+  ],
+}

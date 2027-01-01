@@ -6,6 +6,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const SCREEN_AREAS = ['Sign-up', 'Returning users', 'Profile and account', 'Selling', 'Buying', 'Broker', 'Field agent link', 'Staff and admin', 'Broker desk for staff', 'Admin tools'] as const
 
@@ -30,6 +31,11 @@ export const screenSpec: EntitySpec = {
   route: { label: 'Route', required: true, pattern: /^\//, patternName: 'must start with /' },
   sampleUrl: { label: 'Sample URL', required: true },
   persona: { label: 'Demo persona', required: true },
+  id: { label: 'Id', required: true },
+  summary: { label: 'Summary' },
+  savesTo: { label: 'Saves to' },
+  showsFrom: { label: 'Shows from' },
+  ruleIds: { label: 'Rule ids' },
 }
 
 export const screenMeta: EntityMeta = {
@@ -251,3 +257,11 @@ export const screens: Screen[] = [
   {"id": "scr-spLead", "hubKey": "spLead", "title": "Check a buyer lead", "area": "Admin tools", "summary": "Details prepared from the request are shown to confirm or fix.", "route": "/admin/find/lead", "sampleUrl": "/admin/find/lead", "persona": "per-admin", "savesTo": ["BuyerRequirement", "BuyerLead"], "showsFrom": [], "ruleIds": ["BR-002", "PD-002"]},
   {"id": "scr-spDev", "hubKey": "spDev", "title": "Phone and desktop", "area": "Admin tools", "summary": "The same task state on the phone and on the desktop portal.", "route": "/admin/devices", "sampleUrl": "/admin/devices", "persona": "per-admin", "savesTo": [], "showsFrom": ["SiteVisit"], "ruleIds": ["BR-001", "PD-001"]},
 ]
+
+export const entity: Entity<Screen> = {
+  name: 'screen',
+  rows: screens,
+  spec: screenSpec,
+  rules: [],
+  relations: [],
+}

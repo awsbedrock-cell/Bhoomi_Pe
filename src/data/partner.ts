@@ -1,6 +1,7 @@
 /** Partner — a reviewed partner on the closed panel (finance, legal, document help) (Closed Partner Panel). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const PARTNER_CATEGORIES = ['FINANCE', 'LEGAL', 'DOCUMENT_HELP'] as const
 export const PARTNER_STATUSES = ['PENDING_REVIEW', 'REVIEWED', 'SUSPENDED', 'REMOVED'] as const
@@ -36,6 +37,11 @@ export const partnerSpec: EntitySpec = {
   suspendedBy: { label: "Suspended by" },
   suspendedAt: { label: "Suspended at" },
   createdAt: { label: "Created at" },
+  id: { label: 'Id', required: true },
+  categories: { label: 'Categories' },
+  districts: { label: 'Districts' },
+  status: { label: 'Status', enum: PARTNER_STATUSES },
+  createdBy: { label: 'Created by' },
 }
 
 export const partnerMeta: EntityMeta = {
@@ -69,7 +75,6 @@ export const partnerMeta: EntityMeta = {
     { action: 'remove', label: 'Remove from panel', from: ['PENDING_REVIEW', 'REVIEWED', 'SUSPENDED'], to: 'REMOVED', actors: ['ADMIN'], tone: 'danger', prdRef: 'Partner Panel §17' },
   ],
   rules: [
-    { kind: 'guard', id: 'ptn-category', require: [{ field: 'categories', op: 'truthy' }], message: 'Pick at least one category', prdRef: 'Partner.categories' },
   ],
   prd: ['admin-partner-panel'],
   idPrefix: 'ptn',
@@ -80,3 +85,32 @@ export const partners: Partner[] = [
   { id: 'ptn-002', legalName: 'Mohanty & Associates (Advocates)', categories: ['LEGAL', 'DOCUMENT_HELP'], districts: ['geo-khordha', 'geo-cuttack'], status: 'REVIEWED', agreementRef: 'DA-2026-015', agreementValidUntil: '2027-10-31', contactName: 'Adv. Rashmi Mohanty', contactMobile: '9861550022', suspendedReason: '', createdBy: 'emp-001', agreementSignedAt: "2026-12-04T09:15:00.000Z", reviewedUntil: "2026-12-04", suspendedBy: "acc-002", suspendedAt: "2026-12-04T09:15:00.000Z", createdAt: "2026-12-04T09:15:00.000Z" },
   { id: 'ptn-003', legalName: 'Utkal Land Records Services', categories: ['DOCUMENT_HELP'], districts: ['geo-puri'], status: 'PENDING_REVIEW', agreementRef: '', agreementValidUntil: '', contactName: 'Sibani Jena', contactMobile: '7008550033', suspendedReason: '', createdBy: 'emp-002', agreementSignedAt: "", reviewedUntil: "2026-12-11", suspendedBy: "acc-003", suspendedAt: "", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in partnerMeta.rules. */
+export const partnerRules: BusinessRule[] = [
+  {
+    id: 'ptn-category',
+    type: 'guard',
+    entity: 'partner',
+    description: 'Partner.categories',
+    priority: 100,
+    when: { field: 'categories', op: 'notEmpty' },
+    field: 'categories',
+    message: 'Pick at least one category',
+    tests: [
+      { input: { categories: '' }, expectErrors: ['categories'] },
+      { input: { categories: 'x' } },
+    ],
+  },
+]
+
+export const entity: Entity<Partner> = {
+  name: 'partner',
+  rows: partners,
+  spec: partnerSpec,
+  rules: partnerRules,
+  relations: [
+    { field: 'districts', to: 'geography' },
+    { field: 'suspendedBy', to: 'account' },
+  ],
+}

@@ -1,6 +1,7 @@
 /** AttributionDispute — admin-operated resolution of competing broker claims; no automated transitions (Broker Attribution Dispute Resolution). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const DISPUTE_STATUSES = ['OPEN', 'PENDING', 'ESCALATED', 'RESOLVED', 'REJECTED', 'APPEALED'] as const
 /** Six fixed decision reasons plus Other (Dispute Resolution PD-004). The broker sees only this safe label. */
@@ -35,6 +36,18 @@ export const attributionDisputeSpec: EntitySpec = {
   decisionReason: { label: 'Decision reason', max: 2000 },
   decisionCategory: { label: 'Decision reason category', enum: DECISION_CATEGORIES },
   appealReason: { label: 'Appeal reason', max: 1000 },
+  id: { label: 'Id', required: true },
+  claimIds: { label: 'Claim ids' },
+  status: { label: 'Status', enum: DISPUTE_STATUSES },
+  createdByAdminId: { label: 'Created by admin' },
+  outcome: { label: 'Outcome', enum: DISPUTE_OUTCOMES },
+  winningClaimId: { label: 'Winning claim' },
+  decidedBy: { label: 'Decided by' },
+  previousStatus: { label: 'Previous status' },
+  appealCount: { label: 'Appeal count', type: 'number' },
+  appealedByBrokerId: { label: 'Appealed by broker' },
+  resolvedAt: { label: 'Resolved at', type: 'date' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 const decide = (actors: readonly string[]) => [
@@ -81,7 +94,6 @@ export const attributionDisputeMeta: EntityMeta = {
     { action: 'overturn_appeal', label: 'Reopen for a new decision', from: ['APPEALED'], to: 'OPEN', actors: ['ADMIN', 'LEADERSHIP'], guards: [{ field: 'decidedBy', op: 'neqField', other: '_actorId', message: 'The admin who made the decision cannot review the appeal (PD-005)' }], set: { resolvedAt: { literal: '' }, outcome: { literal: '' }, winningClaimId: { literal: '' } }, effects: [{ kind: 'create', entity: 'notification', values: { recipientBrokerId: { field: 'appealedByBrokerId' }, title: { literal: 'Your appeal was accepted — the dispute is reopened' }, body: { field: 'appealReason' }, link: { literal: '/broker/claims' }, read: { literal: false } } }], prdRef: 'Dispute PD-005, BR-002' },
   ],
   rules: [
-    { kind: 'guard', id: 'dsp-winner', when: [{ field: 'outcome', op: 'eq', value: 'WINNER' }], require: [{ field: 'winningClaimId', op: 'truthy' }], message: 'Pick the winning claim', prdRef: 'AttributionDispute.winning_claim_id' },
   ],
   prd: ['broker-dispute-resolution'],
   idPrefix: 'dsp',
@@ -91,3 +103,35 @@ export const attributionDisputes: AttributionDispute[] = [
   { id: 'dsp-001', claimIds: ['clm-003', 'clm-004'], listingId: 'lst-007', status: 'OPEN', triggerType: 'AUTO', createdByAdminId: '', outcome: '', winningClaimId: '', decisionCategory: '', decisionReason: '', decidedBy: '', previousStatus: '', appealCount: 0, appealReason: '', appealedByBrokerId: '', resolvedAt: '', createdAt: '2026-11-19T07:01:00.000Z' },
   { id: 'dsp-002', claimIds: ['clm-006'], listingId: 'lst-003', status: 'REJECTED', triggerType: 'MANUAL', createdByAdminId: 'emp-006', outcome: 'NO_VALID_CLAIM', winningClaimId: '', decisionCategory: 'INSUFFICIENT_EVIDENCE', decisionReason: 'Owner did not confirm the referral and no call record was provided.', decidedBy: 'emp-006', previousStatus: '', appealCount: 0, appealReason: '', appealedByBrokerId: '', resolvedAt: '2026-12-10T09:00:00.000Z', createdAt: '2026-12-02T07:00:00.000Z' },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in attributionDisputeMeta.rules. */
+export const attributionDisputeRules: BusinessRule[] = [
+  {
+    id: 'dsp-winner',
+    type: 'guard',
+    entity: 'attributionDispute',
+    description: 'AttributionDispute.winning_claim_id',
+    priority: 100,
+    when: { any: [{ not: { field: 'outcome', op: 'eq', value: 'WINNER' } }, { field: 'winningClaimId', op: 'notEmpty' }] },
+    field: 'winningClaimId',
+    message: 'Pick the winning claim',
+    tests: [
+      { input: { outcome: 'WINNER', winningClaimId: '' }, expectErrors: ['winningClaimId'] },
+      { input: { outcome: 'WINNER', winningClaimId: 'x' } },
+    ],
+  },
+]
+
+export const entity: Entity<AttributionDispute> = {
+  name: 'attributionDispute',
+  rows: attributionDisputes,
+  spec: attributionDisputeSpec,
+  rules: attributionDisputeRules,
+  relations: [
+    { field: 'listingId', to: 'listing' },
+    { field: 'claimIds', to: 'attributionClaim' },
+    { field: 'winningClaimId', to: 'attributionClaim' },
+    { field: 'decidedBy', to: 'employee' },
+    { field: 'createdByAdminId', to: 'employee' },
+  ],
+}

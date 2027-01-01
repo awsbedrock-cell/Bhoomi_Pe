@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type MonitoringOutbox = {
   id: string
@@ -21,6 +22,7 @@ export const monitoringOutboxSpec: EntitySpec = {
   createdAt: { label: "Created at", required: true },
   publishedAt: { label: "Published at" },
   attempts: { label: "Attempts", required: true, type: 'number' },
+  id: { label: 'Id', required: true },
 }
 
 export const monitoringOutboxMeta: EntityMeta = {
@@ -48,3 +50,11 @@ export const monitoringOutboxes: MonitoringOutbox[] = [
   { id: "moo-002", eventType: "Monitoring outbox event type 2", payload: "{}", createdAt: "2026-12-04T09:15:00.000Z", publishedAt: "2026-12-04T09:15:00.000Z", attempts: 2 },
   { id: "moo-003", eventType: "Monitoring outbox event type 3", payload: "{}", createdAt: "2026-12-11T11:40:00.000Z", publishedAt: "", attempts: 0 },
 ]
+
+export const entity: Entity<MonitoringOutbox> = {
+  name: 'monitoringOutbox',
+  rows: monitoringOutboxes,
+  spec: monitoringOutboxSpec,
+  rules: [],
+  relations: [],
+}

@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type BrokerShareClickEvent = {
   id: string
@@ -19,6 +20,7 @@ export const brokerShareClickEventSpec: EntitySpec = {
   brokerRefId: { label: "Broker ref", required: true },
   resolvedBrokerId: { label: "Resolved broker" },
   clickedAt: { label: "Clicked at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const brokerShareClickEventMeta: EntityMeta = {
@@ -45,3 +47,14 @@ export const brokerShareClickEvents: BrokerShareClickEvent[] = [
   { id: "bsce-002", listingId: "lst-002", brokerRefId: "Broker share click event broker ref id 2", resolvedBrokerId: "brk-002", clickedAt: "2026-12-04T09:15:00.000Z" },
   { id: "bsce-003", listingId: "lst-003", brokerRefId: "Broker share click event broker ref id 3", resolvedBrokerId: "brk-003", clickedAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<BrokerShareClickEvent> = {
+  name: 'brokerShareClickEvent',
+  rows: brokerShareClickEvents,
+  spec: brokerShareClickEventSpec,
+  rules: [],
+  relations: [
+    { field: 'listingId', to: 'listing' },
+    { field: 'resolvedBrokerId', to: 'broker' },
+  ],
+}

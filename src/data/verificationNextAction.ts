@@ -1,6 +1,7 @@
 /** VerificationNextAction — every non-approval decision creates an owned next step (Verification Decision FR-005). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type VerificationNextAction = {
   id: string
@@ -22,6 +23,10 @@ export const verificationNextActionSpec: EntitySpec = {
   decisionId: { label: "Decision" },
   ownerId: { label: "Owner" },
   dueAt: { label: "Due at" },
+  id: { label: 'Id', required: true },
+  decision: { label: 'Decision' },
+  status: { label: 'Status' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 export const verificationNextActionMeta: EntityMeta = {
@@ -54,3 +59,15 @@ export const verificationNextActions: VerificationNextAction[] = [
   { id: 'vna-001', listingId: 'lst-006', decision: 'PENDING_INFO', action: 'Wait for a clear ROR scan from the seller', ownerRole: 'SELLER', status: 'OPEN', createdAt: '2026-12-07T06:00:00.000Z', decisionId: "vd-001", ownerId: "acc-001", dueAt: "2026-11-28T05:30:00.000Z" },
   { id: 'vna-002', listingId: 'lst-007', decision: 'HOLD', action: 'Legal / Risk to review the competing family claim', ownerRole: 'LEGAL_RISK', status: 'OPEN', createdAt: '2026-11-21T06:00:00.000Z', decisionId: "vd-002", ownerId: "acc-002", dueAt: "2026-12-04T09:15:00.000Z" },
 ]
+
+export const entity: Entity<VerificationNextAction> = {
+  name: 'verificationNextAction',
+  rows: verificationNextActions,
+  spec: verificationNextActionSpec,
+  rules: [],
+  relations: [
+    { field: 'listingId', to: 'listing' },
+    { field: 'decisionId', to: 'verificationDecision' },
+    { field: 'ownerId', to: 'account' },
+  ],
+}

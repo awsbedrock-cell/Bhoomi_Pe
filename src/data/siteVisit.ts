@@ -1,6 +1,7 @@
 /** SiteVisit — from request to recorded outcome; never confirmed until readiness passes (Site Visit Coordination). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 import type { Effect } from '../lib/rules'
 
 export const SITE_VISIT_STATUSES = ['REQUESTED', 'PENDING_READINESS', 'SCHEDULED', 'COMPLETED', 'CANCELLED', 'NO_SHOW', 'RESCHEDULED', 'FAILED'] as const
@@ -78,6 +79,23 @@ export const siteVisitSpec: EntitySpec = {
   outcomeClientRequestId: { label: "Outcome client request" },
   previousVisitId: { label: "Previous visit" },
   updatedAt: { label: "Updated at" },
+  id: { label: 'Id', required: true },
+  leadId: { label: 'Lead' },
+  buyerId: { label: 'Buyer' },
+  status: { label: 'Status', enum: SITE_VISIT_STATUSES },
+  locationClear: { label: 'Location clear' },
+  hostAgreed: { label: 'Host agreed' },
+  hostParty: { label: 'Host party' },
+  coordinatorAvailable: { label: 'Coordinator available' },
+  scheduledAt: { label: 'Scheduled at', type: 'date' },
+  coordinatorType: { label: 'Coordinator type', enum: COORDINATOR_TYPES },
+  coordinatorUserId: { label: 'Coordinator user' },
+  buyerConfirmed: { label: 'Buyer confirmed' },
+  hostConfirmed: { label: 'Host confirmed' },
+  noShowParty: { label: 'No show party' },
+  mismatchFlag: { label: 'Mismatch flag' },
+  complaintFlag: { label: 'Complaint flag' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 const STAFF = ['SUPPORT', 'ADMIN', 'FIELD_AGENT'] as const
@@ -156,7 +174,6 @@ export const siteVisitMeta: EntityMeta = {
     { action: 'fail', label: 'Record: failed', from: ['SCHEDULED', 'PENDING_READINESS'], to: 'FAILED', actors: STAFF, inputs: ['outcomeReason', 'nextAction'], guards: [{ field: 'outcomeReason', op: 'minLength', value: 5, message: 'Give a reason (5 to 1000 characters)' }, ...outcomeGuards], tone: 'danger', prdRef: 'Site Visit §17' },
   ],
   rules: [
-    { kind: 'guard', id: 'visit-host-party', when: [{ field: 'hostAgreed', op: 'truthy' }], require: [{ field: 'hostParty', op: 'truthy' }], message: 'Say who is hosting when the host has agreed (host_party)', prdRef: 'SiteVisit.host_party' },
     { kind: 'compute', id: 'visit-readiness', field: 'readiness', label: 'Readiness', cases: [{ when: [{ field: 'locationClear', op: 'truthy' }, { field: 'hostAgreed', op: 'truthy' }, { field: 'coordinatorAvailable', op: 'truthy' }], value: { literal: 'Ready' } }], otherwise: { literal: 'Not ready' }, prdRef: 'Site Visit readiness checks' },
   ],
   prd: ['admin-site-visit'],
@@ -174,3 +191,39 @@ export const siteVisits: SiteVisit[] = [
   { id: 'vis-008', listingId: 'lst-024', leadId: 'led-021', buyerId: 'acc-024', source: 'HUB_REQUEST', status: 'COMPLETED', requestedSlotAt: '2026-12-20T15:00:00.000Z', locationClear: true, hostAgreed: true, hostParty: 'OWNER', coordinatorAvailable: true, scheduledAt: '2026-12-20T15:00:00.000Z', meetingPointText: 'Bilikere grama panchayat gate', coordinatorType: 'FIELD_TEAM', coordinatorUserId: 'emp-007', buyerConfirmed: true, hostConfirmed: true, noShowParty: '', buyerFeedback: 'Wants to see the EC before deciding.', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Follow up with buyer in 3 days', createdAt: '2026-12-16T11:00:00.000Z', buyerMobileHash: "7bd04e9a", sourceEventId: "", outcome: "NO_SHOW", readinessCheckedBy: "acc-008", readinessCheckedAt: "2026-12-16T07:05:00.000Z", readinessConfirmedAt: "2026-12-16T07:05:00.000Z", meetingPointGeo: "{\"type\": \"Point\", \"coordinates\": [76.65, 12.18]}", buyerConfirmedAt: "2026-12-16T07:05:00.000Z", hostConfirmedAt: "2026-12-16T07:05:00.000Z", scheduledBy: "acc-008", buyerAttended: false, coordinatorAttended: false, nextActionDueAt: "2026-12-16T07:05:00.000Z", outcomeRecordedBy: "acc-008", outcomeRecordedAt: "2026-12-16T07:05:00.000Z", outcomeClientRequestId: "dar-008", previousVisitId: "vis-008", updatedAt: "2026-12-16T11:00:00.000Z" },
   { id: 'vis-009', listingId: 'lst-026', leadId: 'led-023', buyerId: 'acc-019', source: 'HUB_REQUEST', status: 'REQUESTED', requestedSlotAt: '2026-12-19T05:00:00.000Z', locationClear: false, hostAgreed: false, hostParty: 'OWNER', coordinatorAvailable: false, scheduledAt: '', meetingPointText: '', coordinatorType: 'FIELD_TEAM', coordinatorUserId: '', buyerConfirmed: false, hostConfirmed: false, noShowParty: '', buyerFeedback: '', mismatchFlag: false, complaintFlag: false, outcomeReason: '', nextAction: 'Confirm slot with owner', createdAt: '2026-12-15T01:00:00.000Z', buyerMobileHash: "c51e88f0", sourceEventId: "", outcome: "RESCHEDULED", readinessCheckedBy: "acc-009", readinessCheckedAt: "2026-11-28T05:30:00.000Z", readinessConfirmedAt: "2026-11-28T05:30:00.000Z", meetingPointGeo: "{\"type\": \"Point\", \"coordinates\": [80.44, 16.31]}", buyerConfirmedAt: "2026-11-28T05:30:00.000Z", hostConfirmedAt: "2026-11-28T05:30:00.000Z", scheduledBy: "acc-009", buyerAttended: false, coordinatorAttended: false, nextActionDueAt: "2026-11-28T05:30:00.000Z", outcomeRecordedBy: "acc-009", outcomeRecordedAt: "2026-11-28T05:30:00.000Z", outcomeClientRequestId: "dar-001", previousVisitId: "vis-009", updatedAt: "2026-12-15T01:00:00.000Z" },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in siteVisitMeta.rules. */
+export const siteVisitRules: BusinessRule[] = [
+  {
+    id: 'visit-host-party',
+    type: 'guard',
+    entity: 'siteVisit',
+    description: 'SiteVisit.host_party',
+    priority: 100,
+    when: { any: [{ not: { field: 'hostAgreed', op: 'truthy' } }, { field: 'hostParty', op: 'notEmpty' }] },
+    field: 'hostParty',
+    message: 'Say who is hosting when the host has agreed (host_party)',
+    tests: [
+      { input: { hostAgreed: true, hostParty: '' }, expectErrors: ['hostParty'] },
+      { input: { hostAgreed: true, hostParty: 'x' } },
+    ],
+  },
+]
+
+export const entity: Entity<SiteVisit> = {
+  name: 'siteVisit',
+  rows: siteVisits,
+  spec: siteVisitSpec,
+  rules: siteVisitRules,
+  relations: [
+    { field: 'listingId', to: 'listing' },
+    { field: 'leadId', to: 'buyerLead' },
+    { field: 'buyerId', to: 'account' },
+    { field: 'coordinatorUserId', to: 'employee' },
+    { field: 'readinessCheckedBy', to: 'account' },
+    { field: 'scheduledBy', to: 'account' },
+    { field: 'outcomeRecordedBy', to: 'account' },
+    { field: 'outcomeClientRequestId', to: 'documentAccessRequest' },
+    { field: 'previousVisitId', to: 'siteVisit' },
+  ],
+}

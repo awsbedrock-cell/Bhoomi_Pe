@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const MILESTONE_BLOCKER_TYPES = ['DOCUMENT_MISSING', 'DISPUTE_ACTIVE', 'OWNERSHIP_UNCLEAR', 'PRICE_CHANGED', 'BROKER_WALK_OFF', 'OTHER'] as const
 
@@ -25,6 +26,7 @@ export const milestoneBlockerSpec: EntitySpec = {
   resolved: { label: "Resolved" },
   resolvedAt: { label: "Resolved at" },
   resolutionNote: { label: "Resolution note" },
+  id: { label: 'Id', required: true },
 }
 
 export const milestoneBlockerMeta: EntityMeta = {
@@ -53,3 +55,13 @@ export const milestoneBlockers: MilestoneBlocker[] = [
   { id: "mbi-002", milestoneId: "mil-002", type: "DISPUTE_ACTIVE", description: "Buyer reported the plot size differs from the ROR.", resolved: false, resolvedAt: "2026-12-04T09:15:00.000Z", resolutionNote: "Owner confirmed boundary stones on the north side." },
   { id: "mbi-003", milestoneId: "mil-003", type: "OWNERSHIP_UNCLEAR", description: "Partner asked for documents outside the agreed list.", resolved: false, resolvedAt: "", resolutionNote: "Waiting for the clear scan from the seller." },
 ]
+
+export const entity: Entity<MilestoneBlocker> = {
+  name: 'milestoneBlocker',
+  rows: milestoneBlockers,
+  spec: milestoneBlockerSpec,
+  rules: [],
+  relations: [
+    { field: 'milestoneId', to: 'transactionMilestone' },
+  ],
+}

@@ -1,7 +1,9 @@
 /** ServicePackage — the catalog of paid services and their versioned prices (Paid Services, Payments and Refunds: ServicePackage). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
-import { SERVICE_TYPES } from './paidServiceOrder'
+import type { Entity } from '../lib/mock-api'
+/** The same list as in data/paidServiceOrder.ts; a test keeps them equal. Copied because an entity file loads on its own. */
+const SERVICE_TYPES = ['DOCUMENT_PACKAGE', 'MONITORING_PLAN'] as const
 
 export const PACKAGE_STATUSES = ['DRAFT', 'ACTIVE', 'RETIRED'] as const
 
@@ -39,6 +41,8 @@ export const servicePackageSpec: EntitySpec = {
   createdBy: { label: "Created by" },
   approvedBy: { label: "Approved by" },
   approvedAt: { label: "Approved at" },
+  id: { label: 'Id', required: true },
+  status: { label: 'Status', enum: PACKAGE_STATUSES },
 }
 
 export const servicePackageMeta: EntityMeta = {
@@ -82,3 +86,14 @@ export const servicePackages: ServicePackage[] = [
   { id: 'pkg-001', name: 'Document access package', serviceType: 'DOCUMENT_PACKAGE', amountInr: 999, inclusions: 'Watermarked access to the requested document for 30 days after approval.', version: 1, status: 'ACTIVE', packageKey: "servicepackage_1", priceMinor: 99900, currency: "INR", accessPeriodDays: 1, onSaleFrom: "2026-11-28T05:30:00.000Z", onSaleTo: "2026-11-28T05:30:00.000Z", createdBy: "acc-001", approvedBy: "acc-001", approvedAt: "2026-11-28T05:30:00.000Z" },
   { id: 'pkg-002', name: 'Standard field monitoring (1 year)', serviceType: 'MONITORING_PLAN', amountInr: 4800, inclusions: 'Quarterly geo-tagged field visits with an admin-reviewed report after each visit.', version: 1, status: 'ACTIVE', packageKey: "servicepackage_2", priceMinor: 480000, currency: "INR", accessPeriodDays: 2, onSaleFrom: "2026-12-04T09:15:00.000Z", onSaleTo: "2026-12-04T09:15:00.000Z", createdBy: "acc-002", approvedBy: "acc-002", approvedAt: "2026-12-04T09:15:00.000Z" },
 ]
+
+export const entity: Entity<ServicePackage> = {
+  name: 'servicePackage',
+  rows: servicePackages,
+  spec: servicePackageSpec,
+  rules: [],
+  relations: [
+    { field: 'createdBy', to: 'account' },
+    { field: 'approvedBy', to: 'account' },
+  ],
+}

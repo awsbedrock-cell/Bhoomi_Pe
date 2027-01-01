@@ -7,6 +7,7 @@ import { personas, type Persona } from '../data/persona'
 import { SESSION_HOURS } from '../data/account'
 import { db, type Actor } from './store'
 import { promoteGuestSaves } from './workflows'
+import { nowIso, nowMs } from '../lib/clock'
 
 const findBy = (key: 'seller' | 'broker', accountId: string) => db.all(key).find((r) => r.accountId === accountId)?.id ?? ''
 
@@ -17,7 +18,7 @@ const KEY = 'session'
 const initial: Session = persist.get<Session>(KEY, {
   personaId: 'per-guest',
   dark: false,
-  guestSessionId: `gs-${Date.now().toString(36)}`,
+  guestSessionId: `gs-${nowMs().toString(36)}`,
   signedInAccountId: '',
   signedInAt: '',
 })
@@ -33,7 +34,7 @@ function expired(s: Session): boolean {
   if (!p || p.role === 'GUEST') return false
   const hours = CUSTOMER_ROLES.includes(p.role) ? SESSION_HOURS.customer : SESSION_HOURS.staff
   const since = Date.parse(s.signedInAt)
-  const tooOld = !Number.isNaN(since) && Date.now() - since > hours * 3_600_000
+  const tooOld = !Number.isNaN(since) && nowMs() - since > hours * 3_600_000
   const accountId = s.signedInAccountId || p.accountId
   const blocked = accountId ? ['SUSPENDED', 'DELETED'].includes(String(db.get('account', accountId)?.status ?? '')) : false
   const employee = p.employeeId ? db.get('employee', p.employeeId) : undefined
@@ -54,7 +55,7 @@ export function reloadSessionFromStorage(): void {
 function set(patch: Partial<Session>) {
   const wasGuest = session.personaId === 'per-guest' && !session.signedInAccountId
   const signingIn = ('personaId' in patch && patch.personaId !== 'per-guest') || Boolean(patch.signedInAccountId)
-  session = { ...session, ...patch, ...(signingIn ? { signedInAt: new Date().toISOString() } : 'personaId' in patch ? { signedInAt: '' } : {}) }
+  session = { ...session, ...patch, ...(signingIn ? { signedInAt: nowIso() } : 'personaId' in patch ? { signedInAt: '' } : {}) }
   const p = personas.find((x) => x.id === session.personaId)
   const accountId = session.signedInAccountId || p?.accountId || ''
   if (wasGuest && accountId) promoteGuestSaves(session.guestSessionId, accountId, { role: p?.role ?? 'BUYER', label: p?.label ?? '', id: accountId })

@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const REFERRAL_AUDIT_LOG_TARGET_TYPES = ['REFERRAL', 'PARTNER', 'CONSENT', 'PACKET', 'PROFILE', 'INCIDENT'] as const
 export const REFERRAL_AUDIT_LOG_ACTOR_TYPES = ['STAFF', 'CUSTOMER', 'PARTNER', 'SYSTEM'] as const
@@ -34,6 +35,7 @@ export const referralAuditLogSpec: EntitySpec = {
   reason: { label: "Reason" },
   metadata: { label: "Metadata" },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const referralAuditLogMeta: EntityMeta = {
@@ -66,3 +68,13 @@ export const referralAuditLogs: ReferralAuditLog[] = [
   { id: "ral-002", targetType: "PARTNER", targetId: "tar-002", action: "Referral audit log action 2", oldStatus: "", newStatus: "", actorId: "emp-002", actorType: "CUSTOMER", reason: "Duplicate of an earlier entry; merged.", metadata: "{}", createdAt: "2026-12-04T09:15:00.000Z" },
   { id: "ral-003", targetType: "CONSENT", targetId: "tar-003", action: "Referral audit log action 3", oldStatus: "", newStatus: "", actorId: "emp-003", actorType: "PARTNER", reason: "Customer asked by phone; recorded by support.", metadata: "{}", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<ReferralAuditLog> = {
+  name: 'referralAuditLog',
+  rows: referralAuditLogs,
+  spec: referralAuditLogSpec,
+  rules: [],
+  relations: [
+    { field: 'actorId', to: 'employee' },
+  ],
+}

@@ -1,6 +1,7 @@
 /** CommissionPayout — one payout record; Finance approves and pays by hand in Phase 1 (Broker Commission & Payout Model PD-004, PD-005). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const PAYOUT_STATUSES = ['NOT_YET_ELIGIBLE', 'UNDER_REVIEW', 'ON_HOLD', 'APPROVED', 'REJECTED', 'PAID'] as const
 
@@ -28,6 +29,14 @@ export const commissionPayoutSpec: EntitySpec = {
   amountInr: { label: 'Payout amount (INR)', type: 'number', min: 0 },
   financeNote: { label: 'Finance note', max: 1000 },
   paymentReference: { label: 'Payment reference (UTR)', pattern: /^([A-Z0-9]{10,22})?$/, patternName: 'must be 10–22 letters or digits' },
+  id: { label: 'Id', required: true },
+  claimId: { label: 'Claim' },
+  ruleId: { label: 'Rule' },
+  status: { label: 'Status', enum: PAYOUT_STATUSES },
+  claimValid: { label: 'Claim valid' },
+  brokerVerified: { label: 'Broker verified' },
+  approvedBy: { label: 'Approved by' },
+  paidAt: { label: 'Paid at', type: 'date' },
 }
 
 export const commissionPayoutMeta: EntityMeta = {
@@ -69,3 +78,17 @@ export const commissionPayouts: CommissionPayout[] = [
   { id: 'pay-001', brokerId: 'brk-001', dealId: 'del-001', claimId: 'clm-002', ruleId: 'cr-001', saleValueInr: null, amountInr: null, status: 'NOT_YET_ELIGIBLE', claimValid: true, brokerVerified: true, financeNote: 'Waiting for booking.', paymentReference: '', approvedBy: '', paidAt: '' },
   { id: 'pay-002', brokerId: 'brk-001', dealId: 'del-003', claimId: 'clm-004', ruleId: 'cr-001', saleValueInr: null, amountInr: null, status: 'ON_HOLD', claimValid: false, brokerVerified: true, financeNote: 'Claim is under dispute dsp-001.', paymentReference: '', approvedBy: '', paidAt: '' },
 ]
+
+export const entity: Entity<CommissionPayout> = {
+  name: 'commissionPayout',
+  rows: commissionPayouts,
+  spec: commissionPayoutSpec,
+  rules: [],
+  relations: [
+    { field: 'brokerId', to: 'broker' },
+    { field: 'dealId', to: 'deal' },
+    { field: 'claimId', to: 'attributionClaim' },
+    { field: 'ruleId', to: 'commissionRule' },
+    { field: 'approvedBy', to: 'employee' },
+  ],
+}

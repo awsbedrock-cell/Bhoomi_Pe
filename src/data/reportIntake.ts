@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type ReportIntake = {
   id: string
@@ -25,6 +26,7 @@ export const reportIntakeSpec: EntitySpec = {
   clientRequestId: { label: "Client request", required: true },
   reportDay: { label: "Report day", required: true },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const reportIntakeMeta: EntityMeta = {
@@ -50,7 +52,21 @@ export const reportIntakeMeta: EntityMeta = {
 }
 
 export const reportIntakes: ReportIntake[] = [
-  { id: "rie-001", userId: "acc-001", listingId: "lst-001", typeId: "cto-001", complaintId: "cmp-001", clientRequestId: "dar-001", reportDay: "2026-11-28", createdAt: "2026-11-28T05:30:00.000Z" },
-  { id: "rie-002", userId: "acc-002", listingId: "lst-002", typeId: "cto-002", complaintId: "cmp-002", clientRequestId: "dar-002", reportDay: "2026-12-04", createdAt: "2026-12-04T09:15:00.000Z" },
-  { id: "rie-003", userId: "acc-003", listingId: "lst-003", typeId: "cto-003", complaintId: "cmp-003", clientRequestId: "dar-003", reportDay: "2026-12-11", createdAt: "2026-12-11T11:40:00.000Z" },
+  { id: "rie-001", userId: "acc-001", listingId: "lst-001", typeId: "WRONG_DETAILS", complaintId: "cmp-001", clientRequestId: "dar-001", reportDay: "2026-11-28", createdAt: "2026-11-28T05:30:00.000Z" },
+  { id: "rie-002", userId: "acc-002", listingId: "lst-002", typeId: "FAKE_LISTING", complaintId: "cmp-002", clientRequestId: "dar-002", reportDay: "2026-12-04", createdAt: "2026-12-04T09:15:00.000Z" },
+  { id: "rie-003", userId: "acc-003", listingId: "lst-003", typeId: "OWNERSHIP_DISPUTE", complaintId: "cmp-003", clientRequestId: "dar-003", reportDay: "2026-12-11", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<ReportIntake> = {
+  name: 'reportIntake',
+  rows: reportIntakes,
+  spec: reportIntakeSpec,
+  rules: [],
+  relations: [
+    { field: 'userId', to: 'account' },
+    { field: 'listingId', to: 'listing' },
+    { field: 'typeId', to: 'complaintType' },
+    { field: 'complaintId', to: 'complaint' },
+    { field: 'clientRequestId', to: 'documentAccessRequest' },
+  ],
+}

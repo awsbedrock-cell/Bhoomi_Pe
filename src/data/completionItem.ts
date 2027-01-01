@@ -1,6 +1,7 @@
 /** CompletionItem — what counts towards a listing's completion score and how much; Admin sets these (Land Listing Submission PD-006, PD-007). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 /** `key` is a document type, or one of these listing facts. */
 export const COMPLETION_FACTS = ['location', 'plotRefs', 'price'] as const
@@ -17,6 +18,8 @@ export const completionItemSpec: EntitySpec = {
   key: { label: 'Counts', required: true, min: 2, max: 40 },
   label: { label: 'Shown to the seller as', required: true, min: 3, max: 80 },
   points: { label: 'Points', required: true, type: 'number', min: 0, max: 100 },
+  id: { label: 'Id', required: true },
+  active: { label: 'Active' },
 }
 
 export const completionItemMeta: EntityMeta = {
@@ -34,7 +37,6 @@ export const completionItemMeta: EntityMeta = {
   ],
   transitions: [],
   rules: [
-    { kind: 'guard', id: 'ci-ror-counts', when: [{ field: 'key', op: 'eq', value: 'ROR' }], require: [{ field: 'points', op: 'gt', value: 0 }], message: 'The ROR is required to go live, so it must carry points (PD-006)', prdRef: 'Land Listing Submission PD-006' },
   ],
   prd: ['seller-listing-submission', 'buyer-pdp'],
   idPrefix: 'ci',
@@ -59,3 +61,29 @@ export const completionItems: CompletionItem[] = [
   { id: 'ci-009', key: 'KHATA', label: 'Khata', points: 6, active: true },
   { id: 'ci-010', key: 'PATTA', label: 'Patta', points: 6, active: true },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in completionItemMeta.rules. */
+export const completionItemRules: BusinessRule[] = [
+  {
+    id: 'ci-ror-counts',
+    type: 'guard',
+    entity: 'completionItem',
+    description: 'Land Listing Submission PD-006',
+    priority: 100,
+    when: { any: [{ not: { field: 'key', op: 'eq', value: 'ROR' } }, { field: 'points', op: 'gt', value: 0 }] },
+    field: 'points',
+    message: 'The ROR is required to go live, so it must carry points (PD-006)',
+    tests: [
+      { input: { key: 'ROR', points: 0 }, expectErrors: ['points'] },
+      { input: { key: 'ROR', points: 1 } },
+    ],
+  },
+]
+
+export const entity: Entity<CompletionItem> = {
+  name: 'completionItem',
+  rows: completionItems,
+  spec: completionItemSpec,
+  rules: completionItemRules,
+  relations: [],
+}

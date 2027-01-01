@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const PERMISSION_SENSITIVITYS = ['SENSITIVE', 'STANDARD'] as const
 export const PERMISSION_SCOPE_POLICYS = ['NONE', 'OWNER', 'ASSIGNED', 'SELF'] as const
@@ -26,6 +27,7 @@ export const permissionSpec: EntitySpec = {
   sensitivity: { label: "Sensitivity", required: true, enum: PERMISSION_SENSITIVITYS },
   adminLevel: { label: "Admin level" },
   scopePolicy: { label: "Scope policy", required: true, enum: PERMISSION_SCOPE_POLICYS },
+  id: { label: 'Id', required: true },
 }
 
 export const permissionMeta: EntityMeta = {
@@ -54,3 +56,11 @@ export const permissions: Permission[] = [
   { id: "per2-002", permissionKey: "permission_2", module: "Permission module 2", description: "Buyer reported the plot size differs from the ROR.", sensitivity: "STANDARD", adminLevel: false, scopePolicy: "OWNER" },
   { id: "per2-003", permissionKey: "permission_3", module: "Permission module 3", description: "Partner asked for documents outside the agreed list.", sensitivity: "SENSITIVE", adminLevel: false, scopePolicy: "ASSIGNED" },
 ]
+
+export const entity: Entity<Permission> = {
+  name: 'permission',
+  rows: permissions,
+  spec: permissionSpec,
+  rules: [],
+  relations: [],
+}

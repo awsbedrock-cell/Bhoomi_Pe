@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const LANDMARK_CACHE_TYPES = ['VILLAGE', 'SCHOOL', 'WATER_BODY', 'MAIN_ROAD', 'MARKET'] as const
 
@@ -21,6 +22,7 @@ export const landmarkCacheSpec: EntitySpec = {
   type: { label: "Type", required: true, enum: LANDMARK_CACHE_TYPES },
   lat: { label: "Lat", required: true, type: 'number' },
   lng: { label: "Lng", required: true, type: 'number' },
+  id: { label: 'Id', required: true },
 }
 
 export const landmarkCacheMeta: EntityMeta = {
@@ -47,3 +49,11 @@ export const landmarkCaches: LandmarkCache[] = [
   { id: "lca-002", name: "Mysuru field desk", type: "SCHOOL", lat: 12.18, lng: 76.65 },
   { id: "lca-003", name: "Guntur support", type: "WATER_BODY", lat: 16.31, lng: 80.44 },
 ]
+
+export const entity: Entity<LandmarkCache> = {
+  name: 'landmarkCache',
+  rows: landmarkCaches,
+  spec: landmarkCacheSpec,
+  rules: [],
+  relations: [],
+}

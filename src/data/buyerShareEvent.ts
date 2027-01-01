@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type BuyerShareEvent = {
   id: string
@@ -21,6 +22,7 @@ export const buyerShareEventSpec: EntitySpec = {
   isGuest: { label: "Is guest" },
   listingStatusAtShare: { label: "Listing status at share", required: true },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const buyerShareEventMeta: EntityMeta = {
@@ -48,3 +50,13 @@ export const buyerShareEvents: BuyerShareEvent[] = [
   { id: "bse-002", listingId: "lst-002", sessionId: "Buyer share event session id 2", isGuest: true, listingStatusAtShare: "Buyer share event listing status at share 2", createdAt: "2026-12-04T09:15:00.000Z" },
   { id: "bse-003", listingId: "lst-003", sessionId: "Buyer share event session id 3", isGuest: false, listingStatusAtShare: "Buyer share event listing status at share 3", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<BuyerShareEvent> = {
+  name: 'buyerShareEvent',
+  rows: buyerShareEvents,
+  spec: buyerShareEventSpec,
+  rules: [],
+  relations: [
+    { field: 'listingId', to: 'listing' },
+  ],
+}

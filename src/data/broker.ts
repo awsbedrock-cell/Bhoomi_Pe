@@ -1,6 +1,7 @@
 /** BrokerProfile — broker identity, KYC and service area (Broker Onboarding; Broker Service Area & Lead Routing). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const BROKER_STATUSES = ['KYC_PENDING', 'MOBILE_VERIFIED', 'KYC_SUBMITTED', 'KYC_MORE_INFO', 'KYC_APPROVED', 'KYC_REJECTED', 'SUSPENDED', 'DUPLICATE_REVIEW'] as const
 
@@ -24,6 +25,12 @@ export type BrokerProfile = {
   internalReason: string
   createdAt: string
   operatingDistricts: string
+  dueAt: string
+  extensionReason: string
+  reasonCategory: string
+  neededInfo: string
+  assigneeId: string
+  mergedIntoBrokerId: string
 }
 
 export const brokerSpec: EntitySpec = {
@@ -36,6 +43,22 @@ export const brokerSpec: EntitySpec = {
   rating: { label: 'Rating', type: 'number', min: 0, max: 5 },
   internalReason: { label: 'Internal reason', max: 2000 },
   operatingDistricts: { label: "Operating districts" },
+  id: { label: 'Id', required: true },
+  accountId: { label: 'Account' },
+  status: { label: 'Status', enum: BROKER_STATUSES },
+  previousStatus: { label: 'Previous status' },
+  isVerified: { label: 'Is verified' },
+  isPayoutEligible: { label: 'Is payout eligible' },
+  languages: { label: 'Languages' },
+  rejectionCount: { label: 'Rejection count', type: 'number' },
+  reapplyAllowedAt: { label: 'Reapply allowed at', type: 'date' },
+  createdAt: { label: 'Created at', type: 'date' },
+  dueAt: { label: 'Decision due', type: 'date' },
+  extensionReason: { label: 'Why more time is needed' },
+  reasonCategory: { label: 'Reason', enum: ['DETAILS_UNCLEAR', 'NAME_MISMATCH', 'DUPLICATE_PROFILE', 'AREA_NOT_SERVED', 'OTHER'] },
+  neededInfo: { label: 'What is needed from the broker' },
+  assigneeId: { label: 'Assigned to' },
+  mergedIntoBrokerId: { label: 'Merged into' },
 }
 
 const OPS = ['ADMIN', 'BROKER_OPS'] as const
@@ -63,6 +86,12 @@ export const brokerMeta: EntityMeta = {
     { key: 'rating', input: 'number', locked: true },
     { key: 'internalReason', input: 'textarea', staffOnly: true, locked: true },
     { key: 'operatingDistricts', input: 'readonly', locked: true },
+    { key: 'dueAt', input: 'datetime', locked: true },
+    { key: 'extensionReason', input: 'textarea', locked: true },
+    { key: 'reasonCategory', input: 'select', options: ['DETAILS_UNCLEAR', 'NAME_MISMATCH', 'DUPLICATE_PROFILE', 'AREA_NOT_SERVED', 'OTHER'], locked: true },
+    { key: 'neededInfo', input: 'textarea', locked: true },
+    { key: 'assigneeId', input: 'ref', ref: 'employee', locked: true },
+    { key: 'mergedIntoBrokerId', input: 'ref', ref: 'broker', locked: true },
   ],
   transitions: [
     { action: 'verify_phone', label: 'Verify phone with OTP', from: ['KYC_PENDING'], to: 'MOBILE_VERIFIED', actors: ['BROKER', 'SYSTEM'], prdRef: 'Broker Onboarding §17' },
@@ -80,7 +109,6 @@ export const brokerMeta: EntityMeta = {
     { action: 'reject_duplicate', label: 'Reject duplicate', from: ['DUPLICATE_REVIEW'], to: 'KYC_REJECTED', actors: OPS, tone: 'danger', prdRef: 'Broker Onboarding §17' },
   ],
   rules: [
-    { kind: 'guard', id: 'broker-verified-only-approved', when: [{ field: 'isVerified', op: 'truthy' }], require: [{ field: 'status', op: 'in', value: ['KYC_APPROVED', 'SUSPENDED', 'DUPLICATE_REVIEW'] }], message: 'Only an approved broker can carry the verified flag', prdRef: 'Broker Onboarding §17 danger note' },
     { kind: 'compute', id: 'broker-routing-score', field: 'routingScore', label: 'Routing score', cases: [{ when: [{ field: 'isVerified', op: 'falsy' }], value: { literal: 'Not routed — unverified' } }], otherwise: { template: '{closureRatePercent}% closure · {responseTimeHours}h response · {rating}★' }, prdRef: 'Broker Lead Routing summary' },
   ],
   prd: ['broker-onboarding', 'broker-lead-routing'],
@@ -88,10 +116,41 @@ export const brokerMeta: EntityMeta = {
 }
 
 export const brokers: BrokerProfile[] = [
-  { id: 'brk-001', accountId: 'acc-003', name: 'Sanjay Behera', mobileNumber: '7008034567', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['OD', 'HI'], operatingDistrict: 'geo-khordha', pincodes: '751024, 752050', responseTimeHours: 2, closureRatePercent: 18, rating: 4.6, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-25T11:30:00.000Z', operatingDistricts: "[]" },
-  { id: 'brk-002', accountId: 'acc-006', name: 'Deepak Nayak', mobileNumber: '9776067890', status: 'KYC_SUBMITTED', previousStatus: '', isVerified: false, isPayoutEligible: false, languages: ['OD'], operatingDistrict: 'geo-puri', pincodes: '752104', responseTimeHours: 5, closureRatePercent: 0, rating: 0, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-12-01T08:30:00.000Z', operatingDistricts: "[]" },
-  { id: 'brk-003', accountId: '', name: 'Manoj Sethi', mobileNumber: '9853001122', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['OD', 'EN'], operatingDistrict: 'geo-khordha', pincodes: '751024', responseTimeHours: 4, closureRatePercent: 12, rating: 4.2, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-28T09:00:00.000Z', operatingDistricts: "[]" },
-  { id: 'brk-004', accountId: 'acc-015', name: 'Ravi Kumar Naidu', mobileNumber: '9938050122', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['TE', 'EN'], operatingDistrict: 'geo-guntur', pincodes: '522503, 522301', responseTimeHours: 3, closureRatePercent: 22, rating: 4.4, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-21T06:00:00.000Z', operatingDistricts: "[]" },
-  { id: 'brk-005', accountId: 'acc-016', name: 'Basavaraj Patil', mobileNumber: '8895058041', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['KN', 'EN'], operatingDistrict: 'geo-mysuru', pincodes: '571314, 571103', responseTimeHours: 2, closureRatePercent: 15, rating: 4.1, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-26T06:00:00.000Z', operatingDistricts: "[]" },
-  { id: 'brk-006', accountId: 'acc-017', name: 'Murugan Subramaniam', mobileNumber: '8895065960', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['TA', 'EN'], operatingDistrict: 'geo-coimbatore', pincodes: '642109, 641104', responseTimeHours: 0, closureRatePercent: 0, rating: 0, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-31T06:00:00.000Z', operatingDistricts: "[]" },
+  { id: 'brk-001', accountId: 'acc-003', name: 'Sanjay Behera', mobileNumber: '7008034567', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['OD', 'HI'], operatingDistrict: 'geo-khordha', pincodes: '751024, 752050', responseTimeHours: 2, closureRatePercent: 18, rating: 4.6, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-25T11:30:00.000Z', operatingDistricts: "[]", dueAt: '', extensionReason: '', reasonCategory: '', neededInfo: '', assigneeId: '', mergedIntoBrokerId: '' },
+  { id: 'brk-002', accountId: 'acc-006', name: 'Deepak Nayak', mobileNumber: '9776067890', status: 'KYC_SUBMITTED', previousStatus: '', isVerified: false, isPayoutEligible: false, languages: ['OD'], operatingDistrict: 'geo-puri', pincodes: '752104', responseTimeHours: 5, closureRatePercent: 0, rating: 0, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-12-01T08:30:00.000Z', operatingDistricts: "[]", dueAt: '2026-12-22T12:30:00.000Z', extensionReason: '', reasonCategory: '', neededInfo: '', assigneeId: 'emp-006', mergedIntoBrokerId: '' },
+  { id: 'brk-003', accountId: '', name: 'Manoj Sethi', mobileNumber: '9853001122', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['OD', 'EN'], operatingDistrict: 'geo-khordha', pincodes: '751024', responseTimeHours: 4, closureRatePercent: 12, rating: 4.2, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-28T09:00:00.000Z', operatingDistricts: "[]", dueAt: '', extensionReason: '', reasonCategory: '', neededInfo: '', assigneeId: '', mergedIntoBrokerId: '' },
+  { id: 'brk-004', accountId: 'acc-015', name: 'Ravi Kumar Naidu', mobileNumber: '9938050122', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['TE', 'EN'], operatingDistrict: 'geo-guntur', pincodes: '522503, 522301', responseTimeHours: 3, closureRatePercent: 22, rating: 4.4, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-21T06:00:00.000Z', operatingDistricts: "[]", dueAt: '', extensionReason: '', reasonCategory: '', neededInfo: '', assigneeId: '', mergedIntoBrokerId: '' },
+  { id: 'brk-005', accountId: 'acc-016', name: 'Basavaraj Patil', mobileNumber: '8895058041', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['KN', 'EN'], operatingDistrict: 'geo-mysuru', pincodes: '571314, 571103', responseTimeHours: 2, closureRatePercent: 15, rating: 4.1, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-26T06:00:00.000Z', operatingDistricts: "[]", dueAt: '', extensionReason: '', reasonCategory: '', neededInfo: '', assigneeId: '', mergedIntoBrokerId: '' },
+  { id: 'brk-006', accountId: 'acc-017', name: 'Murugan Subramaniam', mobileNumber: '8895065960', status: 'KYC_APPROVED', previousStatus: '', isVerified: true, isPayoutEligible: true, languages: ['TA', 'EN'], operatingDistrict: 'geo-coimbatore', pincodes: '642109, 641104', responseTimeHours: 0, closureRatePercent: 0, rating: 0, rejectionCount: 0, reapplyAllowedAt: '', internalReason: '', createdAt: '2026-10-31T06:00:00.000Z', operatingDistricts: "[]", dueAt: '', extensionReason: '', reasonCategory: '', neededInfo: '', assigneeId: '', mergedIntoBrokerId: '' },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in brokerMeta.rules. */
+export const brokerRules: BusinessRule[] = [
+  {
+    id: 'broker-verified-only-approved',
+    type: 'guard',
+    entity: 'broker',
+    description: 'Broker Onboarding §17 danger note',
+    priority: 100,
+    when: { any: [{ not: { field: 'isVerified', op: 'truthy' } }, { field: 'status', op: 'in', value: ['KYC_APPROVED', 'SUSPENDED', 'DUPLICATE_REVIEW'] }] },
+    field: 'status',
+    message: 'Only an approved broker can carry the verified flag',
+    tests: [
+      { input: { isVerified: true, status: '_OTHER' }, expectErrors: ['status'] },
+      { input: { isVerified: true, status: 'KYC_APPROVED' } },
+    ],
+  },
+]
+
+export const entity: Entity<BrokerProfile> = {
+  name: 'broker',
+  rows: brokers,
+  spec: brokerSpec,
+  rules: brokerRules,
+  relations: [
+    { field: 'accountId', to: 'account' },
+    { field: 'operatingDistrict', to: 'geography' },
+    { field: 'assigneeId', to: 'employee' },
+    { field: 'mergedIntoBrokerId', to: 'broker' },
+  ],
+}

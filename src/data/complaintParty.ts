@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const COMPLAINT_PARTY_ROLES = ['COMPLAINANT', 'RESPONDENT'] as const
 export const COMPLAINT_PARTY_CONDUCT_FLAGS = ['NONE', 'ABUSIVE'] as const
@@ -39,6 +40,7 @@ export const complaintPartySpec: EntitySpec = {
   communicationStatus: { label: "Communication status", required: true, enum: COMPLAINT_PARTY_COMMUNICATION_STATUSES },
   outcomeCommunicatedAt: { label: "Outcome communicated at" },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const complaintPartyMeta: EntityMeta = {
@@ -73,3 +75,14 @@ export const complaintParties: ComplaintParty[] = [
   { id: "cpo-002", complaintId: "cmp-002", role: "RESPONDENT", userId: "acc-002", contactName: "Mysuru field desk", contactMobileHash: "7bd04e9a", contactMobileDisplay: "•••••• 7781", isListingParty: true, conductFlag: "ABUSIVE", conductNote: "Owner confirmed boundary stones on the north side.", communicationStatus: "PENDING", outcomeCommunicatedAt: "2026-12-04T09:15:00.000Z", createdAt: "2026-12-04T09:15:00.000Z" },
   { id: "cpo-003", complaintId: "cmp-003", role: "COMPLAINANT", userId: "acc-003", contactName: "Guntur support", contactMobileHash: "c51e88f0", contactMobileDisplay: "•••••• 0492", isListingParty: false, conductFlag: "NONE", conductNote: "Waiting for the clear scan from the seller.", communicationStatus: "SENT", outcomeCommunicatedAt: "", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<ComplaintParty> = {
+  name: 'complaintParty',
+  rows: complaintParties,
+  spec: complaintPartySpec,
+  rules: [],
+  relations: [
+    { field: 'complaintId', to: 'complaint' },
+    { field: 'userId', to: 'account' },
+  ],
+}

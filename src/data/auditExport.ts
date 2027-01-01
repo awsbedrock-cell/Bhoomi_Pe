@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type AuditExport = {
   id: string
@@ -23,6 +24,7 @@ export const auditExportSpec: EntitySpec = {
   rowCount: { label: "Row count", required: true, type: 'number' },
   gcsPath: { label: "Gcs path", required: true },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const auditExportMeta: EntityMeta = {
@@ -51,3 +53,13 @@ export const auditExports: AuditExport[] = [
   { id: "aeu-002", requestedBy: "acc-002", filter: "{}", reason: "Duplicate of an earlier entry; merged.", rowCount: 2, gcsPath: "gs://bhoomipe-private/auditexport/aeu-002.pdf", createdAt: "2026-12-04T09:15:00.000Z" },
   { id: "aeu-003", requestedBy: "acc-003", filter: "{}", reason: "Customer asked by phone; recorded by support.", rowCount: 0, gcsPath: "gs://bhoomipe-private/auditexport/aeu-003.pdf", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<AuditExport> = {
+  name: 'auditExport',
+  rows: auditExports,
+  spec: auditExportSpec,
+  rules: [],
+  relations: [
+    { field: 'requestedBy', to: 'account' },
+  ],
+}

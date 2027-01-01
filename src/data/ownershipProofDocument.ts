@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const OWNERSHIP_PROOF_DOCUMENT_DOC_TYPES = ['SALE_DEED', 'MUTATION_RECORD', 'OTHER'] as const
 
@@ -25,6 +26,7 @@ export const ownershipProofDocumentSpec: EntitySpec = {
   sha256: { label: "Sha256", required: true },
   uploadedBy: { label: "Uploaded by", required: true },
   uploadedAt: { label: "Uploaded at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const ownershipProofDocumentMeta: EntityMeta = {
@@ -53,3 +55,14 @@ export const ownershipProofDocuments: OwnershipProofDocument[] = [
   { id: "opd-002", subscriptionId: "mon-002", docType: "MUTATION_RECORD", gcsPath: "gs://bhoomipe-private/ownershipproofdocument/opd-002.pdf", sha256: "Ownership proof document sha256 2", uploadedBy: "acc-002", uploadedAt: "2026-12-04T09:15:00.000Z" },
   { id: "opd-003", subscriptionId: "mon-003", docType: "OTHER", gcsPath: "gs://bhoomipe-private/ownershipproofdocument/opd-003.pdf", sha256: "Ownership proof document sha256 3", uploadedBy: "acc-003", uploadedAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<OwnershipProofDocument> = {
+  name: 'ownershipProofDocument',
+  rows: ownershipProofDocuments,
+  spec: ownershipProofDocumentSpec,
+  rules: [],
+  relations: [
+    { field: 'subscriptionId', to: 'monitoringSubscription' },
+    { field: 'uploadedBy', to: 'account' },
+  ],
+}

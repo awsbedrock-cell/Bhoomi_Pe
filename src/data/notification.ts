@@ -1,6 +1,7 @@
 /** Notification — in-app messages to a person (account) or a team (role); the PRDs' "is told / is notified" steps. */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type Notification = {
   id: string
@@ -18,6 +19,14 @@ export type Notification = {
 export const notificationSpec: EntitySpec = {
   title: { label: 'Title', required: true, min: 3, max: 120 },
   body: { label: 'Message', required: true, min: 3, max: 500 },
+  id: { label: 'Id', required: true },
+  recipientAccountId: { label: 'Recipient account' },
+  recipientRole: { label: 'Recipient role' },
+  recipientBrokerId: { label: 'Recipient broker' },
+  recipientSellerId: { label: 'Recipient seller' },
+  link: { label: 'Link' },
+  read: { label: 'Read' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 export const notificationMeta: EntityMeta = {
@@ -39,7 +48,6 @@ export const notificationMeta: EntityMeta = {
   ],
   transitions: [],
   rules: [
-    { kind: 'guard', id: 'ntf-recipient', require: [{ field: 'recipientAccountId', op: 'anyOf', other: ['recipientAccountId', 'recipientRole', 'recipientBrokerId', 'recipientSellerId'] }], message: 'A notification needs a person or a team', prdRef: 'Notifications across PRDs' },
   ],
   prd: ['admin-verification-decision', 'broker-lead-routing', 'broker-deal-dashboard', 'buyer-document-access', 'admin-complaints'],
   idPrefix: 'ntf',
@@ -56,3 +64,33 @@ export const notifications: Notification[] = [
   { id: 'ntf-008', recipientAccountId: '', recipientRole: 'LEGAL_RISK', recipientBrokerId: '', recipientSellerId: '', title: 'Complaint escalated', body: 'Broker asked for cash advance before visit.', link: '/admin/complaints', read: false, createdAt: '2026-12-18T03:00:00.000Z' },
   { id: 'ntf-009', recipientAccountId: '', recipientRole: 'FINANCE', recipientBrokerId: '', recipientSellerId: '', title: 'Payout ready for approval', body: 'Commission payout awaiting finance approval.', link: '/admin/brokers', read: false, createdAt: '2026-12-17T02:00:00.000Z' },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in notificationMeta.rules. */
+export const notificationRules: BusinessRule[] = [
+  {
+    id: 'ntf-recipient',
+    type: 'guard',
+    entity: 'notification',
+    description: 'Notifications across PRDs',
+    priority: 100,
+    when: { any: [{ field: 'recipientAccountId', op: 'notEmpty' }, { field: 'recipientRole', op: 'notEmpty' }, { field: 'recipientBrokerId', op: 'notEmpty' }, { field: 'recipientSellerId', op: 'notEmpty' }] },
+    field: 'recipientAccountId',
+    message: 'A notification needs a person or a team',
+    tests: [
+      { input: { recipientAccountId: '', recipientRole: '', recipientBrokerId: '', recipientSellerId: '' }, expectErrors: ['recipientAccountId'] },
+      { input: { recipientAccountId: 'x' } },
+    ],
+  },
+]
+
+export const entity: Entity<Notification> = {
+  name: 'notification',
+  rows: notifications,
+  spec: notificationSpec,
+  rules: notificationRules,
+  relations: [
+    { field: 'recipientAccountId', to: 'account' },
+    { field: 'recipientBrokerId', to: 'broker' },
+    { field: 'recipientSellerId', to: 'seller' },
+  ],
+}

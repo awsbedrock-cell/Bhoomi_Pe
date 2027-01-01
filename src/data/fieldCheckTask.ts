@@ -1,6 +1,7 @@
 /** FieldCheckTask — a verifier asks field ops to check a boundary on the ground (Boundary Validation FR-004, FR-006). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const FIELD_CHECK_STATUSES = ['OPEN', 'ASSIGNED', 'DONE', 'CANCELLED'] as const
 export const FIELD_CHECK_REASONS = ['RAISE_CONFIDENCE', 'DOCUMENT_MAP_UNCLEAR', 'OVERLAP_SUSPECTED', 'MEDIA_GEO_MISMATCH'] as const
@@ -24,6 +25,11 @@ export const fieldCheckTaskSpec: EntitySpec = {
   note: { label: 'Note', max: 1000 },
   createdBy: { label: "Created by" },
   priority: { label: "Priority" },
+  id: { label: 'Id', required: true },
+  status: { label: 'Status', enum: FIELD_CHECK_STATUSES },
+  assignedTo: { label: 'Assigned to' },
+  outcome: { label: 'Outcome' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 export const fieldCheckTaskMeta: EntityMeta = {
@@ -58,3 +64,15 @@ export const fieldCheckTasks: FieldCheckTask[] = [
   { id: 'fct-001', listingId: 'lst-004', reason: 'RAISE_CONFIDENCE', status: 'ASSIGNED', assignedTo: 'emp-007', outcome: '', note: 'Only a GPS pin so far — walk the frontage.', createdAt: '2026-12-02T06:00:00.000Z', createdBy: "emp-001", priority: "NORMAL" },
   { id: 'fct-002', listingId: 'lst-005', reason: 'OVERLAP_SUSPECTED', status: 'OPEN', assignedTo: '', outcome: '', note: 'Owner sketch overlaps the neighbouring khata.', createdAt: '2026-12-11T06:00:00.000Z', createdBy: "emp-002", priority: "URGENT" },
 ]
+
+export const entity: Entity<FieldCheckTask> = {
+  name: 'fieldCheckTask',
+  rows: fieldCheckTasks,
+  spec: fieldCheckTaskSpec,
+  rules: [],
+  relations: [
+    { field: 'listingId', to: 'listing' },
+    { field: 'assignedTo', to: 'employee' },
+    { field: 'createdBy', to: 'employee' },
+  ],
+}

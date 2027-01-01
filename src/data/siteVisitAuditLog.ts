@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const SITE_VISIT_AUDIT_LOG_ACTOR_TYPES = ['BUYER', 'STAFF', 'SYSTEM'] as const
 
@@ -32,6 +33,7 @@ export const siteVisitAuditLogSpec: EntitySpec = {
   reason: { label: "Reason" },
   metadata: { label: "Metadata" },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const siteVisitAuditLogMeta: EntityMeta = {
@@ -63,3 +65,14 @@ export const siteVisitAuditLogs: SiteVisitAuditLog[] = [
   { id: "sval-002", visitId: "vis-002", action: "OTHER", oldStatus: "", newStatus: "", actorId: "emp-002", actorType: "STAFF", reason: "Duplicate of an earlier entry; merged.", metadata: "{}", createdAt: "2026-12-04T09:15:00.000Z" },
   { id: "sval-003", visitId: "vis-003", action: "OTHER", oldStatus: "", newStatus: "", actorId: "emp-003", actorType: "SYSTEM", reason: "Customer asked by phone; recorded by support.", metadata: "{}", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<SiteVisitAuditLog> = {
+  name: 'siteVisitAuditLog',
+  rows: siteVisitAuditLogs,
+  spec: siteVisitAuditLogSpec,
+  rules: [],
+  relations: [
+    { field: 'visitId', to: 'siteVisit' },
+    { field: 'actorId', to: 'employee' },
+  ],
+}

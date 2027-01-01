@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type PartnerContact = {
   id: string
@@ -23,6 +24,7 @@ export const partnerContactSpec: EntitySpec = {
   phoneEncrypted: { label: "Phone encrypted" },
   isHandoffContact: { label: "Is handoff contact" },
   active: { label: "Active" },
+  id: { label: 'Id', required: true },
 }
 
 export const partnerContactMeta: EntityMeta = {
@@ -51,3 +53,13 @@ export const partnerContacts: PartnerContact[] = [
   { id: "pca-002", partnerId: "ptn-002", name: "Mysuru field desk", emailEncrypted: "••••@bhoomipe.in", phoneEncrypted: "••••@bhoomipe.in", isHandoffContact: true, active: false },
   { id: "pca-003", partnerId: "ptn-003", name: "Guntur support", emailEncrypted: "••••3210", phoneEncrypted: "••••3210", isHandoffContact: false, active: false },
 ]
+
+export const entity: Entity<PartnerContact> = {
+  name: 'partnerContact',
+  rows: partnerContacts,
+  spec: partnerContactSpec,
+  rules: [],
+  relations: [
+    { field: 'partnerId', to: 'partner' },
+  ],
+}

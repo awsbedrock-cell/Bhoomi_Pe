@@ -1,6 +1,7 @@
 /** CommissionRule — Admin-configurable commission formula by state, region or all India (Broker Commission & Payout Model PD-002, BR-001). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const RULE_SCOPES = ['ALL_INDIA', 'STATE', 'REGION'] as const
 export const RULE_STATUSES = ['DRAFT', 'ACTIVE', 'RETIRED'] as const
@@ -26,6 +27,11 @@ export const commissionRuleSpec: EntitySpec = {
   percentOfSale: { label: '% of sale value', required: true, type: 'number', min: 0, max: 10 },
   capInr: { label: 'Cap (INR)', type: 'number', min: 0 },
   effectiveFrom: { label: 'Effective from', required: true, type: 'date' },
+  id: { label: 'Id', required: true },
+  status: { label: 'Status', enum: RULE_STATUSES },
+  termsVetted: { label: 'Terms vetted' },
+  createdBy: { label: 'Created by' },
+  approvedBy: { label: 'Approved by' },
 }
 
 export const commissionRuleMeta: EntityMeta = {
@@ -53,7 +59,6 @@ export const commissionRuleMeta: EntityMeta = {
     { action: 'retire', label: 'Retire rule', from: ['ACTIVE'], to: 'RETIRED', actors: ['ADMIN'], tone: 'danger', prdRef: 'BR-001' },
   ],
   rules: [
-    { kind: 'guard', id: 'cr-scope-value', when: [{ field: 'scope', op: 'neq', value: 'ALL_INDIA' }], require: [{ field: 'scopeValue', op: 'truthy' }], message: 'Name the state or region the rule applies to', prdRef: 'PD-002' },
     { kind: 'compute', id: 'cr-summary', field: 'formula', label: 'Formula', cases: [{ when: [{ field: 'capInr', op: 'truthy' }], value: { template: '{percentOfSale}% of sale, capped at ₹{capInr}' } }], otherwise: { template: '{percentOfSale}% of sale' }, prdRef: 'BR-001' },
   ],
   prd: ['broker-commission-payout'],
@@ -65,3 +70,32 @@ export const commissionRules: CommissionRule[] = [
   { id: 'cr-001', name: 'Odisha standard', scope: 'STATE', scopeValue: 'Odisha', percentOfSale: 1, capInr: 200000, status: 'ACTIVE', termsVetted: true, createdBy: 'emp-008', approvedBy: 'emp-001', effectiveFrom: '2026-11-01' },
   { id: 'cr-002', name: 'All-India fallback', scope: 'ALL_INDIA', scopeValue: '', percentOfSale: 0.75, capInr: null, status: 'DRAFT', termsVetted: false, createdBy: 'emp-008', approvedBy: '', effectiveFrom: '2027-01-01' },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in commissionRuleMeta.rules. */
+export const commissionRuleRules: BusinessRule[] = [
+  {
+    id: 'cr-scope-value',
+    type: 'guard',
+    entity: 'commissionRule',
+    description: 'PD-002',
+    priority: 100,
+    when: { any: [{ not: { field: 'scope', op: 'neq', value: 'ALL_INDIA' } }, { field: 'scopeValue', op: 'notEmpty' }] },
+    field: 'scopeValue',
+    message: 'Name the state or region the rule applies to',
+    tests: [
+      { input: { scope: 'ALL_INDIA_OTHER', scopeValue: '' }, expectErrors: ['scopeValue'] },
+      { input: { scope: 'ALL_INDIA_OTHER', scopeValue: 'x' } },
+    ],
+  },
+]
+
+export const entity: Entity<CommissionRule> = {
+  name: 'commissionRule',
+  rows: commissionRules,
+  spec: commissionRuleSpec,
+  rules: commissionRuleRules,
+  relations: [
+    { field: 'createdBy', to: 'employee' },
+    { field: 'approvedBy', to: 'employee' },
+  ],
+}

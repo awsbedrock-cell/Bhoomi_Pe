@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const REFERRAL_CONSENT_LANGUAGES = ['EN', 'HI', 'OD'] as const
 export const REFERRAL_CONSENT_DECISIONS = ['GRANTED', 'DECLINED'] as const
@@ -47,6 +48,7 @@ export const referralConsentSpec: EntitySpec = {
   expiresAt: { label: "Expires at" },
   withdrawnAt: { label: "Withdrawn at" },
   withdrawnBy: { label: "Withdrawn by" },
+  id: { label: 'Id', required: true },
 }
 
 export const referralConsentMeta: EntityMeta = {
@@ -85,3 +87,17 @@ export const referralConsents: ReferralConsent[] = [
   { id: "rce-002", referralId: "prf-002", customerUserId: "acc-002", partnerId: "ptn-002", referralType: "OTHER", shareProfileId: "dsr-002", fieldsShared: [], payloadHash: "7bd04e9a", consentTextVersion: "v1", language: "HI", decision: "DECLINED", method: "OTHER", sessionId: "ses-002", decidedAt: "2026-12-04T09:15:00.000Z", expiresAt: "2026-12-04T09:15:00.000Z", withdrawnAt: "2026-12-04T09:15:00.000Z", withdrawnBy: "acc-002" },
   { id: "rce-003", referralId: "prf-001", customerUserId: "acc-003", partnerId: "ptn-003", referralType: "OTHER", shareProfileId: "dsr-003", fieldsShared: [], payloadHash: "c51e88f0", consentTextVersion: "v1", language: "OD", decision: "GRANTED", method: "OTHER", sessionId: "ses-003", decidedAt: "2026-12-11T11:40:00.000Z", expiresAt: "", withdrawnAt: "", withdrawnBy: "acc-003" },
 ]
+
+export const entity: Entity<ReferralConsent> = {
+  name: 'referralConsent',
+  rows: referralConsents,
+  spec: referralConsentSpec,
+  rules: [],
+  relations: [
+    { field: 'referralId', to: 'partnerReferral' },
+    { field: 'customerUserId', to: 'account' },
+    { field: 'partnerId', to: 'partner' },
+    { field: 'shareProfileId', to: 'documentSharingRule' },
+    { field: 'withdrawnBy', to: 'account' },
+  ],
+}

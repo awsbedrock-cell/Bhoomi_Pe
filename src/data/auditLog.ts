@@ -1,6 +1,7 @@
 /** AuditLog — append-only record of who did what, to what, when and with what result (Access Control and Audit). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const AUDIT_RESULTS = ['ALLOWED', 'BLOCKED'] as const
 
@@ -60,6 +61,12 @@ export const auditLogSpec: EntitySpec = {
   lastSeenAt: { label: "Last seen at" },
   backfilled: { label: "Backfilled" },
   metadata: { label: "Metadata" },
+  id: { label: 'Id', required: true },
+  actorLabel: { label: 'Actor label' },
+  fromState: { label: 'From state' },
+  toState: { label: 'To state' },
+  detail: { label: 'Detail' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 export const auditLogMeta: EntityMeta = {
@@ -111,3 +118,13 @@ export const auditLogs: AuditLog[] = [
   { id: 'aud-003', actorRole: 'SUPPORT', actorLabel: 'Rohit Swain', action: 'listing.verify', targetType: 'listing', targetId: 'lst-005', fromState: 'UNDER_REVIEW', toState: 'VERIFIED', result: 'BLOCKED', detail: 'Role has no permission for this action', createdAt: '2026-12-12T05:00:00.000Z', occurredAt: "2026-12-11T11:40:00.000Z", module: "Audit event module 3", sensitivity: "SENSITIVE", reasonCode: "AUD-03", actorId: "emp-003", actorType: "FIELD_AGENT", actorRoles: [], authzBasis: "", sessionId: "", requestId: "", networkPrefix: "", targetOwnerId: "", moduleLogType: "", moduleLogId: "", occurrences: 0, lastSeenAt: "", backfilled: false, metadata: "{}" },
   { id: 'aud-004', actorRole: 'SUPPORT', actorLabel: 'Rohit Swain', action: 'buyerLead.view', targetType: 'buyerLead', targetId: 'led-002', fromState: '', toState: '', result: 'BLOCKED', detail: 'Staff cannot act on records of their own customer account (PD-011)', createdAt: '2026-11-25T08:30:00.000Z', occurredAt: "2026-12-16T07:05:00.000Z", module: "Audit event module 4", sensitivity: "STANDARD", reasonCode: "AUD-04", actorId: "emp-004", actorType: "SERVICE", actorRoles: [], authzBasis: "", sessionId: "", requestId: "", networkPrefix: "", targetOwnerId: "", moduleLogType: "", moduleLogId: "", occurrences: 1, lastSeenAt: "2026-12-16T07:05:00.000Z", backfilled: false, metadata: "{}" },
 ]
+
+export const entity: Entity<AuditLog> = {
+  name: 'auditLog',
+  rows: auditLogs,
+  spec: auditLogSpec,
+  rules: [],
+  relations: [
+    { field: 'actorId', to: 'employee' },
+  ],
+}

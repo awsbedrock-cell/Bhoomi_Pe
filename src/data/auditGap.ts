@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const AUDIT_GAP_DIRECTIONS = ['MODULE_WITHOUT_CENTRAL', 'CENTRAL_WITHOUT_MODULE', 'SENSITIVE_ACTION_UNLOGGED'] as const
 export const AUDIT_GAP_STATUSES = ['OPEN', 'INVESTIGATED', 'BACKFILLED', 'ACCEPTED'] as const
@@ -30,6 +31,7 @@ export const auditGapSpec: EntitySpec = {
   status: { label: "Status", required: true, enum: AUDIT_GAP_STATUSES },
   note: { label: "Note" },
   handledBy: { label: "Handled by" },
+  id: { label: 'Id', required: true },
 }
 
 export const auditGapMeta: EntityMeta = {
@@ -61,3 +63,13 @@ export const auditGaps: AuditGap[] = [
   { id: "agu-002", day: "2026-12-04", module: "Audit gap module 2", direction: "CENTRAL_WITHOUT_MODULE", expectedCount: 2, foundCount: 2, status: "INVESTIGATED", note: "Owner confirmed boundary stones on the north side.", handledBy: "acc-002" },
   { id: "agu-003", day: "2026-12-11", module: "Audit gap module 3", direction: "SENSITIVE_ACTION_UNLOGGED", expectedCount: 0, foundCount: 0, status: "BACKFILLED", note: "Waiting for the clear scan from the seller.", handledBy: "acc-003" },
 ]
+
+export const entity: Entity<AuditGap> = {
+  name: 'auditGap',
+  rows: auditGaps,
+  spec: auditGapSpec,
+  rules: [],
+  relations: [
+    { field: 'handledBy', to: 'account' },
+  ],
+}

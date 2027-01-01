@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const COMPLAINT_CONTACT_KINDS = ['UPDATE', 'OUTCOME', 'ATTEMPT_FAILED'] as const
 export const COMPLAINT_CONTACT_CHANNELS = ['APP', 'PHONE', 'WHATSAPP', 'OTHER'] as const
@@ -30,6 +31,7 @@ export const complaintContactSpec: EntitySpec = {
   note: { label: "Note" },
   byUserId: { label: "By user", required: true },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const complaintContactMeta: EntityMeta = {
@@ -60,3 +62,16 @@ export const complaintContacts: ComplaintContact[] = [
   { id: "cco-002", complaintId: "cmp-002", partyId: "cpo-002", kind: "OUTCOME", channel: "PHONE", templateId: "otu-002", note: "Owner confirmed boundary stones on the north side.", byUserId: "acc-002", createdAt: "2026-12-04T09:15:00.000Z" },
   { id: "cco-003", complaintId: "cmp-003", partyId: "cpo-003", kind: "ATTEMPT_FAILED", channel: "WHATSAPP", templateId: "otu-003", note: "Waiting for the clear scan from the seller.", byUserId: "acc-003", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<ComplaintContact> = {
+  name: 'complaintContact',
+  rows: complaintContacts,
+  spec: complaintContactSpec,
+  rules: [],
+  relations: [
+    { field: 'complaintId', to: 'complaint' },
+    { field: 'partyId', to: 'complaintParty' },
+    { field: 'templateId', to: 'outcomeTemplate' },
+    { field: 'byUserId', to: 'account' },
+  ],
+}

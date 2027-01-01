@@ -1,6 +1,7 @@
 /** AttributionClaim — timestamped, immutable broker claim on a land source or buyer lead (Broker Source & Commission Attribution). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const CLAIM_TYPES = ['LAND_SOURCE', 'BUYER_LEAD'] as const
 export const CLAIM_STATUSES = ['SUBMITTED', 'DUPLICATE_REVIEW', 'VALID', 'DISPUTED', 'REJECTED'] as const
@@ -31,6 +32,12 @@ export const attributionClaimSpec: EntitySpec = {
   buyerMobile: { label: 'Buyer mobile', type: 'phone' },
   sourceDescription: { label: 'How you sourced it', required: true, min: 10, max: 1000 },
   adminReason: { label: 'Admin reason', max: 1000 },
+  id: { label: 'Id', required: true },
+  status: { label: 'Status', enum: CLAIM_STATUSES },
+  listingId: { label: 'Listing' },
+  isPayoutEligible: { label: 'Is payout eligible' },
+  duplicateOfClaimId: { label: 'Duplicate of claim' },
+  submittedAt: { label: 'Submitted at', type: 'date' },
 }
 
 const OPS = ['ADMIN', 'BROKER_OPS'] as const
@@ -64,9 +71,6 @@ export const attributionClaimMeta: EntityMeta = {
     { action: 'reject', label: 'Reject claim', from: ['SUBMITTED', 'DUPLICATE_REVIEW', 'DISPUTED'], to: 'REJECTED', actors: OPS, inputs: ['adminReason'], guards: [{ field: 'adminReason', op: 'minLength', value: 10, message: 'Record why the claim is rejected' }], tone: 'danger', prdRef: 'Source Attribution §17' },
   ],
   rules: [
-    { kind: 'guard', id: 'clm-land-source', when: [{ field: 'type', op: 'eq', value: 'LAND_SOURCE' }], require: [{ field: 'propertyIdentifier', op: 'anyOf', other: ['propertyIdentifier', 'listingId'] }], message: 'A land-source claim needs a property identifier or a listing', prdRef: 'AttributionClaim.property_identifier' },
-    { kind: 'guard', id: 'clm-buyer-lead', when: [{ field: 'type', op: 'eq', value: 'BUYER_LEAD' }], require: [{ field: 'buyerName', op: 'truthy' }, { field: 'buyerMobile', op: 'truthy' }], message: 'A buyer-lead claim needs the buyer name and mobile', prdRef: 'AttributionClaim.buyer_name' },
-    { kind: 'set', id: 'clm-duplicate', when: [{ field: 'duplicateOfClaimId', op: 'truthy' }, { field: 'status', op: 'eq', value: 'SUBMITTED' }], set: { status: { literal: 'DUPLICATE_REVIEW' } }, prdRef: 'System detects duplicate → DUPLICATE_REVIEW' },
   ],
   prd: ['broker-source-attribution'],
   idPrefix: 'clm',
@@ -83,3 +87,60 @@ export const attributionClaims: AttributionClaim[] = [
   { id: 'clm-008', brokerId: 'brk-005', type: 'LAND_SOURCE', status: 'SUBMITTED', propertyIdentifier: 'Sy. No. 301/1', ownerMobile: '', buyerName: '', buyerMobile: '', listingId: 'lst-011', sourceDescription: 'I brought this owner to the platform and helped with the documents.', isPayoutEligible: true, duplicateOfClaimId: '', adminReason: '', submittedAt: '2026-11-13T06:00:00.000Z' },
   { id: 'clm-009', brokerId: 'brk-006', type: 'LAND_SOURCE', status: 'VALID', propertyIdentifier: 'Sy. No. 302/1', ownerMobile: '', buyerName: '', buyerMobile: '', listingId: 'lst-019', sourceDescription: 'I brought this owner to the platform and helped with the documents.', isPayoutEligible: true, duplicateOfClaimId: '', adminReason: 'Owner confirmed by call.', submittedAt: '2026-11-18T06:00:00.000Z' },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in attributionClaimMeta.rules. */
+export const attributionClaimRules: BusinessRule[] = [
+  {
+    id: 'clm-land-source',
+    type: 'guard',
+    entity: 'attributionClaim',
+    description: 'AttributionClaim.property_identifier',
+    priority: 100,
+    when: { any: [{ not: { field: 'type', op: 'eq', value: 'LAND_SOURCE' } }, { any: [{ field: 'propertyIdentifier', op: 'notEmpty' }, { field: 'listingId', op: 'notEmpty' }] }] },
+    field: 'propertyIdentifier',
+    message: 'A land-source claim needs a property identifier or a listing',
+    tests: [
+      { input: { type: 'LAND_SOURCE', propertyIdentifier: '', listingId: '' }, expectErrors: ['propertyIdentifier'] },
+      { input: { type: 'LAND_SOURCE', propertyIdentifier: 'x' } },
+    ],
+  },
+  {
+    id: 'clm-buyer-lead',
+    type: 'guard',
+    entity: 'attributionClaim',
+    description: 'AttributionClaim.buyer_name',
+    priority: 100,
+    when: { any: [{ not: { field: 'type', op: 'eq', value: 'BUYER_LEAD' } }, { all: [{ field: 'buyerName', op: 'notEmpty' }, { field: 'buyerMobile', op: 'notEmpty' }] }] },
+    field: 'buyerName',
+    message: 'A buyer-lead claim needs the buyer name and mobile',
+    tests: [
+      { input: { type: 'BUYER_LEAD', buyerName: '', buyerMobile: 'x' }, expectErrors: ['buyerName'] },
+      { input: { type: 'BUYER_LEAD', buyerName: 'x', buyerMobile: 'x' } },
+    ],
+  },
+  {
+    id: 'clm-duplicate',
+    type: 'set',
+    entity: 'attributionClaim',
+    description: 'System detects duplicate → DUPLICATE_REVIEW',
+    priority: 10,
+    when: { all: [{ field: 'duplicateOfClaimId', op: 'notEmpty' }, { field: 'status', op: 'eq', value: 'SUBMITTED' }] },
+    field: 'status',
+    value: 'DUPLICATE_REVIEW',
+    tests: [
+      { input: { duplicateOfClaimId: 'x', status: 'SUBMITTED' }, expectPatch: { status: 'DUPLICATE_REVIEW' } },
+    ],
+  },
+]
+
+export const entity: Entity<AttributionClaim> = {
+  name: 'attributionClaim',
+  rows: attributionClaims,
+  spec: attributionClaimSpec,
+  rules: attributionClaimRules,
+  relations: [
+    { field: 'brokerId', to: 'broker' },
+    { field: 'listingId', to: 'listing' },
+    { field: 'duplicateOfClaimId', to: 'attributionClaim' },
+  ],
+}

@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const AI_SUGGESTION_ACTION_ACTIONS = ['CONFIRMED', 'CORRECTED', 'DISMISSED', 'REPORTED'] as const
 
@@ -32,6 +33,7 @@ export const aiSuggestionActionSpec: EntitySpec = {
   patternKey: { label: "Pattern key", required: true },
   actorId: { label: "Actor", required: true },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const aiSuggestionActionMeta: EntityMeta = {
@@ -63,3 +65,14 @@ export const aiSuggestionActions: AiSuggestionAction[] = [
   { id: "asa-002", suggestionId: "ai-002", itemKey: "aisuggestionaction_2", action: "CORRECTED", correctedValue: "{}", reasonCode: "", note: "Owner confirmed boundary stones on the north side.", patternKey: "aisuggestionaction_2", actorId: "acc-002", createdAt: "2026-12-04T09:15:00.000Z" },
   { id: "asa-003", suggestionId: "ai-003", itemKey: "aisuggestionaction_3", action: "DISMISSED", correctedValue: "{}", reasonCode: "", note: "Waiting for the clear scan from the seller.", patternKey: "aisuggestionaction_3", actorId: "acc-003", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<AiSuggestionAction> = {
+  name: 'aiSuggestionAction',
+  rows: aiSuggestionActions,
+  spec: aiSuggestionActionSpec,
+  rules: [],
+  relations: [
+    { field: 'suggestionId', to: 'aiSuggestion' },
+    { field: 'actorId', to: 'account' },
+  ],
+}

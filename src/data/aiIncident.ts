@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const AI_INCIDENT_TYPES = ['SCOPE_ERROR', 'HALLUCINATION', 'UNSAFE_OUTPUT', 'OTHER'] as const
 export const AI_INCIDENT_SOURCES = ['REVIEWER', 'ADMIN', 'SYSTEM'] as const
@@ -38,6 +39,7 @@ export const aiIncidentSpec: EntitySpec = {
   reviewedBy: { label: "Reviewed by" },
   resolutionNote: { label: "Resolution note" },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const aiIncidentMeta: EntityMeta = {
@@ -72,3 +74,16 @@ export const aiIncidents: AiIncident[] = [
   { id: "aii-002", type: "HALLUCINATION", source: "ADMIN", suggestionId: "ai-002", decisionType: "", decisionId: "vd-002", description: "Buyer reported the plot size differs from the ROR.", reportedBy: "emp-002", status: "REVIEWED", reviewedBy: "acc-002", resolutionNote: "Owner confirmed boundary stones on the north side.", createdAt: "2026-12-04T09:15:00.000Z" },
   { id: "aii-003", type: "UNSAFE_OUTPUT", source: "SYSTEM", suggestionId: "ai-003", decisionType: "", decisionId: "vd-003", description: "Partner asked for documents outside the agreed list.", reportedBy: "emp-003", status: "CLOSED", reviewedBy: "acc-003", resolutionNote: "Waiting for the clear scan from the seller.", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<AiIncident> = {
+  name: 'aiIncident',
+  rows: aiIncidents,
+  spec: aiIncidentSpec,
+  rules: [],
+  relations: [
+    { field: 'suggestionId', to: 'aiSuggestion' },
+    { field: 'decisionId', to: 'verificationDecision' },
+    { field: 'reportedBy', to: 'employee' },
+    { field: 'reviewedBy', to: 'account' },
+  ],
+}

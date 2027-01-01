@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type ListingImpressionEvent = {
   id: string
@@ -17,6 +18,7 @@ export const listingImpressionEventSpec: EntitySpec = {
   listingId: { label: "Listing", required: true },
   sessionId: { label: "Session", required: true },
   position: { label: "Position", required: true, type: 'number' },
+  id: { label: 'Id', required: true },
 }
 
 export const listingImpressionEventMeta: EntityMeta = {
@@ -42,3 +44,13 @@ export const listingImpressionEvents: ListingImpressionEvent[] = [
   { id: "lie-002", listingId: "lst-002", sessionId: "Listing impression event session id 2", position: 2 },
   { id: "lie-003", listingId: "lst-003", sessionId: "Listing impression event session id 3", position: 0 },
 ]
+
+export const entity: Entity<ListingImpressionEvent> = {
+  name: 'listingImpressionEvent',
+  rows: listingImpressionEvents,
+  spec: listingImpressionEventSpec,
+  rules: [],
+  relations: [
+    { field: 'listingId', to: 'listing' },
+  ],
+}

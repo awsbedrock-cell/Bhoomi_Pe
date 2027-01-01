@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const COMPLAINT_TYPE_DEFAULT_PRIORITYS = ['CRITICAL', 'HIGH', 'NORMAL'] as const
 export const COMPLAINT_TYPE_ROUTES = ['GENERAL', 'PAYMENT', 'ATTRIBUTION_DISPUTE', 'LISTING_TRUST'] as const
@@ -31,6 +32,7 @@ export const complaintTypeSpec: EntitySpec = {
   triggersHoldReview: { label: "Triggers hold review" },
   needsLinkType: { label: "Needs link type" },
   active: { label: "Active" },
+  id: { label: 'Id', required: true },
 }
 
 export const complaintTypeMeta: EntityMeta = {
@@ -57,7 +59,21 @@ export const complaintTypeMeta: EntityMeta = {
 }
 
 export const complaintTypes: ComplaintType[] = [
-  { id: "cto-001", typeKey: "complainttype_1", label: "Complaint type label 1", defaultPriority: "CRITICAL", route: "GENERAL", reporterSelectable: false, triggersHoldReview: false, needsLinkType: "", active: false },
-  { id: "cto-002", typeKey: "complainttype_2", label: "Complaint type label 2", defaultPriority: "HIGH", route: "PAYMENT", reporterSelectable: false, triggersHoldReview: false, needsLinkType: "", active: false },
-  { id: "cto-003", typeKey: "complainttype_3", label: "Complaint type label 3", defaultPriority: "NORMAL", route: "ATTRIBUTION_DISPUTE", reporterSelectable: false, triggersHoldReview: false, needsLinkType: "", active: false },
+  { id: 'FAKE_LISTING', typeKey: 'fake_listing', label: "Fake listing or not the owner's land", defaultPriority: 'CRITICAL', route: 'LISTING_TRUST', reporterSelectable: true, triggersHoldReview: true, needsLinkType: 'LISTING', active: true },
+  { id: 'WRONG_DETAILS', typeKey: 'wrong_details', label: "Wrong details or price", defaultPriority: 'NORMAL', route: 'GENERAL', reporterSelectable: true, triggersHoldReview: false, needsLinkType: 'LISTING', active: true },
+  { id: 'OWNERSHIP_DISPUTE', typeKey: 'ownership_dispute', label: "Land dispute", defaultPriority: 'CRITICAL', route: 'LISTING_TRUST', reporterSelectable: true, triggersHoldReview: false, needsLinkType: 'LISTING', active: true },
+  { id: 'BROKER_MISCONDUCT', typeKey: 'broker_misconduct', label: "Fraud or misleading broker", defaultPriority: 'CRITICAL', route: 'LISTING_TRUST', reporterSelectable: true, triggersHoldReview: true, needsLinkType: 'CLAIM', active: true },
+  { id: 'PAYMENT_ISSUE', typeKey: 'payment_issue', label: "Payment problem", defaultPriority: 'HIGH', route: 'PAYMENT', reporterSelectable: false, triggersHoldReview: false, needsLinkType: 'ORDER', active: true },
+  { id: 'REFUND_REQUEST', typeKey: 'refund_request', label: "Refund request", defaultPriority: 'HIGH', route: 'PAYMENT', reporterSelectable: false, triggersHoldReview: false, needsLinkType: 'ORDER', active: true },
+  { id: 'SITE_VISIT_ISSUE', typeKey: 'site_visit_issue', label: "Problem at a site visit", defaultPriority: 'NORMAL', route: 'GENERAL', reporterSelectable: false, triggersHoldReview: false, needsLinkType: 'VISIT', active: true },
+  { id: 'MONITORING', typeKey: 'monitoring', label: "Problem found by monitoring", defaultPriority: 'CRITICAL', route: 'GENERAL', reporterSelectable: false, triggersHoldReview: false, needsLinkType: 'LISTING', active: true },
+  { id: 'OTHER', typeKey: 'other', label: "Something else", defaultPriority: 'NORMAL', route: 'GENERAL', reporterSelectable: true, triggersHoldReview: false, needsLinkType: '', active: true },
 ]
+
+export const entity: Entity<ComplaintType> = {
+  name: 'complaintType',
+  rows: complaintTypes,
+  spec: complaintTypeSpec,
+  rules: [],
+  relations: [],
+}

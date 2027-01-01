@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const OUTCOME_TEMPLATE_OUTCOME_KINDS = ['RESOLVED', 'REJECTED', 'REFUND_APPROVED', 'REFUND_DENIED', 'LISTING_HELD', 'WITHDRAWN'] as const
 export const OUTCOME_TEMPLATE_LANGUAGES = ['EN', 'HI', 'OD'] as const
@@ -33,6 +34,7 @@ export const outcomeTemplateSpec: EntitySpec = {
   draftedBy: { label: "Drafted by", required: true },
   approvedBy: { label: "Approved by" },
   approvedAt: { label: "Approved at" },
+  id: { label: 'Id', required: true },
 }
 
 export const outcomeTemplateMeta: EntityMeta = {
@@ -65,3 +67,14 @@ export const outcomeTemplates: OutcomeTemplate[] = [
   { id: "otu-002", templateKey: "outcometemplate_2", outcomeKind: "REJECTED", language: "HI", version: 1, body: "Outcome template body 2", status: "APPROVED", draftedBy: "acc-002", approvedBy: "emp-002", approvedAt: "2026-12-04T09:15:00.000Z" },
   { id: "otu-003", templateKey: "outcometemplate_3", outcomeKind: "REFUND_APPROVED", language: "OD", version: 1, body: "Outcome template body 3", status: "RETIRED", draftedBy: "acc-003", approvedBy: "emp-003", approvedAt: "" },
 ]
+
+export const entity: Entity<OutcomeTemplate> = {
+  name: 'outcomeTemplate',
+  rows: outcomeTemplates,
+  spec: outcomeTemplateSpec,
+  rules: [],
+  relations: [
+    { field: 'draftedBy', to: 'account' },
+    { field: 'approvedBy', to: 'employee' },
+  ],
+}

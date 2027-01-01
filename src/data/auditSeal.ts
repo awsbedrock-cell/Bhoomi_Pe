@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type AuditSeal = {
   id: string
@@ -21,6 +22,7 @@ export const auditSealSpec: EntitySpec = {
   sha256: { label: "Sha256", required: true },
   gcsPath: { label: "Gcs path", required: true },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const auditSealMeta: EntityMeta = {
@@ -48,3 +50,11 @@ export const auditSeals: AuditSeal[] = [
   { id: "asu-002", day: "2026-12-04", rowCount: 2, sha256: "Audit seal sha256 2", gcsPath: "gs://bhoomipe-private/auditseal/asu-002.pdf", createdAt: "2026-12-04T09:15:00.000Z" },
   { id: "asu-003", day: "2026-12-11", rowCount: 0, sha256: "Audit seal sha256 3", gcsPath: "gs://bhoomipe-private/auditseal/asu-003.pdf", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<AuditSeal> = {
+  name: 'auditSeal',
+  rows: auditSeals,
+  spec: auditSealSpec,
+  rules: [],
+  relations: [],
+}

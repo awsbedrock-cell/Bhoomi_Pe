@@ -1,7 +1,9 @@
 /** TrustContent — walkthroughs, boundary reels and local-language clips; Draft → Under Review → Approved → Published (Trust Content). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
-import { LISTING_LANGUAGES } from './listing'
+import type { Entity } from '../lib/mock-api'
+/** The same list as in data/listing.ts; a test keeps them equal. Copied because an entity file loads on its own. */
+const LISTING_LANGUAGES = ['EN', 'HI', 'OD', 'KN', 'TE', 'TA'] as const
 
 export const TRUST_STATUSES = ['DRAFT', 'UNDER_REVIEW', 'APPROVED', 'PUBLISHED', 'REJECTED', 'EDIT_REQUIRED', 'REMOVED'] as const
 export const TRUST_CONTENT_TYPES = ['WALKTHROUGH_VIDEO', 'BOUNDARY_REEL', 'LOCAL_LANGUAGE_CLIP', 'PHOTO_GALLERY'] as const
@@ -39,6 +41,12 @@ export const trustContentSpec: EntitySpec = {
   storagePath: { label: "Storage path" },
   createdDate: { label: "Created date" },
   sourceDescription: { label: "Source description" },
+  id: { label: 'Id', required: true },
+  geographyId: { label: 'Geography' },
+  status: { label: 'Status', enum: TRUST_STATUSES },
+  sourceFlagged: { label: 'Source flagged' },
+  createdBy: { label: 'Created by' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 const REVIEW = ['CONTENT_ADMIN', 'ADMIN'] as const
@@ -77,8 +85,6 @@ export const trustContentMeta: EntityMeta = {
   ],
   reviewOnEdit: { fields: ['listingId', 'geographyId', 'title', 'language', 'mediaUrl', 'contentType'], from: ['APPROVED', 'PUBLISHED', 'REJECTED', 'EDIT_REQUIRED'], to: 'UNDER_REVIEW' },
   rules: [
-    { kind: 'guard', id: 'tc-link-one', when: [{ field: 'listingId', op: 'truthy' }], require: [{ field: 'geographyId', op: 'falsy' }], message: 'Link the content to a listing or to an area — not both', prdRef: 'Trust Content BR-003' },
-    { kind: 'guard', id: 'tc-link', require: [{ field: 'listingId', op: 'anyOf', other: ['listingId', 'geographyId'] }], message: 'Link the content to a listing or to an area', prdRef: 'Trust Content FR-003, FR-007' },
     { kind: 'compute', id: 'tc-buyer-visible', field: 'buyerVisible', label: 'Shown on property page', cases: [{ when: [{ field: 'status', op: 'eq', value: 'PUBLISHED' }], value: { literal: true } }], otherwise: { literal: false }, prdRef: 'Trust Content: only PUBLISHED reaches buyers' },
   ],
   prd: ['buyer-trust-content'],
@@ -106,3 +112,47 @@ export const trustContents: TrustContent[] = [
   { id: 'tc-018', listingId: '', geographyId: 'geo-khordha', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Khordha district: roads, water and land records explained', language: 'OD', durationSeconds: 110, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-23T06:00:00.000Z', storagePath: "gs://bhoomipe-private/trustcontent/tc-018.pdf", createdDate: "2026-12-04", sourceDescription: "Buyer reported the plot size differs from the ROR." },
   { id: 'tc-019', listingId: '', geographyId: 'geo-mysuru', contentType: 'LOCAL_LANGUAGE_CLIP', title: 'Mysuru district: RTC, survey numbers and what to check before buying', language: 'KN', durationSeconds: 110, mediaUrl: '', status: 'PUBLISHED', sourceFlagged: false, reviewNote: '', createdBy: 'emp-009', createdAt: '2026-11-22T06:00:00.000Z', storagePath: "gs://bhoomipe-private/trustcontent/tc-019.pdf", createdDate: "2026-12-11", sourceDescription: "Partner asked for documents outside the agreed list." },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in trustContentMeta.rules. */
+export const trustContentRules: BusinessRule[] = [
+  {
+    id: 'tc-link-one',
+    type: 'guard',
+    entity: 'trustContent',
+    description: 'Trust Content BR-003',
+    priority: 100,
+    when: { any: [{ not: { field: 'listingId', op: 'notEmpty' } }, { field: 'geographyId', op: 'empty' }] },
+    field: 'geographyId',
+    message: 'Link the content to a listing or to an area — not both',
+    tests: [
+      { input: { listingId: 'x', geographyId: 'x' }, expectErrors: ['geographyId'] },
+      { input: { listingId: 'x', geographyId: '' } },
+    ],
+  },
+  {
+    id: 'tc-link',
+    type: 'guard',
+    entity: 'trustContent',
+    description: 'Trust Content FR-003, FR-007',
+    priority: 100,
+    when: { any: [{ field: 'listingId', op: 'notEmpty' }, { field: 'geographyId', op: 'notEmpty' }] },
+    field: 'listingId',
+    message: 'Link the content to a listing or to an area',
+    tests: [
+      { input: { listingId: '', geographyId: '' }, expectErrors: ['listingId'] },
+      { input: { listingId: 'x' } },
+    ],
+  },
+]
+
+export const entity: Entity<TrustContent> = {
+  name: 'trustContent',
+  rows: trustContents,
+  spec: trustContentSpec,
+  rules: trustContentRules,
+  relations: [
+    { field: 'listingId', to: 'listing' },
+    { field: 'geographyId', to: 'geography' },
+    { field: 'createdBy', to: 'employee' },
+  ],
+}

@@ -1,6 +1,7 @@
 /** RoadmapItem — deferred (post-Phase 1) capabilities, each gated by an activation approval before any build starts (deferred PRDs). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const ACTIVATION_STATUSES = ['NOT_REQUESTED', 'REQUESTED', 'APPROVED', 'REFUSED'] as const
 
@@ -19,6 +20,9 @@ export const roadmapItemSpec: EntitySpec = {
   summary: { label: 'Summary', required: true, min: 20, max: 1000 },
   prdSlug: { label: 'PRD', required: true },
   activationReason: { label: 'Activation reason', max: 1000 },
+  id: { label: 'Id', required: true },
+  activationStatus: { label: 'Activation status', enum: ACTIVATION_STATUSES },
+  guardrails: { label: 'Guardrails' },
 }
 
 export const roadmapItemMeta: EntityMeta = {
@@ -51,3 +55,11 @@ export const roadmapItems: RoadmapItem[] = [
   { id: 'rdm-002', title: 'Automated Pricing Intelligence', summary: 'Price estimates or ranges with a confidence level built from verified transactions and listings, shown as non-binding guidance and never as a quote; admins can review and correct.', prdSlug: 'pricing-intelligence', activationStatus: 'NOT_REQUESTED', guardrails: ['Always labelled non-binding', 'Segments can be suppressed', 'Estimate disputes are reviewed by staff'], activationReason: '' },
   { id: 'rdm-003', title: 'Satellite and Drone Advanced Monitoring', summary: 'Imagery compared over time for high-value plots; possible encroachment flagged for human review and confirmed changes fed to the owner’s monitoring view.', prdSlug: 'satellite-drone-monitoring', activationStatus: 'NOT_REQUESTED', guardrails: ['Every change candidate gets a human review', 'Standard plots stay on manual monitoring', 'Confirmed issues escalate through complaints'], activationReason: '' },
 ]
+
+export const entity: Entity<RoadmapItem> = {
+  name: 'roadmapItem',
+  rows: roadmapItems,
+  spec: roadmapItemSpec,
+  rules: [],
+  relations: [],
+}

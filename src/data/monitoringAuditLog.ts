@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const MONITORING_AUDIT_LOG_TARGET_TYPES = ['SUBSCRIPTION', 'TASK', 'REPORT', 'ALERT', 'PLAN', 'AREA'] as const
 export const MONITORING_AUDIT_LOG_ACTOR_TYPES = ['OWNER', 'STAFF', 'FIELD_AGENT', 'SYSTEM'] as const
@@ -36,6 +37,7 @@ export const monitoringAuditLogSpec: EntitySpec = {
   reason: { label: "Reason" },
   metadata: { label: "Metadata" },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const monitoringAuditLogMeta: EntityMeta = {
@@ -69,3 +71,14 @@ export const monitoringAuditLogs: MonitoringAuditLog[] = [
   { id: "mal-002", subscriptionId: "mon-002", targetType: "TASK", targetId: "tar-002", action: "Monitoring audit log action 2", oldStatus: "", newStatus: "", actorId: "emp-002", actorType: "STAFF", reason: "Duplicate of an earlier entry; merged.", metadata: "{}", createdAt: "2026-12-04T09:15:00.000Z" },
   { id: "mal-003", subscriptionId: "mon-003", targetType: "REPORT", targetId: "tar-003", action: "Monitoring audit log action 3", oldStatus: "", newStatus: "", actorId: "emp-003", actorType: "FIELD_AGENT", reason: "Customer asked by phone; recorded by support.", metadata: "{}", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<MonitoringAuditLog> = {
+  name: 'monitoringAuditLog',
+  rows: monitoringAuditLogs,
+  spec: monitoringAuditLogSpec,
+  rules: [],
+  relations: [
+    { field: 'subscriptionId', to: 'monitoringSubscription' },
+    { field: 'actorId', to: 'employee' },
+  ],
+}

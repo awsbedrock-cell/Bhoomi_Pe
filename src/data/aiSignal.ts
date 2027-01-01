@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const AI_SIGNAL_SOURCE_KINDS = ['OCR_EXTRACTION', 'MODEL_CLASSIFIER', 'RULE_CHECK', 'DATA_LOOKUP'] as const
 export const AI_SIGNAL_VERDICTS = ['SUPPORTS', 'CONTRADICTS', 'INCONCLUSIVE'] as const
@@ -26,6 +27,7 @@ export const aiSignalSpec: EntitySpec = {
   sourceKind: { label: "Source kind", required: true, enum: AI_SIGNAL_SOURCE_KINDS },
   verdict: { label: "Verdict", required: true, enum: AI_SIGNAL_VERDICTS },
   evidence: { label: "Evidence" },
+  id: { label: 'Id', required: true },
 }
 
 export const aiSignalMeta: EntityMeta = {
@@ -54,3 +56,13 @@ export const aiSignals: AiSignal[] = [
   { id: "asi-002", suggestionId: "ai-002", sourceId: "AI signal source id 2", sourceFamily: "AI signal source family 2", sourceKind: "MODEL_CLASSIFIER", verdict: "CONTRADICTS", evidence: "{}" },
   { id: "asi-003", suggestionId: "ai-003", sourceId: "AI signal source id 3", sourceFamily: "AI signal source family 3", sourceKind: "RULE_CHECK", verdict: "INCONCLUSIVE", evidence: "{}" },
 ]
+
+export const entity: Entity<AiSignal> = {
+  name: 'aiSignal',
+  rows: aiSignals,
+  spec: aiSignalSpec,
+  rules: [],
+  relations: [
+    { field: 'suggestionId', to: 'aiSuggestion' },
+  ],
+}

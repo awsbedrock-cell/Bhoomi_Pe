@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const AI_DECISION_LINK_DECISION_TYPES = ['VERIFICATION', 'DOCUMENT_REVIEW', 'MEDIA_REVIEW', 'COMPLAINT_DECISION'] as const
 
@@ -27,6 +28,7 @@ export const aiDecisionLinkSpec: EntitySpec = {
   viewedByDecider: { label: "Viewed by decider" },
   actionsSnapshot: { label: "Actions snapshot" },
   linkedAt: { label: "Linked at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const aiDecisionLinkMeta: EntityMeta = {
@@ -56,3 +58,15 @@ export const aiDecisionLinks: AiDecisionLink[] = [
   { id: "adl-002", decisionType: "DOCUMENT_REVIEW", decisionId: "vd-002", suggestionId: "ai-002", deciderId: "acc-002", viewedByDecider: false, actionsSnapshot: "{}", linkedAt: "2026-12-04T09:15:00.000Z" },
   { id: "adl-003", decisionType: "MEDIA_REVIEW", decisionId: "vd-003", suggestionId: "ai-003", deciderId: "acc-003", viewedByDecider: false, actionsSnapshot: "{}", linkedAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<AiDecisionLink> = {
+  name: 'aiDecisionLink',
+  rows: aiDecisionLinks,
+  spec: aiDecisionLinkSpec,
+  rules: [],
+  relations: [
+    { field: 'decisionId', to: 'verificationDecision' },
+    { field: 'suggestionId', to: 'aiSuggestion' },
+    { field: 'deciderId', to: 'account' },
+  ],
+}

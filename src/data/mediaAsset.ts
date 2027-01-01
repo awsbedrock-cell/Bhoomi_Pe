@@ -1,6 +1,7 @@
 /** MediaAsset — listing photos and videos; only APPROVED assets reach buyers (Boundary, Geometry & Media Validation BR-003). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const MEDIA_REVIEW_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const
 export const MEDIA_TYPES = ['PHOTO', 'VIDEO'] as const
@@ -49,6 +50,10 @@ export const mediaAssetSpec: EntitySpec = {
   reviewedBy: { label: "Reviewed by" },
   reviewedAt: { label: "Reviewed at" },
   rejectionReason: { label: "Rejection reason" },
+  id: { label: 'Id', required: true },
+  thumbSrc: { label: 'Thumb src' },
+  reviewStatus: { label: 'Review status', enum: MEDIA_REVIEW_STATUSES },
+  uploadedAt: { label: 'Uploaded at', type: 'date' },
 }
 
 export const mediaAssetMeta: EntityMeta = {
@@ -84,7 +89,6 @@ export const mediaAssetMeta: EntityMeta = {
     { action: 'reject', label: 'Reject', from: ['PENDING', 'APPROVED'], to: 'REJECTED', actors: ['VERIFIER', 'VERIFICATION_LEAD', 'ADMIN'], inputs: ['rejectReason'], guards: [{ field: 'rejectReason', op: 'minLength', value: 5, message: 'Give a reason' }], tone: 'danger', prdRef: 'Boundary Validation BR-003' },
   ],
   rules: [
-    { kind: 'set', id: 'media-thumb', when: [{ field: 'thumbSrc', op: 'falsy' }], set: { thumbSrc: { field: 'src' } }, prdRef: 'Display: thumbnail falls back to the full image' },
   ],
   prd: ['admin-boundary-validation', 'buyer-pdp', 'admin-remote-monitoring-ops'],
   idPrefix: 'med',
@@ -168,3 +172,31 @@ export const mediaAssets: MediaAsset[] = [
   { id: 'med-067', listingId: 'lst-032', mediaType: 'PHOTO', view: 'BOUNDARY', caption: 'Boundary stone, north-east corner', ...img('farm-2'), planX: 48, planY: 47, capturedAt: '2026-11-29T05:00:00.000Z', geoLat: 20.161, geoLng: 85.701, reviewStatus: 'APPROVED', rejectReason: '', uploadedAt: '2026-11-29T06:00:00.000Z', hasGeoTag: false, reviewedBy: "emp-007", reviewedAt: "2026-12-11T11:40:00.000Z", rejectionReason: "Customer asked by phone; recorded by support." },
   { id: 'med-068', listingId: 'lst-032', mediaType: 'PHOTO', view: 'ACCESS_ROAD', caption: 'Access road at the gate', ...img('wooded-1'), planX: 76, planY: 64, capturedAt: '2026-11-29T06:00:00.000Z', geoLat: 20.162, geoLng: 85.702, reviewStatus: 'APPROVED', rejectReason: '', uploadedAt: '2026-11-29T07:00:00.000Z', hasGeoTag: false, reviewedBy: "emp-008", reviewedAt: "2026-12-16T07:05:00.000Z", rejectionReason: "Documents did not match the listing details." },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in mediaAssetMeta.rules. */
+export const mediaAssetRules: BusinessRule[] = [
+  {
+    id: 'media-thumb',
+    type: 'set',
+    entity: 'mediaAsset',
+    description: 'Display: thumbnail falls back to the full image',
+    priority: 10,
+    when: { field: 'thumbSrc', op: 'empty' },
+    field: 'thumbSrc',
+    formula: 'src',
+    tests: [
+      { input: { thumbSrc: '', src: 'x' }, expectPatch: { thumbSrc: 'x' } },
+    ],
+  },
+]
+
+export const entity: Entity<MediaAsset> = {
+  name: 'mediaAsset',
+  rows: mediaAssets,
+  spec: mediaAssetSpec,
+  rules: mediaAssetRules,
+  relations: [
+    { field: 'listingId', to: 'listing' },
+    { field: 'reviewedBy', to: 'employee' },
+  ],
+}

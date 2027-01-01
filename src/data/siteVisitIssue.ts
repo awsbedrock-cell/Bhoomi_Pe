@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const SITE_VISIT_ISSUE_TYPES = ['PROPERTY_MISMATCH', 'SERIOUS_COMPLAINT', 'OPERATIONAL'] as const
 export const SITE_VISIT_ISSUE_HOLD_DECISIONS = ['HOLD', 'NO_HOLD'] as const
@@ -23,6 +24,8 @@ export type SiteVisitIssue = {
   holdDecidedAt: string
   verificationDecisionId: string
   complaintEscalatedAt: string
+  holdReason: string
+  decidedBy: string
 }
 
 export const siteVisitIssueSpec: EntitySpec = {
@@ -38,6 +41,9 @@ export const siteVisitIssueSpec: EntitySpec = {
   holdDecidedAt: { label: "Hold decided at" },
   verificationDecisionId: { label: "Verification decision" },
   complaintEscalatedAt: { label: "Complaint escalated at" },
+  id: { label: 'Id', required: true },
+  holdReason: { label: 'Why held or not held' },
+  decidedBy: { label: 'Decided by' },
 }
 
 export const siteVisitIssueMeta: EntityMeta = {
@@ -60,6 +66,8 @@ export const siteVisitIssueMeta: EntityMeta = {
     { key: 'holdDecidedAt', input: 'datetime', locked: true },
     { key: 'verificationDecisionId', input: 'ref', ref: 'verificationDecision' },
     { key: 'complaintEscalatedAt', input: 'datetime', locked: true },
+    { key: 'holdReason', input: 'textarea', locked: true },
+    { key: 'decidedBy', input: 'ref', ref: 'employee', locked: true },
   ],
   transitions: [],
   rules: [],
@@ -68,7 +76,22 @@ export const siteVisitIssueMeta: EntityMeta = {
 }
 
 export const siteVisitIssues: SiteVisitIssue[] = [
-  { id: "svi-001", visitId: "vis-001", type: "PROPERTY_MISMATCH", description: "Boundary stone missing near the road side.", flaggedBy: "acc-001", flaggedAt: "2026-11-28T05:30:00.000Z", clientRequestId: "dar-001", holdDecision: "HOLD", holdDecisionReason: "Checked against the ROR and seller documents.", holdDecidedBy: "acc-001", holdDecidedAt: "2026-11-28T05:30:00.000Z", verificationDecisionId: "vd-001", complaintEscalatedAt: "2026-11-28T05:30:00.000Z" },
-  { id: "svi-002", visitId: "vis-002", type: "SERIOUS_COMPLAINT", description: "Buyer reported the plot size differs from the ROR.", flaggedBy: "acc-002", flaggedAt: "2026-12-04T09:15:00.000Z", clientRequestId: "dar-002", holdDecision: "NO_HOLD", holdDecisionReason: "Duplicate of an earlier entry; merged.", holdDecidedBy: "acc-002", holdDecidedAt: "2026-12-04T09:15:00.000Z", verificationDecisionId: "vd-002", complaintEscalatedAt: "2026-12-04T09:15:00.000Z" },
-  { id: "svi-003", visitId: "vis-003", type: "OPERATIONAL", description: "Partner asked for documents outside the agreed list.", flaggedBy: "acc-003", flaggedAt: "2026-12-11T11:40:00.000Z", clientRequestId: "dar-003", holdDecision: "HOLD", holdDecisionReason: "Customer asked by phone; recorded by support.", holdDecidedBy: "acc-003", holdDecidedAt: "", verificationDecisionId: "vd-003", complaintEscalatedAt: "" },
+  { id: "svi-001", visitId: "vis-001", type: "PROPERTY_MISMATCH", description: "Boundary stone missing near the road side.", flaggedBy: "acc-001", flaggedAt: "2026-11-28T05:30:00.000Z", clientRequestId: "dar-001", holdDecision: "HOLD", holdDecisionReason: "Checked against the ROR and seller documents.", holdDecidedBy: "acc-001", holdDecidedAt: "2026-11-28T05:30:00.000Z", verificationDecisionId: "vd-001", complaintEscalatedAt: "2026-11-28T05:30:00.000Z", holdReason: 'Checked against the ROR and seller documents.', decidedBy: 'emp-001' },
+  { id: "svi-002", visitId: "vis-002", type: "SERIOUS_COMPLAINT", description: "Buyer reported the plot size differs from the ROR.", flaggedBy: "acc-002", flaggedAt: "2026-12-04T09:15:00.000Z", clientRequestId: "dar-002", holdDecision: "NO_HOLD", holdDecisionReason: "Duplicate of an earlier entry; merged.", holdDecidedBy: "acc-002", holdDecidedAt: "2026-12-04T09:15:00.000Z", verificationDecisionId: "vd-002", complaintEscalatedAt: "2026-12-04T09:15:00.000Z", holdReason: 'Duplicate of an earlier entry; merged.', decidedBy: 'emp-001' },
+  { id: "svi-003", visitId: "vis-003", type: "OPERATIONAL", description: "Partner asked for documents outside the agreed list.", flaggedBy: "acc-003", flaggedAt: "2026-12-11T11:40:00.000Z", clientRequestId: "dar-003", holdDecision: "HOLD", holdDecisionReason: "Customer asked by phone; recorded by support.", holdDecidedBy: "acc-003", holdDecidedAt: "", verificationDecisionId: "vd-003", complaintEscalatedAt: "", holdReason: 'Customer asked by phone; recorded by support.', decidedBy: 'emp-001' },
 ]
+
+export const entity: Entity<SiteVisitIssue> = {
+  name: 'siteVisitIssue',
+  rows: siteVisitIssues,
+  spec: siteVisitIssueSpec,
+  rules: [],
+  relations: [
+    { field: 'visitId', to: 'siteVisit' },
+    { field: 'flaggedBy', to: 'account' },
+    { field: 'clientRequestId', to: 'documentAccessRequest' },
+    { field: 'holdDecidedBy', to: 'account' },
+    { field: 'verificationDecisionId', to: 'verificationDecision' },
+    { field: 'decidedBy', to: 'employee' },
+  ],
+}

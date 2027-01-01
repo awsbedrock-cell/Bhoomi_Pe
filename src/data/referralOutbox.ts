@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type ReferralOutbox = {
   id: string
@@ -21,6 +22,7 @@ export const referralOutboxSpec: EntitySpec = {
   createdAt: { label: "Created at", required: true },
   publishedAt: { label: "Published at" },
   attempts: { label: "Attempts", required: true, type: 'number' },
+  id: { label: 'Id', required: true },
 }
 
 export const referralOutboxMeta: EntityMeta = {
@@ -48,3 +50,11 @@ export const referralOutboxes: ReferralOutbox[] = [
   { id: "roe-002", eventType: "Referral outbox event type 2", payload: "{}", createdAt: "2026-12-04T09:15:00.000Z", publishedAt: "2026-12-04T09:15:00.000Z", attempts: 2 },
   { id: "roe-003", eventType: "Referral outbox event type 3", payload: "{}", createdAt: "2026-12-11T11:40:00.000Z", publishedAt: "", attempts: 0 },
 ]
+
+export const entity: Entity<ReferralOutbox> = {
+  name: 'referralOutbox',
+  rows: referralOutboxes,
+  spec: referralOutboxSpec,
+  rules: [],
+  relations: [],
+}

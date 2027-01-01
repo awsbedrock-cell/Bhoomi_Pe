@@ -3,44 +3,45 @@
  * The platform importer reads the same list: one entry = one entity (model + rows + spec + rules).
  */
 import type { EntityMeta, EntityRecord } from '../lib/entity'
-import { accountMeta, accounts } from '../data/account'
-import { aiGuardrailMeta, aiGuardrails } from '../data/aiGuardrail'
-import { aiSuggestionMeta, aiSuggestions } from '../data/aiSuggestion'
+import type { BusinessRule } from '../lib/validation'
+import { accountMeta, accounts, accountRules } from '../data/account'
+import { aiGuardrailMeta, aiGuardrails, aiGuardrailRules } from '../data/aiGuardrail'
+import { aiSuggestionMeta, aiSuggestions, aiSuggestionRules } from '../data/aiSuggestion'
 import { analyticsEventMeta, analyticsEvents } from '../data/analyticsEvent'
-import { attributionClaimMeta, attributionClaims } from '../data/attributionClaim'
-import { attributionDisputeMeta, attributionDisputes } from '../data/attributionDispute'
+import { attributionClaimMeta, attributionClaims, attributionClaimRules } from '../data/attributionClaim'
+import { attributionDisputeMeta, attributionDisputes, attributionDisputeRules } from '../data/attributionDispute'
 import { auditLogMeta, auditLogs } from '../data/auditLog'
-import { boundaryGeometryMeta, boundaryGeometries } from '../data/boundaryGeometry'
-import { brokerMeta, brokers } from '../data/broker'
-import { brokerShareEventMeta, brokerShareEvents } from '../data/brokerShareEvent'
-import { buyerLeadMeta, buyerLeads } from '../data/buyerLead'
+import { boundaryGeometryMeta, boundaryGeometries, boundaryGeometryRules } from '../data/boundaryGeometry'
+import { brokerMeta, brokers, brokerRules } from '../data/broker'
+import { brokerShareEventMeta, brokerShareEvents, brokerShareEventRules } from '../data/brokerShareEvent'
+import { buyerLeadMeta, buyerLeads, buyerLeadRules } from '../data/buyerLead'
 import { buyerRequirementMeta, buyerRequirements } from '../data/buyerRequirement'
 import { commissionPayoutMeta, commissionPayouts } from '../data/commissionPayout'
-import { commissionRuleMeta, commissionRules } from '../data/commissionRule'
-import { completionItemMeta, completionItems } from '../data/completionItem'
-import { complaintMeta, complaints } from '../data/complaint'
-import { dealMeta, deals } from '../data/deal'
+import { commissionRuleMeta, commissionRules, commissionRuleRules } from '../data/commissionRule'
+import { completionItemMeta, completionItems, completionItemRules } from '../data/completionItem'
+import { complaintMeta, complaints, complaintRules } from '../data/complaint'
+import { dealMeta, deals, dealRules } from '../data/deal'
 import { demandSnapshotMeta, demandSnapshots } from '../data/demandSnapshot'
-import { documentAccessRequestMeta, documentAccessRequests } from '../data/documentAccessRequest'
+import { documentAccessRequestMeta, documentAccessRequests, documentAccessRequestRules } from '../data/documentAccessRequest'
 import { documentSharingRuleMeta, documentSharingRules } from '../data/documentSharingRule'
-import { employeeMeta, employees } from '../data/employee'
+import { employeeMeta, employees, employeeRules } from '../data/employee'
 import { fieldCheckTaskMeta, fieldCheckTasks } from '../data/fieldCheckTask'
 import { fieldReportMeta, fieldReports } from '../data/fieldReport'
 import { financingNeedMeta, financingNeeds } from '../data/financingNeed'
-import { geographyMeta, geographies } from '../data/geography'
+import { geographyMeta, geographies, geographyRules } from '../data/geography'
 import { interestLeadMeta, interestLeads } from '../data/interestLead'
 import { knowledgeArticleMeta, knowledgeArticles } from '../data/knowledgeArticle'
 import { leadFollowUpMeta, leadFollowUps } from '../data/leadFollowUp'
-import { listingMeta, listings } from '../data/listing'
-import { listingDocumentMeta, listingDocuments } from '../data/listingDocument'
-import { mediaAssetMeta, mediaAssets } from '../data/mediaAsset'
+import { listingMeta, listings, listingRules } from '../data/listing'
+import { listingDocumentMeta, listingDocuments, listingDocumentRules } from '../data/listingDocument'
+import { mediaAssetMeta, mediaAssets, mediaAssetRules } from '../data/mediaAsset'
 import { monitoringFieldTaskMeta, monitoringFieldTasks } from '../data/monitoringFieldTask'
-import { monitoringSubscriptionMeta, monitoringSubscriptions } from '../data/monitoringSubscription'
+import { monitoringSubscriptionMeta, monitoringSubscriptions, monitoringSubscriptionRules } from '../data/monitoringSubscription'
 import { moreInfoRequestMeta, moreInfoRequests } from '../data/moreInfoRequest'
-import { notificationMeta, notifications } from '../data/notification'
+import { notificationMeta, notifications, notificationRules } from '../data/notification'
 import { notifySubscriptionMeta, notifySubscriptions } from '../data/notifySubscription'
-import { paidServiceOrderMeta, paidServiceOrders } from '../data/paidServiceOrder'
-import { partnerMeta, partners } from '../data/partner'
+import { paidServiceOrderMeta, paidServiceOrders, paidServiceOrderRules } from '../data/paidServiceOrder'
+import { partnerMeta, partners, partnerRules } from '../data/partner'
 import { partnerIncidentMeta, partnerIncidents } from '../data/partnerIncident'
 import { partnerReferralMeta, partnerReferrals } from '../data/partnerReferral'
 import { paymentTransactionMeta, paymentTransactions } from '../data/paymentTransaction'
@@ -50,13 +51,13 @@ import { refundCaseMeta, refundCases } from '../data/refundCase'
 import { roadmapItemMeta, roadmapItems } from '../data/roadmapItem'
 import { routingSettingMeta, routingSettings } from '../data/routingSetting'
 import { roleMeta, roles } from '../data/role'
-import { savedListingMeta, savedListings } from '../data/savedListing'
-import { sellerMeta, sellers } from '../data/seller'
+import { savedListingMeta, savedListings, savedListingRules } from '../data/savedListing'
+import { sellerMeta, sellers, sellerRules } from '../data/seller'
 import { servicePackageMeta, servicePackages } from '../data/servicePackage'
-import { siteVisitMeta, siteVisits } from '../data/siteVisit'
+import { siteVisitMeta, siteVisits, siteVisitRules } from '../data/siteVisit'
 import { siteVisitChangeRequestMeta, siteVisitChangeRequests } from '../data/siteVisitChangeRequest'
-import { transactionMilestoneMeta, transactionMilestones } from '../data/transactionMilestone'
-import { trustContentMeta, trustContents } from '../data/trustContent'
+import { transactionMilestoneMeta, transactionMilestones, transactionMilestoneRules } from '../data/transactionMilestone'
+import { trustContentMeta, trustContents, trustContentRules } from '../data/trustContent'
 import { verificationDecisionMeta, verificationDecisions } from '../data/verificationDecision'
 import { verificationNextActionMeta, verificationNextActions } from '../data/verificationNextAction'
 
@@ -136,51 +137,52 @@ import { monitoringOutboxMeta, monitoringOutboxes } from '../data/monitoringOutb
 import { siteVisitAuditLogMeta, siteVisitAuditLogs } from '../data/siteVisitAuditLog'
 import { siteVisitIssueMeta, siteVisitIssues } from '../data/siteVisitIssue'
 import { siteVisitOutboxMeta, siteVisitOutboxes } from '../data/siteVisitOutbox'
-import { appSettingMeta, appSettings } from '../data/appSetting'
+import { appSettingMeta, appSettings, appSettingRules } from '../data/appSetting'
 import { inviteMeta, invites } from '../data/invite'
 import { screenMeta, screens } from '../data/screen'
 
-export type RegistryEntry = { meta: EntityMeta; rows: EntityRecord[] }
+/** `rules` run on every save, before the rules in meta that need today's date or compare two fields. */
+export type RegistryEntry = { meta: EntityMeta; rows: EntityRecord[]; rules?: BusinessRule[] }
 
 export const REGISTRY = {
-  account: { meta: accountMeta, rows: accounts as unknown as EntityRecord[] },
-  aiGuardrail: { meta: aiGuardrailMeta, rows: aiGuardrails as unknown as EntityRecord[] },
-  aiSuggestion: { meta: aiSuggestionMeta, rows: aiSuggestions as unknown as EntityRecord[] },
+  account: { meta: accountMeta, rules: accountRules, rows: accounts as unknown as EntityRecord[] },
+  aiGuardrail: { meta: aiGuardrailMeta, rules: aiGuardrailRules, rows: aiGuardrails as unknown as EntityRecord[] },
+  aiSuggestion: { meta: aiSuggestionMeta, rules: aiSuggestionRules, rows: aiSuggestions as unknown as EntityRecord[] },
   analyticsEvent: { meta: analyticsEventMeta, rows: analyticsEvents as unknown as EntityRecord[] },
-  attributionClaim: { meta: attributionClaimMeta, rows: attributionClaims as unknown as EntityRecord[] },
-  attributionDispute: { meta: attributionDisputeMeta, rows: attributionDisputes as unknown as EntityRecord[] },
+  attributionClaim: { meta: attributionClaimMeta, rules: attributionClaimRules, rows: attributionClaims as unknown as EntityRecord[] },
+  attributionDispute: { meta: attributionDisputeMeta, rules: attributionDisputeRules, rows: attributionDisputes as unknown as EntityRecord[] },
   auditLog: { meta: auditLogMeta, rows: auditLogs as unknown as EntityRecord[] },
-  boundaryGeometry: { meta: boundaryGeometryMeta, rows: boundaryGeometries as unknown as EntityRecord[] },
-  broker: { meta: brokerMeta, rows: brokers as unknown as EntityRecord[] },
-  brokerShareEvent: { meta: brokerShareEventMeta, rows: brokerShareEvents as unknown as EntityRecord[] },
-  buyerLead: { meta: buyerLeadMeta, rows: buyerLeads as unknown as EntityRecord[] },
+  boundaryGeometry: { meta: boundaryGeometryMeta, rules: boundaryGeometryRules, rows: boundaryGeometries as unknown as EntityRecord[] },
+  broker: { meta: brokerMeta, rules: brokerRules, rows: brokers as unknown as EntityRecord[] },
+  brokerShareEvent: { meta: brokerShareEventMeta, rules: brokerShareEventRules, rows: brokerShareEvents as unknown as EntityRecord[] },
+  buyerLead: { meta: buyerLeadMeta, rules: buyerLeadRules, rows: buyerLeads as unknown as EntityRecord[] },
   buyerRequirement: { meta: buyerRequirementMeta, rows: buyerRequirements as unknown as EntityRecord[] },
   commissionPayout: { meta: commissionPayoutMeta, rows: commissionPayouts as unknown as EntityRecord[] },
-  commissionRule: { meta: commissionRuleMeta, rows: commissionRules as unknown as EntityRecord[] },
-  completionItem: { meta: completionItemMeta, rows: completionItems as unknown as EntityRecord[] },
-  complaint: { meta: complaintMeta, rows: complaints as unknown as EntityRecord[] },
-  deal: { meta: dealMeta, rows: deals as unknown as EntityRecord[] },
+  commissionRule: { meta: commissionRuleMeta, rules: commissionRuleRules, rows: commissionRules as unknown as EntityRecord[] },
+  completionItem: { meta: completionItemMeta, rules: completionItemRules, rows: completionItems as unknown as EntityRecord[] },
+  complaint: { meta: complaintMeta, rules: complaintRules, rows: complaints as unknown as EntityRecord[] },
+  deal: { meta: dealMeta, rules: dealRules, rows: deals as unknown as EntityRecord[] },
   demandSnapshot: { meta: demandSnapshotMeta, rows: demandSnapshots as unknown as EntityRecord[] },
-  documentAccessRequest: { meta: documentAccessRequestMeta, rows: documentAccessRequests as unknown as EntityRecord[] },
+  documentAccessRequest: { meta: documentAccessRequestMeta, rules: documentAccessRequestRules, rows: documentAccessRequests as unknown as EntityRecord[] },
   documentSharingRule: { meta: documentSharingRuleMeta, rows: documentSharingRules as unknown as EntityRecord[] },
-  employee: { meta: employeeMeta, rows: employees as unknown as EntityRecord[] },
+  employee: { meta: employeeMeta, rules: employeeRules, rows: employees as unknown as EntityRecord[] },
   fieldCheckTask: { meta: fieldCheckTaskMeta, rows: fieldCheckTasks as unknown as EntityRecord[] },
   fieldReport: { meta: fieldReportMeta, rows: fieldReports as unknown as EntityRecord[] },
   financingNeed: { meta: financingNeedMeta, rows: financingNeeds as unknown as EntityRecord[] },
-  geography: { meta: geographyMeta, rows: geographies as unknown as EntityRecord[] },
+  geography: { meta: geographyMeta, rules: geographyRules, rows: geographies as unknown as EntityRecord[] },
   interestLead: { meta: interestLeadMeta, rows: interestLeads as unknown as EntityRecord[] },
   knowledgeArticle: { meta: knowledgeArticleMeta, rows: knowledgeArticles as unknown as EntityRecord[] },
   leadFollowUp: { meta: leadFollowUpMeta, rows: leadFollowUps as unknown as EntityRecord[] },
-  listing: { meta: listingMeta, rows: listings as unknown as EntityRecord[] },
-  listingDocument: { meta: listingDocumentMeta, rows: listingDocuments as unknown as EntityRecord[] },
-  mediaAsset: { meta: mediaAssetMeta, rows: mediaAssets as unknown as EntityRecord[] },
+  listing: { meta: listingMeta, rules: listingRules, rows: listings as unknown as EntityRecord[] },
+  listingDocument: { meta: listingDocumentMeta, rules: listingDocumentRules, rows: listingDocuments as unknown as EntityRecord[] },
+  mediaAsset: { meta: mediaAssetMeta, rules: mediaAssetRules, rows: mediaAssets as unknown as EntityRecord[] },
   monitoringFieldTask: { meta: monitoringFieldTaskMeta, rows: monitoringFieldTasks as unknown as EntityRecord[] },
-  monitoringSubscription: { meta: monitoringSubscriptionMeta, rows: monitoringSubscriptions as unknown as EntityRecord[] },
+  monitoringSubscription: { meta: monitoringSubscriptionMeta, rules: monitoringSubscriptionRules, rows: monitoringSubscriptions as unknown as EntityRecord[] },
   moreInfoRequest: { meta: moreInfoRequestMeta, rows: moreInfoRequests as unknown as EntityRecord[] },
-  notification: { meta: notificationMeta, rows: notifications as unknown as EntityRecord[] },
+  notification: { meta: notificationMeta, rules: notificationRules, rows: notifications as unknown as EntityRecord[] },
   notifySubscription: { meta: notifySubscriptionMeta, rows: notifySubscriptions as unknown as EntityRecord[] },
-  paidServiceOrder: { meta: paidServiceOrderMeta, rows: paidServiceOrders as unknown as EntityRecord[] },
-  partner: { meta: partnerMeta, rows: partners as unknown as EntityRecord[] },
+  paidServiceOrder: { meta: paidServiceOrderMeta, rules: paidServiceOrderRules, rows: paidServiceOrders as unknown as EntityRecord[] },
+  partner: { meta: partnerMeta, rules: partnerRules, rows: partners as unknown as EntityRecord[] },
   partnerIncident: { meta: partnerIncidentMeta, rows: partnerIncidents as unknown as EntityRecord[] },
   partnerReferral: { meta: partnerReferralMeta, rows: partnerReferrals as unknown as EntityRecord[] },
   paymentTransaction: { meta: paymentTransactionMeta, rows: paymentTransactions as unknown as EntityRecord[] },
@@ -190,13 +192,13 @@ export const REGISTRY = {
   roadmapItem: { meta: roadmapItemMeta, rows: roadmapItems as unknown as EntityRecord[] },
   routingSetting: { meta: routingSettingMeta, rows: routingSettings as unknown as EntityRecord[] },
   role: { meta: roleMeta, rows: roles as unknown as EntityRecord[] },
-  savedListing: { meta: savedListingMeta, rows: savedListings as unknown as EntityRecord[] },
-  seller: { meta: sellerMeta, rows: sellers as unknown as EntityRecord[] },
+  savedListing: { meta: savedListingMeta, rules: savedListingRules, rows: savedListings as unknown as EntityRecord[] },
+  seller: { meta: sellerMeta, rules: sellerRules, rows: sellers as unknown as EntityRecord[] },
   servicePackage: { meta: servicePackageMeta, rows: servicePackages as unknown as EntityRecord[] },
-  siteVisit: { meta: siteVisitMeta, rows: siteVisits as unknown as EntityRecord[] },
+  siteVisit: { meta: siteVisitMeta, rules: siteVisitRules, rows: siteVisits as unknown as EntityRecord[] },
   siteVisitChangeRequest: { meta: siteVisitChangeRequestMeta, rows: siteVisitChangeRequests as unknown as EntityRecord[] },
-  transactionMilestone: { meta: transactionMilestoneMeta, rows: transactionMilestones as unknown as EntityRecord[] },
-  trustContent: { meta: trustContentMeta, rows: trustContents as unknown as EntityRecord[] },
+  transactionMilestone: { meta: transactionMilestoneMeta, rules: transactionMilestoneRules, rows: transactionMilestones as unknown as EntityRecord[] },
+  trustContent: { meta: trustContentMeta, rules: trustContentRules, rows: trustContents as unknown as EntityRecord[] },
   verificationDecision: { meta: verificationDecisionMeta, rows: verificationDecisions as unknown as EntityRecord[] },
   verificationNextAction: { meta: verificationNextActionMeta, rows: verificationNextActions as unknown as EntityRecord[] },
   documentAuditLog: { meta: documentAuditLogMeta, rows: documentAuditLogs as unknown as EntityRecord[] },
@@ -275,7 +277,7 @@ export const REGISTRY = {
   siteVisitAuditLog: { meta: siteVisitAuditLogMeta, rows: siteVisitAuditLogs as unknown as EntityRecord[] },
   siteVisitIssue: { meta: siteVisitIssueMeta, rows: siteVisitIssues as unknown as EntityRecord[] },
   siteVisitOutbox: { meta: siteVisitOutboxMeta, rows: siteVisitOutboxes as unknown as EntityRecord[] },
-  appSetting: { meta: appSettingMeta, rows: appSettings as unknown as EntityRecord[] },
+  appSetting: { meta: appSettingMeta, rules: appSettingRules, rows: appSettings as unknown as EntityRecord[] },
   invite: { meta: inviteMeta, rows: invites as unknown as EntityRecord[] },
   screen: { meta: screenMeta, rows: screens as unknown as EntityRecord[] },
 } satisfies Record<string, RegistryEntry>
@@ -288,4 +290,8 @@ export function metaOf(key: string): EntityMeta {
   const entry = (REGISTRY as Record<string, RegistryEntry>)[key]
   if (!entry) throw new Error(`Unknown entity: ${key}`)
   return entry.meta
+}
+
+export function rulesOf(key: string): BusinessRule[] {
+  return (REGISTRY as Record<string, RegistryEntry>)[key]?.rules ?? []
 }

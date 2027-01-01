@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type DocumentDeliveryEvent = {
   id: string
@@ -23,6 +24,7 @@ export const documentDeliveryEventSpec: EntitySpec = {
   watermarkFilePath: { label: "Watermark file path", required: true },
   signedUrlExpiresAt: { label: "Signed url expires at", required: true },
   deliveredAt: { label: "Delivered at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const documentDeliveryEventMeta: EntityMeta = {
@@ -51,3 +53,15 @@ export const documentDeliveryEvents: DocumentDeliveryEvent[] = [
   { id: "dde-002", requestId: "dar-002", documentId: "doc-002", buyerId: "acc-002", watermarkFilePath: "gs://bhoomipe-private/documentdeliveryevent/dde-002.pdf", signedUrlExpiresAt: "2026-12-04T09:15:00.000Z", deliveredAt: "2026-12-04T09:15:00.000Z" },
   { id: "dde-003", requestId: "dar-003", documentId: "doc-003", buyerId: "acc-003", watermarkFilePath: "gs://bhoomipe-private/documentdeliveryevent/dde-003.pdf", signedUrlExpiresAt: "2026-12-11T11:40:00.000Z", deliveredAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<DocumentDeliveryEvent> = {
+  name: 'documentDeliveryEvent',
+  rows: documentDeliveryEvents,
+  spec: documentDeliveryEventSpec,
+  rules: [],
+  relations: [
+    { field: 'requestId', to: 'documentAccessRequest' },
+    { field: 'documentId', to: 'listingDocument' },
+    { field: 'buyerId', to: 'account' },
+  ],
+}

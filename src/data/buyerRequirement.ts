@@ -1,6 +1,7 @@
 /** BuyerRequirement — one structured requirement per lead, captured by support (CRM — Lead Capture, Qualification & Matching BR-001). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const LAND_PURPOSES = ['RESIDENTIAL', 'AGRICULTURAL', 'COMMERCIAL', 'INVESTMENT'] as const
 export const TIMELINES = ['IMMEDIATE', 'THREE_MONTHS', 'SIX_MONTHS', 'ONE_YEAR', 'FLEXIBLE'] as const
@@ -33,6 +34,11 @@ export const buyerRequirementSpec: EntitySpec = {
   timeline: { label: 'Timeline', enum: TIMELINES },
   familyDecisionStatus: { label: 'Decision maker', enum: FAMILY_DECISION },
   financingNeeded: { label: 'Financing needed', enum: ['YES', 'NO', 'NOT_SURE'] },
+  id: { label: 'Id', required: true },
+  preferredDistrict: { label: 'Preferred district' },
+  preferredTaluk: { label: 'Preferred taluk' },
+  additionalDistricts: { label: 'Additional districts' },
+  matchedListingIds: { label: 'Matched listing ids' },
 }
 
 export const buyerRequirementMeta: EntityMeta = {
@@ -70,3 +76,17 @@ export const buyerRequirements: BuyerRequirement[] = [
   { id: 'req-001', leadId: 'led-001', preferredDistrict: 'geo-khordha', preferredTaluk: 'geo-jatni', additionalDistricts: ['geo-cuttack'], budgetMin: 3500000, budgetMax: 5000000, landPurpose: 'AGRICULTURAL', landSizeMinAcres: 2, landSizeMaxAcres: 4, timeline: 'THREE_MONTHS', familyDecisionStatus: 'FAMILY_INVOLVED', financingNeeded: 'NOT_SURE', matchedListingIds: ['lst-001'] },
   { id: 'req-002', leadId: 'led-002', preferredDistrict: 'geo-khordha', preferredTaluk: 'geo-bhubaneswar', additionalDistricts: [], budgetMin: 6000000, budgetMax: 9000000, landPurpose: 'RESIDENTIAL', landSizeMinAcres: 0.3, landSizeMaxAcres: 0.6, timeline: 'IMMEDIATE', familyDecisionStatus: 'SOLO', financingNeeded: 'YES', matchedListingIds: ['lst-002'] },
 ]
+
+export const entity: Entity<BuyerRequirement> = {
+  name: 'buyerRequirement',
+  rows: buyerRequirements,
+  spec: buyerRequirementSpec,
+  rules: [],
+  relations: [
+    { field: 'leadId', to: 'buyerLead' },
+    { field: 'preferredDistrict', to: 'geography' },
+    { field: 'preferredTaluk', to: 'geography' },
+    { field: 'additionalDistricts', to: 'geography' },
+    { field: 'matchedListingIds', to: 'listing' },
+  ],
+}

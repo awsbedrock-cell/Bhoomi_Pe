@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type FieldReportPhoto = {
   id: string
@@ -35,6 +36,7 @@ export const fieldReportPhotoSpec: EntitySpec = {
   duplicateOfPhotoId: { label: "Duplicate of photo" },
   retentionUntil: { label: "Retention until", required: true },
   purgedAt: { label: "Purged at" },
+  id: { label: 'Id', required: true },
 }
 
 export const fieldReportPhotoMeta: EntityMeta = {
@@ -69,3 +71,14 @@ export const fieldReportPhotos: FieldReportPhoto[] = [
   { id: "frp2-002", reportId: "frp-002", gcsPath: "gs://bhoomipe-private/fieldreportphoto/frp2-002.pdf", geoLat: 12.18, geoLng: 76.65, geoAccuracyM: 0.64, capturedAt: "2026-12-04T09:15:00.000Z", sha256: "Field report photo sha256 2", sizeBytes: 2, contentType: "Field report photo content type 2", duplicateOfPhotoId: "frp2-002", retentionUntil: "2026-12-04", purgedAt: "2026-12-04T09:15:00.000Z" },
   { id: "frp2-003", reportId: "frp-003", gcsPath: "gs://bhoomipe-private/fieldreportphoto/frp2-003.pdf", geoLat: 16.31, geoLng: 80.44, geoAccuracyM: 0.91, capturedAt: "2026-12-11T11:40:00.000Z", sha256: "Field report photo sha256 3", sizeBytes: 0, contentType: "Field report photo content type 3", duplicateOfPhotoId: "frp2-003", retentionUntil: "2026-12-11", purgedAt: "" },
 ]
+
+export const entity: Entity<FieldReportPhoto> = {
+  name: 'fieldReportPhoto',
+  rows: fieldReportPhotos,
+  spec: fieldReportPhotoSpec,
+  rules: [],
+  relations: [
+    { field: 'reportId', to: 'fieldReport' },
+    { field: 'duplicateOfPhotoId', to: 'fieldReportPhoto' },
+  ],
+}

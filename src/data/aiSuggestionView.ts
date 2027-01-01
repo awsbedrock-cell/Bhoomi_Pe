@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type AiSuggestionView = {
   id: string
@@ -17,6 +18,7 @@ export const aiSuggestionViewSpec: EntitySpec = {
   suggestionId: { label: "Suggestion", required: true },
   userId: { label: "User", required: true },
   firstViewedAt: { label: "First viewed at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const aiSuggestionViewMeta: EntityMeta = {
@@ -42,3 +44,14 @@ export const aiSuggestionViews: AiSuggestionView[] = [
   { id: "asv-002", suggestionId: "ai-002", userId: "acc-002", firstViewedAt: "2026-12-04T09:15:00.000Z" },
   { id: "asv-003", suggestionId: "ai-003", userId: "acc-003", firstViewedAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<AiSuggestionView> = {
+  name: 'aiSuggestionView',
+  rows: aiSuggestionViews,
+  spec: aiSuggestionViewSpec,
+  rules: [],
+  relations: [
+    { field: 'suggestionId', to: 'aiSuggestion' },
+    { field: 'userId', to: 'account' },
+  ],
+}

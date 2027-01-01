@@ -1,6 +1,7 @@
 /** TransactionMilestone — booking-to-registration tracker; BhoomiPe holds no escrow in Phase 1 (Booking-to-Registration Milestone Tracker). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const MILESTONE_STAGES = ['INTERESTED', 'SITE_VISIT_DONE', 'NEGOTIATION', 'BOOKING_INITIATED', 'AGREEMENT', 'REGISTERED', 'CLOSED', 'DROPPED'] as const
 export const DROP_REASONS = ['PRICE_MISMATCH', 'DOCUMENT_ISSUE', 'FAMILY_DECISION', 'FINANCING_FAILED', 'BOUGHT_ELSEWHERE', 'SELLER_WITHDREW', 'OTHER'] as const
@@ -47,6 +48,22 @@ export const transactionMilestoneSpec: EntitySpec = {
   agreedOn: { label: 'Agreed on', type: 'date' },
   priceDisputeNote: { label: 'What is wrong with the price?', max: 500 },
   ownerKycRef: { label: 'Owner KYC reference (masked)', max: 40 },
+  id: { label: 'Id', required: true },
+  buyerId: { label: 'Buyer' },
+  brokerAttributionId: { label: 'Broker attribution' },
+  stage: { label: 'Stage', enum: MILESTONE_STAGES },
+  stale: { label: 'Stale' },
+  blockers: { label: 'Blockers' },
+  documentGate: { label: 'Document gate', enum: GATE_RESULTS },
+  disputeGate: { label: 'Dispute gate', enum: GATE_RESULTS },
+  visitGate: { label: 'Visit gate', enum: GATE_RESULTS },
+  paymentGate: { label: 'Payment gate', enum: GATE_RESULTS },
+  estimatedNextContact: { label: 'Estimated next contact' },
+  agreedPriceRecordedBy: { label: 'Agreed price recorded by' },
+  priceDisputed: { label: 'Price disputed' },
+  ownerKycStatus: { label: 'Owner kyc status' },
+  createdAt: { label: 'Created at', type: 'date' },
+  updatedAt: { label: 'Updated at', type: 'date' },
 }
 
 const STAFF = ['SUPPORT', 'ADMIN'] as const
@@ -114,7 +131,6 @@ export const transactionMilestoneMeta: EntityMeta = {
     { action: 'drop', label: 'Drop deal', from: ['INTERESTED', 'SITE_VISIT_DONE', 'NEGOTIATION', 'BOOKING_INITIATED', 'AGREEMENT', 'REGISTERED'], to: 'DROPPED', actors: STAFF, inputs: ['dropReason', ...stepInputs], guards: [{ field: 'dropReason', op: 'truthy', message: 'Pick a drop reason' }, ...stepGuards], set: stamp, tone: 'danger', prdRef: 'Milestone: DROPPED is terminal and needs drop_reason' },
   ],
   rules: [
-    { kind: 'guard', id: 'ms-drop-reason', when: [{ field: 'stage', op: 'eq', value: 'DROPPED' }], require: [{ field: 'dropReason', op: 'truthy' }], message: 'A dropped deal needs a drop reason', prdRef: 'TransactionMilestone.drop_reason' },
     { kind: 'compute', id: 'ms-stale', field: 'staleLabel', label: 'Stale (30 days, no update)', cases: [{ when: [{ field: 'stage', op: 'notIn', value: ['CLOSED', 'DROPPED'] }, { field: 'updatedAt', op: 'olderThanDays', value: 30 }], value: { literal: 'Stale' } }], otherwise: { literal: 'Active' }, prdRef: 'Milestone FR-007' },
     { kind: 'compute', id: 'ms-buyer-label', field: 'buyerStageLabel', label: 'Stage (buyer view)', cases: [
       { when: [{ field: 'stage', op: 'eq', value: 'INTERESTED' }], value: { literal: 'Interest registered' } },
@@ -138,3 +154,34 @@ export const transactionMilestones: TransactionMilestone[] = [
   { id: 'mil-005', leadId: 'led-010', listingId: 'lst-015', buyerId: 'acc-020', brokerAttributionId: '', stage: 'BOOKING_INITIATED', stale: false, note: 'Price agreed; booking checks running.', nextAction: 'Collect owner KYC for the deal', nextActionOwner: 'Support', dropReason: '', blockers: [], documentGate: 'PASS', disputeGate: 'PASS', visitGate: 'PASS', paymentGate: 'BLOCKED', estimatedNextContact: '2026-12-20T06:00:00.000Z', agreedPriceInr: 4650000, agreedOn: '2026-12-15', agreedPriceRecordedBy: 'Owner', priceDisputed: false, priceDisputeNote: '', ownerKycStatus: 'NOT_CAPTURED', ownerKycRef: '', createdAt: '2026-11-30T06:00:00.000Z', updatedAt: '2026-11-22T06:00:00.000Z' },
   { id: 'mil-006', leadId: 'led-011', listingId: 'lst-016', buyerId: 'acc-021', brokerAttributionId: '', stage: 'INTERESTED', stale: false, note: 'Buyer wants to book after one more visit.', nextAction: 'Schedule second visit', nextActionOwner: 'Support', dropReason: '', blockers: [], documentGate: 'WARN', disputeGate: 'PASS', visitGate: 'PASS', paymentGate: 'BLOCKED', estimatedNextContact: '2026-12-20T06:00:00.000Z', agreedPriceInr: null, agreedOn: '', agreedPriceRecordedBy: '', priceDisputed: false, priceDisputeNote: '', ownerKycStatus: 'NOT_CAPTURED', ownerKycRef: '', createdAt: '2026-12-01T06:00:00.000Z', updatedAt: '2026-11-10T06:00:00.000Z' },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in transactionMilestoneMeta.rules. */
+export const transactionMilestoneRules: BusinessRule[] = [
+  {
+    id: 'ms-drop-reason',
+    type: 'guard',
+    entity: 'transactionMilestone',
+    description: 'TransactionMilestone.drop_reason',
+    priority: 100,
+    when: { any: [{ not: { field: 'stage', op: 'eq', value: 'DROPPED' } }, { field: 'dropReason', op: 'notEmpty' }] },
+    field: 'dropReason',
+    message: 'A dropped deal needs a drop reason',
+    tests: [
+      { input: { stage: 'DROPPED', dropReason: '' }, expectErrors: ['dropReason'] },
+      { input: { stage: 'DROPPED', dropReason: 'x' } },
+    ],
+  },
+]
+
+export const entity: Entity<TransactionMilestone> = {
+  name: 'transactionMilestone',
+  rows: transactionMilestones,
+  spec: transactionMilestoneSpec,
+  rules: transactionMilestoneRules,
+  relations: [
+    { field: 'leadId', to: 'buyerLead' },
+    { field: 'listingId', to: 'listing' },
+    { field: 'buyerId', to: 'account' },
+    { field: 'brokerAttributionId', to: 'attributionClaim' },
+  ],
+}

@@ -1,6 +1,7 @@
 /** PaymentTransaction — every payment attempt with a transaction ID and a result (Paid Services FR-002, FR-003, FR-005). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const TXN_STATUSES = ['CREATED', 'PENDING', 'SUCCESS', 'FAILED'] as const
 
@@ -48,6 +49,10 @@ export const paymentTransactionSpec: EntitySpec = {
   initiatedAt: { label: "Initiated at" },
   completedAt: { label: "Completed at" },
   lastCheckedAt: { label: "Last checked at" },
+  id: { label: 'Id', required: true },
+  status: { label: 'Status', enum: TXN_STATUSES },
+  duplicateOf: { label: 'Duplicate of' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 export const paymentTransactionMeta: EntityMeta = {
@@ -96,3 +101,14 @@ export const paymentTransactions: PaymentTransaction[] = [
   { id: 'txn-003', orderId: 'pso-002', gatewayRef: 'PAY_7Z1M4C3', amountInr: 999, status: 'SUCCESS', duplicateOf: 'txn-002', createdAt: '2026-11-26T09:01:30.000Z', attemptNo: 0, amountMinor: 99900, currency: "INR", gateway: "Payment transaction gateway 3", gatewayOrderId: "Payment transaction gateway order id 3", gatewayPaymentId: "", idempotencyKey: "txn-003-idempo", failureCode: "PAY-03", flags: "[]", isDuplicate: false, disputeStatus: "WON", refundedMinor: 99900, initiatedAt: "2026-12-11T11:40:00.000Z", completedAt: "", lastCheckedAt: "" },
   { id: 'txn-004', orderId: 'pso-004', gatewayRef: 'PAY_5R8D2W7', amountInr: 4800, status: 'SUCCESS', duplicateOf: '', createdAt: '2026-11-12T06:00:00.000Z', attemptNo: 1, amountMinor: 480000, currency: "INR", gateway: "Payment transaction gateway 4", gatewayOrderId: "Payment transaction gateway order id 4", gatewayPaymentId: "", idempotencyKey: "txn-004-idempo", failureCode: "PAY-04", flags: "[]", isDuplicate: true, disputeStatus: "LOST", refundedMinor: 480000, initiatedAt: "2026-12-16T07:05:00.000Z", completedAt: "2026-12-16T07:05:00.000Z", lastCheckedAt: "2026-12-16T07:05:00.000Z" },
 ]
+
+export const entity: Entity<PaymentTransaction> = {
+  name: 'paymentTransaction',
+  rows: paymentTransactions,
+  spec: paymentTransactionSpec,
+  rules: [],
+  relations: [
+    { field: 'orderId', to: 'paidServiceOrder' },
+    { field: 'duplicateOf', to: 'paymentTransaction' },
+  ],
+}

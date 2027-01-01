@@ -4,8 +4,9 @@
  * Site visit settings, Monitoring settings, Broker settings, 12-month number check) but defines no table.
  * TODO(real): engineering decides where these live (config service or table).
  */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type AppSetting = {
   id: string
@@ -29,6 +30,10 @@ export const appSettingSpec: EntitySpec = {
   monitoringPlansPerAgent: { label: 'Monitoring plans one field person can look after', type: 'number', required: true, min: 1, max: 200 },
   brokerClaimsPerDay: { label: 'Broker claims allowed per day', type: 'number', required: true, min: 1, max: 100 },
   staffSessionHours: { label: 'Staff session length (hours)', type: 'number', required: true, min: 1, max: 24 },
+  id: { label: 'Id', required: true },
+  signupsOpen: { label: 'Signups open' },
+  updatedBy: { label: 'Updated by' },
+  updatedAt: { label: 'Updated at', type: 'date' },
 }
 
 export const appSettingMeta: EntityMeta = {
@@ -52,7 +57,6 @@ export const appSettingMeta: EntityMeta = {
   ],
   transitions: [],
   rules: [
-    { kind: 'set', id: 'set-stamp', when: [], set: { updatedAt: { now: true } }, prdRef: 'Every setting change is recorded with who and when' },
   ],
   prd: ['user-onboarding-and-roles', 'site-visit-coordination', 'remote-monitoring-operations', 'broker-source-attribution'],
   idPrefix: 'set',
@@ -61,3 +65,29 @@ export const appSettingMeta: EntityMeta = {
 export const appSettings: AppSetting[] = [
   { id: 'set-001', signupsOpen: true, reverifyMonths: 12, visitWindowDays: 14, visitUnconfirmedFlagHours: 24, visitNoOutcomeFlagHours: 48, monitoringPlansPerAgent: 40, brokerClaimsPerDay: 10, staffSessionHours: 12, updatedBy: 'emp-001', updatedAt: '2026-12-01T05:00:00.000Z' },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in appSettingMeta.rules. */
+export const appSettingRules: BusinessRule[] = [
+  {
+    id: 'set-stamp',
+    type: 'set',
+    entity: 'appSetting',
+    description: 'Every setting change is recorded with who and when',
+    priority: 10,
+    field: 'updatedAt',
+    formula: 'ctx.now',
+    tests: [
+      { input: {  }, ctx: { now: '2026-12-20T04:30:00.000Z' }, expectPatch: { updatedAt: '2026-12-20T04:30:00.000Z' } },
+    ],
+  },
+]
+
+export const entity: Entity<AppSetting> = {
+  name: 'appSetting',
+  rows: appSettings,
+  spec: appSettingSpec,
+  rules: appSettingRules,
+  relations: [
+    { field: 'updatedBy', to: 'employee' },
+  ],
+}

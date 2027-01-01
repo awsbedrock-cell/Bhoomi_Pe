@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const HANDOFF_ACCESS_LOG_EVENTS = ['LINK_SENT', 'OTP_SENT', 'OTP_FAILED', 'OPENED', 'ACKNOWLEDGED', 'EXPIRED', 'REVOKED'] as const
 
@@ -21,6 +22,7 @@ export const handoffAccessLogSpec: EntitySpec = {
   event: { label: "Event", required: true, enum: HANDOFF_ACCESS_LOG_EVENTS },
   networkPrefix: { label: "Network prefix" },
   occurredAt: { label: "Occurred at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const handoffAccessLogMeta: EntityMeta = {
@@ -47,3 +49,13 @@ export const handoffAccessLogs: HandoffAccessLog[] = [
   { id: "hal-002", packetId: "hpa-002", event: "OTP_SENT", networkPrefix: "", occurredAt: "2026-12-04T09:15:00.000Z" },
   { id: "hal-003", packetId: "hpa-003", event: "OTP_FAILED", networkPrefix: "", occurredAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<HandoffAccessLog> = {
+  name: 'handoffAccessLog',
+  rows: handoffAccessLogs,
+  spec: handoffAccessLogSpec,
+  rules: [],
+  relations: [
+    { field: 'packetId', to: 'handoffPacket' },
+  ],
+}

@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const COMPLAINT_LINK_RECORD_TYPES = ['LISTING', 'PAID_SERVICE_ORDER', 'SITE_VISIT', 'ATTRIBUTION_DISPUTE', 'DOCUMENT_ACCESS_REQUEST', 'USER'] as const
 export const COMPLAINT_LINK_SOURCES = ['AUTO', 'MANUAL'] as const
@@ -26,6 +27,7 @@ export const complaintLinkSpec: EntitySpec = {
   source: { label: "Source", required: true, enum: COMPLAINT_LINK_SOURCES },
   linkedBy: { label: "Linked by" },
   linkedAt: { label: "Linked at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const complaintLinkMeta: EntityMeta = {
@@ -54,3 +56,14 @@ export const complaintLinks: ComplaintLink[] = [
   { id: "clo-002", complaintId: "cmp-002", recordType: "PAID_SERVICE_ORDER", recordId: "rec-002", source: "MANUAL", linkedBy: "emp-002", linkedAt: "2026-12-04T09:15:00.000Z" },
   { id: "clo-003", complaintId: "cmp-003", recordType: "SITE_VISIT", recordId: "rec-003", source: "AUTO", linkedBy: "emp-003", linkedAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<ComplaintLink> = {
+  name: 'complaintLink',
+  rows: complaintLinks,
+  spec: complaintLinkSpec,
+  rules: [],
+  relations: [
+    { field: 'complaintId', to: 'complaint' },
+    { field: 'linkedBy', to: 'employee' },
+  ],
+}

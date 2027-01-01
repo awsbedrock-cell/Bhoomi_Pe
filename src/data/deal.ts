@@ -1,6 +1,7 @@
 /** Deal — broker-facing deal stage and commission status; brokers read, staff move (Broker Deal & Commission Dashboard). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const DEAL_STAGES = ['LEAD', 'VISIT_REQUESTED', 'VISIT_COMPLETED', 'NEGOTIATION', 'BOOKING', 'DROPPED', 'DISPUTED'] as const
 export const DEAL_STATUSES = ['ACTIVE', 'ON_HOLD', 'DROPPED', 'COMPLETED'] as const
@@ -28,6 +29,13 @@ export const dealSpec: EntitySpec = {
   listingId: { label: 'Listing', required: true },
   internalNotes: { label: 'Internal notes', max: 2000 },
   lastUpdatedByAdminId: { label: "Last updated by admin" },
+  id: { label: 'Id', required: true },
+  stage: { label: 'Stage', enum: DEAL_STAGES },
+  previousStage: { label: 'Previous stage' },
+  status: { label: 'Status', enum: DEAL_STATUSES },
+  commissionStatus: { label: 'Commission status', enum: COMMISSION_STATUSES },
+  blockerCategory: { label: 'Blocker category', enum: BLOCKER_CATEGORIES },
+  updatedAt: { label: 'Updated at', type: 'date' },
 }
 
 const STAFF = ['ADMIN', 'SUPPORT'] as const
@@ -65,7 +73,6 @@ export const dealMeta: EntityMeta = {
     { action: 'dispute_resolved', label: 'Dispute resolved (restore stage)', from: ['DISPUTED'], to: { field: 'previousStage' }, actors: ['ADMIN'], set: { ...stamp, blockerCategory: { literal: '' } }, prdRef: 'Deal Dashboard §17 (via UC-10)' },
   ],
   rules: [
-    { kind: 'guard', id: 'deal-paid-needs-booking', when: [{ field: 'commissionStatus', op: 'eq', value: 'PAID' }], require: [{ field: 'stage', op: 'eq', value: 'BOOKING' }], message: 'Commission can be paid only on a booked deal', prdRef: 'Commission status transitions' },
     { kind: 'compute', id: 'deal-broker-stage', field: 'brokerStageLabel', label: 'Stage', cases: [
       { when: [{ field: 'stage', op: 'eq', value: 'LEAD' }], value: { literal: 'Lead' } },
       { when: [{ field: 'stage', op: 'in', value: ['VISIT_REQUESTED', 'VISIT_COMPLETED'] }], value: { literal: 'Visit' } },
@@ -85,3 +92,33 @@ export const deals: Deal[] = [
   { id: 'del-004', attributionClaimId: 'clm-007', brokerId: 'brk-004', listingId: 'lst-015', stage: 'NEGOTIATION', previousStage: '', status: 'ACTIVE', commissionStatus: 'PENDING_RULE', blockerCategory: '', internalNotes: 'Buyer engaged; follow up weekly.', updatedAt: '2026-12-15T06:00:00.000Z', lastUpdatedByAdminId: "" },
   { id: 'del-006', attributionClaimId: 'clm-009', brokerId: 'brk-006', listingId: 'lst-019', stage: 'NEGOTIATION', previousStage: '', status: 'ACTIVE', commissionStatus: 'PENDING_RULE', blockerCategory: '', internalNotes: 'Buyer engaged; follow up weekly.', updatedAt: '2026-12-13T06:00:00.000Z', lastUpdatedByAdminId: "" },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in dealMeta.rules. */
+export const dealRules: BusinessRule[] = [
+  {
+    id: 'deal-paid-needs-booking',
+    type: 'guard',
+    entity: 'deal',
+    description: 'Commission status transitions',
+    priority: 100,
+    when: { any: [{ not: { field: 'commissionStatus', op: 'eq', value: 'PAID' } }, { field: 'stage', op: 'eq', value: 'BOOKING' }] },
+    field: 'stage',
+    message: 'Commission can be paid only on a booked deal',
+    tests: [
+      { input: { commissionStatus: 'PAID', stage: 'BOOKING_OTHER' }, expectErrors: ['stage'] },
+      { input: { commissionStatus: 'PAID', stage: 'BOOKING' } },
+    ],
+  },
+]
+
+export const entity: Entity<Deal> = {
+  name: 'deal',
+  rows: deals,
+  spec: dealSpec,
+  rules: dealRules,
+  relations: [
+    { field: 'attributionClaimId', to: 'attributionClaim' },
+    { field: 'brokerId', to: 'broker' },
+    { field: 'listingId', to: 'listing' },
+  ],
+}

@@ -3,6 +3,7 @@
  * Colors live in src/tokens.css. Real contact values come from env (see .env.example).
  */
 import { env } from './env'
+import { nowMs } from '../lib/clock'
 export const brand = {
   name: 'BhoomiPe',
   /** Wordmark split: first part in logo blue, second in logo orange. */
@@ -16,7 +17,7 @@ export const brand = {
   /** Short mark shown when the logo image cannot load. */
   mark: 'BP',
   company: 'Avihs AI',
-  copyright: `Copyright © ${new Date().getFullYear()} BhoomiPe - Avihs AI.`,
+  copyright: `Copyright © ${new Date(nowMs()).getFullYear()} BhoomiPe - Avihs AI.`,
   phase: 'Phase 1',
   /** TODO(real): support contact values — empty until the business supplies them. */
   supportPhone: env.supportPhone,

@@ -14,6 +14,7 @@ import { TERMS_VERSION } from '../data/account'
 import { COMPLETION_BANDS } from '../data/completionItem'
 import { HOLDING_REASONS, REPORT_REASONS, REPORT_TO_TYPE, REPORTS_PER_DAY } from '../data/complaint'
 import { DUPLICATE_WINDOW_HOURS, SPAM_LIMIT_PER_HOUR } from '../data/buyerLead'
+import { nowIso, nowMs } from '../lib/clock'
 
 export type HubInput = {
   actionType: string
@@ -74,14 +75,14 @@ export function overrideRouting(lead: EntityRecord, brokerId: string, reason: st
   const b = db.get('broker', brokerId)
   if (!b || !b.isVerified) return fail([S.workflows.overrideVerified])
   const tried = (lead.triedBrokerIds as string[] | undefined) ?? []
-  const res = db.update('buyerLead', lead.id, { routedBrokerId: b.id, triedBrokerIds: [...tried, b.id], routingReason: fill(S.workflows.whyOverride, { who: actor.label, reason: reason.trim() }), brokerRespondBy: respondBy(new Date()).toISOString(), brokerRespondedAt: '' }, actor)
+  const res = db.update('buyerLead', lead.id, { routedBrokerId: b.id, triedBrokerIds: [...tried, b.id], routingReason: fill(S.workflows.whyOverride, { who: actor.label, reason: reason.trim() }), brokerRespondBy: respondBy(new Date(nowMs())).toISOString(), brokerRespondedAt: '' }, actor)
   if (res.ok) db.notify({ recipientBrokerId: b.id, title: S.workflows.leadRoutedTitle, body: String(lead.name), link: '/broker' })
   return res
 }
 
 /** Broker marks a routed lead as contacted (Lead Routing PD-005). */
 export function markLeadContacted(lead: EntityRecord, actor: Actor): WriteResult {
-  return db.update('buyerLead', lead.id, { brokerRespondedAt: new Date().toISOString() }, actor)
+  return db.update('buyerLead', lead.id, { brokerRespondedAt: nowIso() }, actor)
 }
 
 /**
@@ -96,13 +97,13 @@ export function moveMissedLead(lead: EntityRecord, actor: Actor): WriteResult {
     db.notify({ recipientRole: 'SUPPORT', title: S.workflows.noNextBrokerTitle, body: fill(S.workflows.noNextBrokerBody, { lead: String(lead.name) }), link: '/admin/crm' })
     return db.update('buyerLead', lead.id, { adminNote: S.workflows.noNextBrokerNote }, actor)
   }
-  const res = db.update('buyerLead', lead.id, { routedBrokerId: next.id, triedBrokerIds: [...tried, next.id], routingReason: `${S.workflows.whyMoved} ${routingWhy(listing as EntityRecord, next)}`, brokerRespondBy: respondBy(new Date()).toISOString(), brokerRespondedAt: '' }, actor)
+  const res = db.update('buyerLead', lead.id, { routedBrokerId: next.id, triedBrokerIds: [...tried, next.id], routingReason: `${S.workflows.whyMoved} ${routingWhy(listing as EntityRecord, next)}`, brokerRespondBy: respondBy(new Date(nowMs())).toISOString(), brokerRespondedAt: '' }, actor)
   if (res.ok) db.notify({ recipientBrokerId: next.id, title: S.workflows.leadRoutedTitle, body: fill(S.workflows.leadRoutedBody, { action: String(lead.actionType), listing: String(listing?.title ?? '') }), link: '/broker' })
   return res
 }
 
 export function submitHubRequest(input: HubInput, actor: Actor): WriteResult {
-  const now = Date.now()
+  const now = nowMs()
   const mobile = input.mobile.replace(/\D/g, '').slice(-10)
   const leads = db.all('buyerLead')
   const listing = db.get('listing', input.listingId)
@@ -164,7 +165,7 @@ export function submitHubRequest(input: HubInput, actor: Actor): WriteResult {
   )
   if (!lead.ok) return lead
   const leadId = lead.record.id
-  const nowIso = new Date(now).toISOString()
+  const at = new Date(now).toISOString()
   db.track('lead_submitted', { entityId: leadId, action: input.actionType }, actor.role)
   if (spam) {
     db.notify({ recipientRole: 'SUPPORT', title: S.workflows.spamTitle, body: fill(S.workflows.spamBody, { mobile: mobile.slice(-4) }), link: '/admin/crm' })
@@ -182,13 +183,13 @@ export function submitHubRequest(input: HubInput, actor: Actor): WriteResult {
     db.create('financingNeed', { leadId, listingId: input.listingId, buyerId: input.buyerAccountId, needSignal: 'UNKNOWN', budget: input.budget, ownContribution: null, checklistHave: [], handoffCandidate: false, supportNote: '', status: 'PENDING_SUPPORT_CALL' }, actor)
   }
   if (input.actionType === 'BOOKING') {
-    db.create('transactionMilestone', { leadId, listingId: input.listingId, buyerId: input.buyerAccountId, brokerAttributionId: '', stage: 'INTERESTED', stale: false, note: '', nextAction: S.workflows.bookingNextAction, nextActionOwner: S.workflows.bookingNextOwner, dropReason: '', blockers: [], documentGate: 'WARN', disputeGate: 'PASS', visitGate: 'WARN', paymentGate: 'BLOCKED', estimatedNextContact: '', agreedPriceInr: null, agreedOn: '', agreedPriceRecordedBy: '', priceDisputed: false, priceDisputeNote: '', ownerKycStatus: 'NOT_CAPTURED', ownerKycRef: '', updatedAt: nowIso }, actor)
+    db.create('transactionMilestone', { leadId, listingId: input.listingId, buyerId: input.buyerAccountId, brokerAttributionId: '', stage: 'INTERESTED', stale: false, note: '', nextAction: S.workflows.bookingNextAction, nextActionOwner: S.workflows.bookingNextOwner, dropReason: '', blockers: [], documentGate: 'WARN', disputeGate: 'PASS', visitGate: 'WARN', paymentGate: 'BLOCKED', estimatedNextContact: '', agreedPriceInr: null, agreedOn: '', agreedPriceRecordedBy: '', priceDisputed: false, priceDisputeNote: '', ownerKycStatus: 'NOT_CAPTURED', ownerKycRef: '', updatedAt: at }, actor)
   }
   if (input.actionType === 'DOCUMENT_ACCESS') {
     const pkg = db.all('servicePackage').find((p) => p.serviceType === 'DOCUMENT_PACKAGE' && p.status === 'ACTIVE')
     if (!pkg) return fail([S.workflows.noPackage])
     const order = db.create('paidServiceOrder', { buyerId: input.buyerAccountId, serviceType: 'DOCUMENT_PACKAGE', packageName: pkg.name, listingId: input.listingId, amountInr: pkg.amountInr, inclusionsSnapshot: pkg.inclusions, status: 'AWAITING_PAYMENT', statusBeforeReview: '', paymentBasis: 'NONE', termsAccepted: false, waiverReason: '' }, actor)
-    if (order.ok) db.create('documentAccessRequest', { docId: input.docId, listingId: input.listingId, buyerId: input.buyerAccountId, status: 'PENDING_PAYMENT', paidServiceOrderId: order.record.id, watermarkRef: '', adminReason: '', requestedAt: nowIso, decidedAt: '', expiresAt: '' }, actor)
+    if (order.ok) db.create('documentAccessRequest', { docId: input.docId, listingId: input.listingId, buyerId: input.buyerAccountId, status: 'PENDING_PAYMENT', paidServiceOrderId: order.record.id, watermarkRef: '', adminReason: '', requestedAt: at, decidedAt: '', expiresAt: '' }, actor)
   }
   return lead
 }
@@ -196,7 +197,7 @@ export function submitHubRequest(input: HubInput, actor: Actor): WriteResult {
 /** Report button → complaint ticket (Complaint Management BR-006, source REPORT_BUTTON). */
 export function reportListingIssue(listingId: string, accountId: string, reason: string, description: string, actor: Actor): WriteResult {
   if (!accountId) return fail([S.workflows.reportSignIn])
-  const today = db.all('complaint').filter((c) => c.complainantAccountId === accountId && c.source === 'REPORT_BUTTON' && Date.now() - Date.parse(String(c.createdAt)) < 86_400_000).length
+  const today = db.all('complaint').filter((c) => c.complainantAccountId === accountId && c.source === 'REPORT_BUTTON' && nowMs() - Date.parse(String(c.createdAt)) < 86_400_000).length
   if (today >= REPORTS_PER_DAY) return fail([fill(S.workflows.reportLimit, { n: REPORTS_PER_DAY })])
   const r = (REPORT_REASONS as readonly string[]).includes(reason) ? (reason as (typeof REPORT_REASONS)[number]) : 'OTHER'
   const next = db.all('complaint').length + 1
@@ -236,8 +237,8 @@ export function reportListingIssue(listingId: string, accountId: string, reason:
 export function toggleSave(listingId: string, buyerId: string, sessionId: string, actor: Actor): WriteResult {
   const existing = db.all('savedListing').find((s) => s.listingId === listingId && !s.deletedAt && (buyerId ? s.buyerId === buyerId : s.sessionId === sessionId))
   const res = existing
-    ? db.update('savedListing', existing.id, { deletedAt: new Date().toISOString() }, actor)
-    : db.create('savedListing', { listingId, buyerId, sessionId: buyerId ? '' : sessionId, savedAt: new Date().toISOString(), deletedAt: '' }, actor)
+    ? db.update('savedListing', existing.id, { deletedAt: nowIso() }, actor)
+    : db.create('savedListing', { listingId, buyerId, sessionId: buyerId ? '' : sessionId, savedAt: nowIso(), deletedAt: '' }, actor)
   db.track(res.ok ? (existing ? 'listing_unsaved' : 'listing_saved') : 'save_failed', { entityId: listingId }, actor.role)
   return res
 }
@@ -286,7 +287,7 @@ export function submitClaim(broker: EntityRecord, data: Record<string, unknown>,
   const existing = db.all('attributionClaim').filter((c) => c.status !== 'REJECTED' && same(c))
   if (existing.some((c) => c.brokerId === broker.id)) return fail([S.workflows.claimDuplicateOwn])
   const other = existing.find((c) => c.brokerId !== broker.id)
-  const res = db.create('attributionClaim', { ...data, buyerMobile: buyerMobile || data.buyerMobile, brokerId: broker.id, status: 'SUBMITTED', isPayoutEligible: Boolean(broker.isVerified), duplicateOfClaimId: other?.id ?? '', adminReason: '', submittedAt: new Date().toISOString() }, actor)
+  const res = db.create('attributionClaim', { ...data, buyerMobile: buyerMobile || data.buyerMobile, brokerId: broker.id, status: 'SUBMITTED', isPayoutEligible: Boolean(broker.isVerified), duplicateOfClaimId: other?.id ?? '', adminReason: '', submittedAt: nowIso() }, actor)
   if (!res.ok) return res
   if (other) {
     db.create('attributionDispute', { claimIds: [other.id, res.record.id], listingId: String(data.listingId || other.listingId || ''), status: 'OPEN', triggerType: 'AUTO', createdByAdminId: '', outcome: '', winningClaimId: '', decisionReason: '', resolvedAt: '' }, actor)
@@ -346,7 +347,7 @@ export function appealDispute(dispute: EntityRecord, brokerId: string, reason: s
   if (!['RESOLVED', 'REJECTED'].includes(String(dispute.status))) return fail(S.workflows.appealNotDecided)
   if (Number(dispute.appealCount ?? 0) >= APPEAL_LIMIT) return fail(S.workflows.appealLimit)
   const decided = Date.parse(String(dispute.resolvedAt))
-  if (!Number.isNaN(decided) && Date.now() - decided > APPEAL_WINDOW_DAYS * 86_400_000) return fail(S.workflows.appealWindow)
+  if (!Number.isNaN(decided) && nowMs() - decided > APPEAL_WINDOW_DAYS * 86_400_000) return fail(S.workflows.appealWindow)
   if (reason.trim().length < 20) return fail(S.workflows.appealReason)
   const res = db.update('attributionDispute', dispute.id, { status: 'APPEALED', previousStatus: dispute.status, appealCount: Number(dispute.appealCount ?? 0) + 1, appealReason: reason.trim(), appealedByBrokerId: brokerId }, actor)
   if (res.ok) db.notify({ recipientRole: 'LEADERSHIP', title: S.workflows.appealTitle, body: reason.trim().slice(0, 140), link: '/admin/brokers' })
@@ -361,7 +362,7 @@ export function recordAgreedPrice(m: EntityRecord, priceInr: number, agreedOn: s
   if (!['NEGOTIATION', 'BOOKING_INITIATED'].includes(String(m.stage))) return fail([S.workflows.priceStage])
   if (!(priceInr > 0)) return fail([S.workflows.priceNeeded])
   if (!agreedOn) return fail([S.workflows.priceDateNeeded])
-  const res = db.update('transactionMilestone', m.id, { agreedPriceInr: priceInr, agreedOn, agreedPriceRecordedBy: recordedBy, priceDisputed: false, priceDisputeNote: '', updatedAt: new Date().toISOString() }, actor)
+  const res = db.update('transactionMilestone', m.id, { agreedPriceInr: priceInr, agreedOn, agreedPriceRecordedBy: recordedBy, priceDisputed: false, priceDisputeNote: '', updatedAt: nowIso() }, actor)
   if (res.ok && m.buyerId) db.notify({ recipientAccountId: String(m.buyerId), title: S.workflows.priceRecordedTitle, body: S.workflows.priceRecordedBody, link: '/buyer/bookings' })
   return res
 }
@@ -369,7 +370,7 @@ export function recordAgreedPrice(m: EntityRecord, priceInr: number, agreedOn: s
 /** The buyer disputes the recorded price; support checks it before the deal moves on (Milestone PD-006). */
 export function disputeAgreedPrice(m: EntityRecord, note: string, actor: Actor): WriteResult {
   if (note.trim().length < 10) return fail([S.workflows.priceDisputeNote])
-  const res = db.update('transactionMilestone', m.id, { priceDisputed: true, priceDisputeNote: note.trim(), updatedAt: new Date().toISOString() }, actor)
+  const res = db.update('transactionMilestone', m.id, { priceDisputed: true, priceDisputeNote: note.trim(), updatedAt: nowIso() }, actor)
   if (res.ok) db.notify({ recipientRole: 'SUPPORT', title: S.workflows.priceDisputedTitle, body: note.trim().slice(0, 140), link: '/admin/bookings' })
   return res
 }
@@ -458,7 +459,7 @@ export function requestDeletion(accountId: string, actor: Actor): WriteResult {
   const live = db.all('listing').some((l) => (sellerIds.includes(String(l.sellerId)) || brokerIds.includes(String(l.brokerId))) && ['VERIFIED', 'SUBMITTED', 'UNDER_REVIEW', 'PENDING_INFO', 'HOLD'].includes(String(l.status)))
   const openDeals = db.all('transactionMilestone').some((m) => m.buyerId === accountId && !['CLOSED', 'DROPPED'].includes(String(m.stage))) || db.all('deal').some((d) => brokerIds.includes(String(d.brokerId)) && !['CLOSED', 'LOST'].includes(String(d.status)))
   if (live || openDeals) return fail([S.workflows.deleteBlocked])
-  const res = db.update('account', accountId, { deletionRequestedAt: new Date().toISOString() }, actor)
+  const res = db.update('account', accountId, { deletionRequestedAt: nowIso() }, actor)
   if (res.ok) db.notify({ recipientRole: 'LEGAL_RISK', title: S.workflows.deleteTitle, body: String(res.record.name), link: '/admin/access' })
   return res
 }
@@ -473,7 +474,7 @@ export function promoteGuestSaves(sessionId: string, accountId: string, actor: A
   const saves = db.all('savedListing').filter((s) => s.sessionId === sessionId && !s.buyerId && !s.deletedAt)
   for (const s of saves) {
     const already = db.all('savedListing').some((x) => x.buyerId === accountId && x.listingId === s.listingId && !x.deletedAt)
-    if (already) db.update('savedListing', s.id, { deletedAt: new Date().toISOString() }, actor)
+    if (already) db.update('savedListing', s.id, { deletedAt: nowIso() }, actor)
     else db.update('savedListing', s.id, { buyerId: accountId, sessionId: '' }, actor)
   }
   if (saves.length) db.track('guest_saves_promoted', { entityId: accountId, count: saves.length }, actor.role)
@@ -496,7 +497,7 @@ export function requestMonitoring(listingId: string, accountId: string, actor: A
 export function requestRecheck(subscription: EntityRecord, actor: Actor): WriteResult {
   const open = db.all('monitoringFieldTask').some((t) => t.subscriptionId === subscription.id && t.kind === 'RECHECK' && ['SCHEDULED', 'ASSIGNED'].includes(String(t.status)))
   if (open) return fail([S.workflows.recheckOpen])
-  const res = db.create('monitoringFieldTask', { subscriptionId: subscription.id, listingId: subscription.listingId, kind: 'RECHECK', dueDate: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10), assignedTo: '', status: 'SCHEDULED', requestedByOwner: true }, actor)
+  const res = db.create('monitoringFieldTask', { subscriptionId: subscription.id, listingId: subscription.listingId, kind: 'RECHECK', dueDate: new Date(nowMs() + 7 * 86_400_000).toISOString().slice(0, 10), assignedTo: '', status: 'SCHEDULED', requestedByOwner: true }, actor)
   if (res.ok) db.notify({ recipientRole: 'FIELD_AGENT', title: S.workflows.recheckTitle, body: String(db.get('listing', String(subscription.listingId))?.title ?? ''), link: '/admin/monitoring' })
   return res
 }
@@ -519,7 +520,7 @@ export function saveListingEdit(listing: EntityRecord, patch: Record<string, unk
   const onlyPrice = changed.every((k) => priceKeys.includes(k))
   const count = Number(listing.priceChangesLast30d ?? 0) + (changed.some((k) => priceKeys.includes(k)) ? 1 : 0)
   const toReview = !onlyPrice || count > 3
-  return db.update('listing', listing.id, { ...patch, priceChangesLast30d: Math.min(count, 3), ...(toReview ? { status: 'SUBMITTED', submittedAt: new Date().toISOString() } : {}) }, actor)
+  return db.update('listing', listing.id, { ...patch, priceChangesLast30d: Math.min(count, 3), ...(toReview ? { status: 'SUBMITTED', submittedAt: nowIso() } : {}) }, actor)
 }
 
 /** Notify-me for an under-review document (Document Access FR-005). */
@@ -532,7 +533,7 @@ export function notifyMeForDocument(docId: string, listingId: string, accountId:
 /** Owner / agent adds a geo-tagged photo; it waits for media review (Land Listing Submission FR-003). */
 export function addListingPhoto(listingId: string, dataUrl: string, caption: string, planX: number, planY: number, actor: Actor): WriteResult {
   const listing = db.get('listing', listingId)
-  return db.create('mediaAsset', { listingId, mediaType: 'PHOTO', view: 'SURROUNDINGS', caption, src: dataUrl.startsWith('data:') ? `upload-${Date.now()}.jpg` : dataUrl, thumbSrc: dataUrl, planX, planY, capturedAt: new Date().toISOString(), geoLat: listing?.geoLat ?? null, geoLng: listing?.geoLng ?? null, credit: S.workflows.ownerPhotoCredit, reviewStatus: 'PENDING', rejectReason: '', uploadedAt: new Date().toISOString() }, actor)
+  return db.create('mediaAsset', { listingId, mediaType: 'PHOTO', view: 'SURROUNDINGS', caption, src: dataUrl.startsWith('data:') ? `upload-${nowMs()}.jpg` : dataUrl, thumbSrc: dataUrl, planX, planY, capturedAt: nowIso(), geoLat: listing?.geoLat ?? null, geoLng: listing?.geoLng ?? null, credit: S.workflows.ownerPhotoCredit, reviewStatus: 'PENDING', rejectReason: '', uploadedAt: nowIso() }, actor)
 }
 
 /** Verified listings matching a buyer requirement; other accepted districts are used when the preferred one has none (CRM FR-003, FR-007). */
@@ -584,7 +585,7 @@ export function addJourney(accountId: string, journey: string, actor: Actor): Wr
 /** Change phone: new number verified by code, refused if it has an account, old number told (PD-026). */
 export function changePhone(accountId: string, mobile: string, actor: Actor): WriteResult {
   if (db.all('account').some((a) => a.id !== accountId && a.mobile === mobile && a.status !== 'DELETED')) return { ok: false, fieldErrors: { mobile: 'This number already has an account. One account per number.' }, errors: [] }
-  const res = db.update('account', accountId, { mobile, phoneChangedAt: new Date().toISOString() }, actor)
+  const res = db.update('account', accountId, { mobile, phoneChangedAt: nowIso() }, actor)
   if (res.ok) db.notify({ recipientAccountId: accountId, title: 'Phone number changed', body: `Your number was changed to •••••• ${mobile.slice(-4)}. If this was not you, call support.` })
   return res
 }
@@ -594,14 +595,14 @@ export function deleteAccount(accountId: string, actor: Actor): WriteResult {
   const sellerIds = db.all('seller').filter((s) => s.accountId === accountId).map((s) => s.id)
   const live = db.all('listing').filter((l) => sellerIds.includes(String(l.sellerId)) && l.status === 'VERIFIED')
   if (live.length) return { ok: false, fieldErrors: {}, errors: [`LIVE_LISTINGS:${live.length}`] }
-  return db.update('account', accountId, { status: 'DELETED', deletionRequestedAt: new Date().toISOString(), mobile: '', name: 'Deleted user', email: '' }, actor)
+  return db.update('account', accountId, { status: 'DELETED', deletionRequestedAt: nowIso(), mobile: '', name: 'Deleted user', email: '' }, actor)
 }
 
 /** Lost number: a recovery request for support to verify identity again and move the account (PD-029). */
 export function requestRecovery(input: { name: string; oldMobile: string; newMobile: string; reason: string }, actor: Actor): WriteResult {
   const acc = db.all('account').find((a) => a.mobile === input.oldMobile && a.status !== 'DELETED')
   if (!acc) return { ok: false, fieldErrors: { oldMobile: 'No account uses this number.' }, errors: [] }
-  const res = db.update('account', acc.id, { recoveryReason: `${input.reason} — new number ${input.newMobile}`, recoveryRequestedAt: new Date().toISOString(), recoveryNewMobile: input.newMobile }, actor)
+  const res = db.update('account', acc.id, { recoveryReason: `${input.reason} — new number ${input.newMobile}`, recoveryRequestedAt: nowIso(), recoveryNewMobile: input.newMobile }, actor)
   if (res.ok) db.notify({ recipientRole: 'SUPPORT', title: 'Account recovery requested', body: `${input.name} asked to move their account to a new number.`, link: '/admin/recoveries' })
   return res
 }

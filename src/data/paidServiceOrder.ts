@@ -1,6 +1,7 @@
 /** PaidServiceOrder — a paid service (document package, monitoring) delivered only when payment, permission and readiness are in place (Paid Services, Payments and Refunds). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const ORDER_STATUSES = ['AWAITING_PAYMENT', 'PENDING_PERMISSION', 'READY_TO_DELIVER', 'DELIVERED', 'REFUND_REVIEW', 'ESCALATION', 'REFUNDED', 'CANCELLED'] as const
 export const SERVICE_TYPES = ['DOCUMENT_PACKAGE', 'MONITORING_PLAN'] as const
@@ -61,6 +62,14 @@ export const paidServiceOrderSpec: EntitySpec = {
   createdBy: { label: "Created by" },
   expiresAt: { label: "Expires at" },
   updatedAt: { label: "Updated at" },
+  id: { label: 'Id', required: true },
+  listingId: { label: 'Listing' },
+  status: { label: 'Status', enum: ORDER_STATUSES },
+  statusBeforeReview: { label: 'Status before review' },
+  paymentBasis: { label: 'Payment basis', enum: PAYMENT_BASES },
+  paidAt: { label: 'Paid at', type: 'date' },
+  deliveredAt: { label: 'Delivered at', type: 'date' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 export const paidServiceOrderMeta: EntityMeta = {
@@ -115,7 +124,6 @@ export const paidServiceOrderMeta: EntityMeta = {
     { action: 'cancel', label: 'Cancel order', from: ['AWAITING_PAYMENT'], to: 'CANCELLED', actors: ['BUYER', 'ADMIN', 'SYSTEM'], tone: 'danger', prdRef: 'Paid Services §17' },
   ],
   rules: [
-    { kind: 'guard', id: 'pso-pay-before-deliver', when: [{ field: 'status', op: 'in', value: ['READY_TO_DELIVER', 'DELIVERED'] }], require: [{ field: 'paymentBasis', op: 'in', value: ['PAID', 'WAIVED'] }], message: 'Ready to Deliver needs a successful or waived payment (FR-004)', prdRef: 'Paid Services FR-004' },
     { kind: 'compute', id: 'pso-amount', field: 'amountDisplay', label: 'Amount', cases: [], otherwise: { format: 'inr', field: 'amountInr' }, prdRef: 'amount snapshot' },
   ],
   prd: ['admin-payments-refunds'],
@@ -134,3 +142,35 @@ export const paidServiceOrders: PaidServiceOrder[] = [
   { id: 'pso-008', buyerId: 'acc-023', serviceType: 'DOCUMENT_PACKAGE', packageName: 'Document access package', listingId: 'lst-019', amountInr: 999, inclusionsSnapshot: 'Watermarked access to the requested document for 30 days after approval.', status: 'REFUND_REVIEW', statusBeforeReview: '', paymentBasis: 'PAID', termsAccepted: true, waiverReason: '', paidAt: '2026-12-12T06:00:00.000Z', deliveredAt: '', createdAt: '2026-12-12T06:00:00.000Z', packageId: "pkg-002", subjectType: "MONITORING_SUBSCRIPTION", subjectId: "sub-008", amountMinor: 99900, currency: "INR", termsVersion: "v1", termsAcceptedAt: "2026-12-16T07:05:00.000Z", pendingDisclosureAccepted: false, waivedBy: "acc-008", waivedAt: "2026-12-16T07:05:00.000Z", createdVia: "STAFF", createdBy: "acc-008", expiresAt: "2026-12-16T07:05:00.000Z", updatedAt: "2026-12-12T06:00:00.000Z" },
   { id: 'pso-009', buyerId: 'acc-002', serviceType: 'DOCUMENT_PACKAGE', packageName: 'Document access package', listingId: 'lst-020', amountInr: 999, inclusionsSnapshot: 'Watermarked access to the requested document for 30 days after approval.', status: 'DELIVERED', statusBeforeReview: '', paymentBasis: 'PAID', termsAccepted: true, waiverReason: '', paidAt: '2026-12-13T06:00:00.000Z', deliveredAt: '2026-12-14T06:00:00.000Z', createdAt: '2026-12-13T06:00:00.000Z', packageId: "pkg-001", subjectType: "DOCUMENT_ACCESS_REQUEST", subjectId: "sub-009", amountMinor: 99900, currency: "INR", termsVersion: "v1", termsAcceptedAt: "2026-11-28T05:30:00.000Z", pendingDisclosureAccepted: false, waivedBy: "acc-009", waivedAt: "2026-11-28T05:30:00.000Z", createdVia: "BUYER_APP", createdBy: "acc-009", expiresAt: "2026-11-28T05:30:00.000Z", updatedAt: "2026-12-13T06:00:00.000Z" },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in paidServiceOrderMeta.rules. */
+export const paidServiceOrderRules: BusinessRule[] = [
+  {
+    id: 'pso-pay-before-deliver',
+    type: 'guard',
+    entity: 'paidServiceOrder',
+    description: 'Paid Services FR-004',
+    priority: 100,
+    when: { any: [{ not: { field: 'status', op: 'in', value: ['READY_TO_DELIVER', 'DELIVERED'] } }, { field: 'paymentBasis', op: 'in', value: ['PAID', 'WAIVED'] }] },
+    field: 'paymentBasis',
+    message: 'Ready to Deliver needs a successful or waived payment (FR-004)',
+    tests: [
+      { input: { status: 'READY_TO_DELIVER', paymentBasis: '_OTHER' }, expectErrors: ['paymentBasis'] },
+      { input: { status: 'READY_TO_DELIVER', paymentBasis: 'PAID' } },
+    ],
+  },
+]
+
+export const entity: Entity<PaidServiceOrder> = {
+  name: 'paidServiceOrder',
+  rows: paidServiceOrders,
+  spec: paidServiceOrderSpec,
+  rules: paidServiceOrderRules,
+  relations: [
+    { field: 'buyerId', to: 'account' },
+    { field: 'listingId', to: 'listing' },
+    { field: 'packageId', to: 'servicePackage' },
+    { field: 'waivedBy', to: 'account' },
+    { field: 'createdBy', to: 'account' },
+  ],
+}

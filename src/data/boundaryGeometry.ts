@@ -1,6 +1,7 @@
 /** BoundaryGeometry — boundary confidence and display approval, written only through the boundary validation workflow (Boundary, Geometry & Media Validation; Plot Map View). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const CONFIDENCE_LEVELS = ['NOT_AVAILABLE', 'APPROXIMATE', 'SUBMITTED', 'FIELD_CHECKED', 'DOCUMENT_MATCHED'] as const
 export const BOUNDARY_SOURCES = ['OWNER_SUBMITTED', 'FIELD_GEO_TAG', 'GOVT_SURVEY_DOCUMENT', 'GPS_POINT'] as const
@@ -39,6 +40,13 @@ export const boundaryGeometrySpec: EntitySpec = {
   overlapListingIds: { label: "Overlap listings" },
   reviewedBy: { label: "Reviewed by" },
   reviewedAt: { label: "Reviewed at" },
+  id: { label: 'Id', required: true },
+  displayApproved: { label: 'Display approved' },
+  overlapFlag: { label: 'Overlap flag' },
+  mismatchSeverity: { label: 'Mismatch severity' },
+  documentMapUnclear: { label: 'Document map unclear' },
+  verifierId: { label: 'Verifier' },
+  approvedAt: { label: 'Approved at', type: 'date' },
 }
 
 export const boundaryGeometryMeta: EntityMeta = {
@@ -68,10 +76,6 @@ export const boundaryGeometryMeta: EntityMeta = {
   ],
   transitions: [],
   rules: [
-    { kind: 'guard', id: 'bnd-unclear-map', when: [{ field: 'documentMapUnclear', op: 'truthy' }], require: [{ field: 'confidenceLevel', op: 'in', value: ['NOT_AVAILABLE', 'APPROXIMATE'] }, { field: 'displayApproved', op: 'falsy' }], message: 'An unclear document map cannot raise confidence: keep the lowest confidence, show no boundary, request a field check (FR-006)', prdRef: 'Boundary Validation FR-006' },
-    { kind: 'guard', id: 'bnd-display-needs-confidence', when: [{ field: 'displayApproved', op: 'truthy' }], require: [{ field: 'confidenceLevel', op: 'in', value: ['SUBMITTED', 'FIELD_CHECKED', 'DOCUMENT_MATCHED'] }], message: 'A boundary can be shown to buyers only at SUBMITTED confidence or better (BR-002)', prdRef: 'Boundary Validation BR-002' },
-    { kind: 'guard', id: 'bnd-polygon-needed', when: [{ field: 'displayApproved', op: 'truthy' }], require: [{ field: 'polygon', op: 'truthy' }], message: 'There is no polygon to show', prdRef: 'Map View EC-001' },
-    { kind: 'guard', id: 'bnd-verifier', when: [{ field: 'displayApproved', op: 'truthy' }], require: [{ field: 'verifierId', op: 'truthy' }], message: 'Record the verifier who approved the boundary', prdRef: 'boundary_confidence_set event' },
     { kind: 'compute', id: 'bnd-display-treatment', field: 'displayTreatment', label: 'Map treatment', cases: [
       { when: [{ field: 'displayApproved', op: 'falsy' }], value: { literal: 'NO_BOUNDARY' } },
       { when: [{ field: 'confidenceLevel', op: 'in', value: ['NOT_AVAILABLE', 'APPROXIMATE'] }], value: { literal: 'NO_BOUNDARY' } },
@@ -122,3 +126,75 @@ export const boundaryGeometries: BoundaryGeometry[] = [
   { id: 'bnd-026', listingId: 'lst-031', confidenceLevel: 'APPROXIMATE', source: 'GPS_POINT', displayApproved: false, polygon: '24.9,85.0 26.2,84.9 26.3,86.2 25.0,86.3', overlapFlag: false, mismatchSeverity: 'NONE', documentMapUnclear: false, verifierId: '', verifierNote: '', approvedAt: '', geojsonGcsPath: "gs://bhoomipe-private/boundarygeometry/bnd-026.pdf", approvedByAdminId: "", mismatchFlag: true, overlapListingIds: [], reviewedBy: "acc-002", reviewedAt: "2026-12-04T09:15:00.000Z" },
   { id: 'bnd-027', listingId: 'lst-032', confidenceLevel: 'FIELD_CHECKED', source: 'FIELD_GEO_TAG', displayApproved: true, polygon: '71.8,31.6 73.1,31.5 73.2,32.8 71.9,32.9', overlapFlag: false, mismatchSeverity: 'NONE', documentMapUnclear: false, verifierId: 'emp-004', verifierNote: 'Corners checked against the survey sketch.', approvedAt: '2026-12-08T06:00:00.000Z', geojsonGcsPath: "gs://bhoomipe-private/boundarygeometry/bnd-027.pdf", approvedByAdminId: "", mismatchFlag: false, overlapListingIds: [], reviewedBy: "acc-003", reviewedAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in boundaryGeometryMeta.rules. */
+export const boundaryGeometryRules: BusinessRule[] = [
+  {
+    id: 'bnd-unclear-map',
+    type: 'guard',
+    entity: 'boundaryGeometry',
+    description: 'Boundary Validation FR-006',
+    priority: 100,
+    when: { any: [{ not: { field: 'documentMapUnclear', op: 'truthy' } }, { all: [{ field: 'confidenceLevel', op: 'in', value: ['NOT_AVAILABLE', 'APPROXIMATE'] }, { field: 'displayApproved', op: 'falsy' }] }] },
+    field: 'confidenceLevel',
+    message: 'An unclear document map cannot raise confidence: keep the lowest confidence, show no boundary, request a field check (FR-006)',
+    tests: [
+      { input: { documentMapUnclear: true, confidenceLevel: '_OTHER', displayApproved: false }, expectErrors: ['confidenceLevel'] },
+      { input: { documentMapUnclear: true, confidenceLevel: 'NOT_AVAILABLE', displayApproved: false } },
+    ],
+  },
+  {
+    id: 'bnd-display-needs-confidence',
+    type: 'guard',
+    entity: 'boundaryGeometry',
+    description: 'Boundary Validation BR-002',
+    priority: 100,
+    when: { any: [{ not: { field: 'displayApproved', op: 'truthy' } }, { field: 'confidenceLevel', op: 'in', value: ['SUBMITTED', 'FIELD_CHECKED', 'DOCUMENT_MATCHED'] }] },
+    field: 'confidenceLevel',
+    message: 'A boundary can be shown to buyers only at SUBMITTED confidence or better (BR-002)',
+    tests: [
+      { input: { displayApproved: true, confidenceLevel: '_OTHER' }, expectErrors: ['confidenceLevel'] },
+      { input: { displayApproved: true, confidenceLevel: 'SUBMITTED' } },
+    ],
+  },
+  {
+    id: 'bnd-polygon-needed',
+    type: 'guard',
+    entity: 'boundaryGeometry',
+    description: 'Map View EC-001',
+    priority: 100,
+    when: { any: [{ not: { field: 'displayApproved', op: 'truthy' } }, { field: 'polygon', op: 'notEmpty' }] },
+    field: 'polygon',
+    message: 'There is no polygon to show',
+    tests: [
+      { input: { displayApproved: true, polygon: '' }, expectErrors: ['polygon'] },
+      { input: { displayApproved: true, polygon: 'x' } },
+    ],
+  },
+  {
+    id: 'bnd-verifier',
+    type: 'guard',
+    entity: 'boundaryGeometry',
+    description: 'boundary_confidence_set event',
+    priority: 100,
+    when: { any: [{ not: { field: 'displayApproved', op: 'truthy' } }, { field: 'verifierId', op: 'notEmpty' }] },
+    field: 'verifierId',
+    message: 'Record the verifier who approved the boundary',
+    tests: [
+      { input: { displayApproved: true, verifierId: '' }, expectErrors: ['verifierId'] },
+      { input: { displayApproved: true, verifierId: 'x' } },
+    ],
+  },
+]
+
+export const entity: Entity<BoundaryGeometry> = {
+  name: 'boundaryGeometry',
+  rows: boundaryGeometries,
+  spec: boundaryGeometrySpec,
+  rules: boundaryGeometryRules,
+  relations: [
+    { field: 'listingId', to: 'listing' },
+    { field: 'verifierId', to: 'employee' },
+    { field: 'reviewedBy', to: 'account' },
+  ],
+}

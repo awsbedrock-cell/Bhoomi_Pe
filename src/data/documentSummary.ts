@@ -5,13 +5,16 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type DocumentSummary = {
   listingId: string
+  id: string
 }
 
 export const documentSummarySpec: EntitySpec = {
   listingId: { label: "Listing", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const documentSummaryMeta: EntityMeta = {
@@ -31,7 +34,17 @@ export const documentSummaryMeta: EntityMeta = {
 }
 
 export const documentSummaries: DocumentSummary[] = [
-  { listingId: "lst-001" },
-  { listingId: "lst-002" },
-  { listingId: "lst-003" },
+  { id: 'dsu-001', listingId: "lst-001" },
+  { id: 'dsu-002', listingId: "lst-002" },
+  { id: 'dsu-003', listingId: "lst-003" },
 ]
+
+export const entity: Entity<DocumentSummary> = {
+  name: 'documentSummary',
+  rows: documentSummaries,
+  spec: documentSummarySpec,
+  rules: [],
+  relations: [
+    { field: 'listingId', to: 'listing' },
+  ],
+}

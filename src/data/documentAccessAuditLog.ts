@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const DOCUMENT_ACCESS_AUDIT_LOG_ACTOR_TYPES = ['BUYER', 'ADMIN', 'SYSTEM'] as const
 
@@ -28,6 +29,7 @@ export const documentAccessAuditLogSpec: EntitySpec = {
   actorType: { label: "Actor type", required: true, enum: DOCUMENT_ACCESS_AUDIT_LOG_ACTOR_TYPES },
   reason: { label: "Reason" },
   timestamp: { label: "Timestamp", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const documentAccessAuditLogMeta: EntityMeta = {
@@ -57,3 +59,14 @@ export const documentAccessAuditLogs: DocumentAccessAuditLog[] = [
   { id: "daal-002", requestId: "dar-002", oldStatus: "", newStatus: "OTHER", actorId: "emp-002", actorType: "ADMIN", reason: "Duplicate of an earlier entry; merged.", timestamp: "2026-12-04T09:15:00.000Z" },
   { id: "daal-003", requestId: "dar-003", oldStatus: "", newStatus: "OTHER", actorId: "emp-003", actorType: "SYSTEM", reason: "Customer asked by phone; recorded by support.", timestamp: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<DocumentAccessAuditLog> = {
+  name: 'documentAccessAuditLog',
+  rows: documentAccessAuditLogs,
+  spec: documentAccessAuditLogSpec,
+  rules: [],
+  relations: [
+    { field: 'requestId', to: 'documentAccessRequest' },
+    { field: 'actorId', to: 'employee' },
+  ],
+}

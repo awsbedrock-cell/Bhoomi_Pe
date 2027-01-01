@@ -5,17 +5,20 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type RolePermission = {
   roleId: string
   permissionId: string
   matrixVersion: string
+  id: string
 }
 
 export const rolePermissionSpec: EntitySpec = {
   roleId: { label: "Role", required: true },
   permissionId: { label: "Permission", required: true },
   matrixVersion: { label: "Matrix version", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const rolePermissionMeta: EntityMeta = {
@@ -37,7 +40,18 @@ export const rolePermissionMeta: EntityMeta = {
 }
 
 export const rolePermissions: RolePermission[] = [
-  { roleId: "rol-guest", permissionId: "per2-001", matrixVersion: "v1" },
-  { roleId: "rol-buyer", permissionId: "per2-002", matrixVersion: "v1" },
-  { roleId: "rol-seller", permissionId: "per2-003", matrixVersion: "v1" },
+  { id: 'rpm-001', roleId: "rol-guest", permissionId: "per2-001", matrixVersion: "v1" },
+  { id: 'rpm-002', roleId: "rol-buyer", permissionId: "per2-002", matrixVersion: "v1" },
+  { id: 'rpm-003', roleId: "rol-seller", permissionId: "per2-003", matrixVersion: "v1" },
 ]
+
+export const entity: Entity<RolePermission> = {
+  name: 'rolePermission',
+  rows: rolePermissions,
+  spec: rolePermissionSpec,
+  rules: [],
+  relations: [
+    { field: 'roleId', to: 'role' },
+    { field: 'permissionId', to: 'permission' },
+  ],
+}

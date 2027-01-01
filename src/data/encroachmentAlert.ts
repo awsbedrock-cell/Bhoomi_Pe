@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const ENCROACHMENT_ALERT_REVIEW_STATUSES = ['PENDING', 'SUSPECTED', 'CONFIRMED', 'DISMISSED'] as const
 
@@ -35,6 +36,7 @@ export const encroachmentAlertSpec: EntitySpec = {
   reviewedBy: { label: "Reviewed by" },
   confirmedBy: { label: "Confirmed by" },
   confirmedAt: { label: "Confirmed at" },
+  id: { label: 'Id', required: true },
 }
 
 export const encroachmentAlertMeta: EntityMeta = {
@@ -68,3 +70,18 @@ export const encroachmentAlerts: EncroachmentAlert[] = [
   { id: "ean-002", listingId: "lst-002", reviewStatus: "SUSPECTED", createdAt: "2026-12-04T09:15:00.000Z", subscriptionId: "mon-002", sourceReportId: "frp-002", urgent: false, siteCheckReportId: "frp-002", reviewNote: "Owner confirmed boundary stones on the north side.", reviewedBy: "acc-002", confirmedBy: "acc-002", confirmedAt: "2026-12-04T09:15:00.000Z" },
   { id: "ean-003", listingId: "lst-003", reviewStatus: "CONFIRMED", createdAt: "2026-12-11T11:40:00.000Z", subscriptionId: "mon-003", sourceReportId: "frp-003", urgent: false, siteCheckReportId: "frp-003", reviewNote: "Waiting for the clear scan from the seller.", reviewedBy: "acc-003", confirmedBy: "acc-003", confirmedAt: "" },
 ]
+
+export const entity: Entity<EncroachmentAlert> = {
+  name: 'encroachmentAlert',
+  rows: encroachmentAlerts,
+  spec: encroachmentAlertSpec,
+  rules: [],
+  relations: [
+    { field: 'listingId', to: 'listing' },
+    { field: 'subscriptionId', to: 'monitoringSubscription' },
+    { field: 'sourceReportId', to: 'fieldReport' },
+    { field: 'siteCheckReportId', to: 'fieldReport' },
+    { field: 'reviewedBy', to: 'account' },
+    { field: 'confirmedBy', to: 'account' },
+  ],
+}

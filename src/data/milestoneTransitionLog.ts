@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const MILESTONE_TRANSITION_LOG_NEXT_ACTION_OWNERS = ['BUYER', 'SELLER', 'SUPPORT', 'ADMIN', 'LEGAL'] as const
 
@@ -32,6 +33,7 @@ export const milestoneTransitionLogSpec: EntitySpec = {
   actorId: { label: "Actor", required: true },
   dropReason: { label: "Drop reason" },
   createdAt: { label: "Created at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const milestoneTransitionLogMeta: EntityMeta = {
@@ -63,3 +65,14 @@ export const milestoneTransitionLogs: MilestoneTransitionLog[] = [
   { id: "mtl-002", milestoneId: "mil-002", fromStage: "OTHER", toStage: "OTHER", note: "Owner confirmed boundary stones on the north side.", nextAction: "Milestone transition log next action 2", nextActionOwner: "SELLER", actorId: "emp-002", dropReason: "", createdAt: "2026-12-04T09:15:00.000Z" },
   { id: "mtl-003", milestoneId: "mil-003", fromStage: "OTHER", toStage: "OTHER", note: "Waiting for the clear scan from the seller.", nextAction: "Milestone transition log next action 3", nextActionOwner: "SUPPORT", actorId: "emp-003", dropReason: "", createdAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<MilestoneTransitionLog> = {
+  name: 'milestoneTransitionLog',
+  rows: milestoneTransitionLogs,
+  spec: milestoneTransitionLogSpec,
+  rules: [],
+  relations: [
+    { field: 'milestoneId', to: 'transactionMilestone' },
+    { field: 'actorId', to: 'employee' },
+  ],
+}

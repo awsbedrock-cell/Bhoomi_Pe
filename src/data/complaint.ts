@@ -1,6 +1,7 @@
 /** Complaint — serious complaints, refunds, fraud and trust escalations with a clear lifecycle (Complaint Management). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const COMPLAINT_STATUSES = ['OPEN', 'PENDING_ACTION', 'ESCALATED', 'MERGED', 'REOPENED', 'CLOSED'] as const
 export const COMPLAINT_PRIORITIES = ['CRITICAL', 'HIGH', 'NORMAL'] as const
@@ -19,7 +20,7 @@ export const HOLDING_REASONS = ['NOT_THE_OWNERS_LAND', 'FRAUD_OR_MISLEADING_BROK
 /** Reports one user can file a day (configurable). */
 export const REPORTS_PER_DAY = 5
 export const COMPLAINT_SOURCES = ['STAFF_LOGGED', 'REPORT_BUTTON', 'SITE_VISIT_EVENT', 'PAYMENT_EVENT'] as const
-export const COMPLAINT_TYPES = ['FAKE_LISTING', 'WRONG_DETAILS', 'OWNERSHIP_DISPUTE', 'BROKER_MISCONDUCT', 'PAYMENT_ISSUE', 'REFUND_REQUEST', 'SITE_VISIT_ISSUE', 'OTHER'] as const
+export const COMPLAINT_TYPES = ['FAKE_LISTING', 'WRONG_DETAILS', 'OWNERSHIP_DISPUTE', 'BROKER_MISCONDUCT', 'PAYMENT_ISSUE', 'REFUND_REQUEST', 'SITE_VISIT_ISSUE', 'MONITORING', 'OTHER'] as const
 export const COMPLAINT_ACTIONS = ['RESOLVE', 'REFUND', 'HOLD_LISTING', 'ESCALATE', 'REJECT'] as const
 export const CLOSURE_OUTCOMES = ['RESOLVED', 'REJECTED', 'WITHDRAWN'] as const
 
@@ -58,6 +59,7 @@ export type Complaint = {
   holdReviewPending: boolean
   shareRef: string
   updatedAt: string
+  mergedIntoComplaintId: string
 }
 
 export const complaintSpec: EntitySpec = {
@@ -77,6 +79,25 @@ export const complaintSpec: EntitySpec = {
   holdReviewPending: { label: "Hold review pending" },
   shareRef: { label: "Share ref" },
   updatedAt: { label: "Updated at" },
+  id: { label: 'Id', required: true },
+  ticketNo: { label: 'Ticket no' },
+  reportReason: { label: 'Report reason', enum: REPORT_REASONS },
+  listingId: { label: 'Listing' },
+  complainantAccountId: { label: 'Complainant account' },
+  status: { label: 'Status', enum: COMPLAINT_STATUSES },
+  ownerId: { label: 'Owner' },
+  decisionAction: { label: 'Decision action', enum: COMPLAINT_ACTIONS },
+  communicationComplete: { label: 'Communication complete' },
+  linkedVisitId: { label: 'Linked visit' },
+  linkedOrderId: { label: 'Linked order' },
+  linkedClaimId: { label: 'Linked claim' },
+  firstResponseDueAt: { label: 'First response due at', type: 'date' },
+  resolutionDueAt: { label: 'Resolution due at', type: 'date' },
+  closureOutcome: { label: 'Closure outcome', enum: CLOSURE_OUTCOMES },
+  reportCount: { label: 'Report count', type: 'number' },
+  reopenedCount: { label: 'Reopened count', type: 'number' },
+  createdAt: { label: 'Created at', type: 'date' },
+  mergedIntoComplaintId: { label: 'Merged into ticket' },
 }
 
 const STAFF = ['SUPPORT', 'ADMIN'] as const
@@ -122,6 +143,7 @@ export const complaintMeta: EntityMeta = {
     { key: 'holdReviewPending', input: 'checkbox', locked: true },
     { key: 'shareRef', input: 'text', locked: true },
     { key: 'updatedAt', input: 'datetime', locked: true },
+    { key: 'mergedIntoComplaintId', input: 'ref', ref: 'complaint', locked: true },
   ],
   transitions: [
     { action: 'decide', label: 'Record decision (keep open for action)', from: ['OPEN', 'REOPENED', 'ESCALATED'], to: 'PENDING_ACTION', actors: [...STAFF, 'LEADERSHIP', 'FINANCE'], inputs: ['decisionAction', 'decisionReason'], guards: [{ field: 'decisionAction', op: 'truthy', message: 'Pick an action' }, { field: 'decisionReason', op: 'minLength', value: 20, message: 'Every decision needs a reason of at least 20 characters (BR-002)' }], prdRef: 'Complaints BR-002; PENDING_ACTION' },
@@ -136,25 +158,73 @@ export const complaintMeta: EntityMeta = {
   ],
   rules: [
     { kind: 'set', id: 'cmp-ticket-no', when: [{ field: 'ticketNo', op: 'falsy' }], set: { ticketNo: { template: 'C-{id}' } }, prdRef: 'Complaint.ticket_no unique, from a sequence' },
-    { kind: 'guard', id: 'cmp-owner', when: [{ field: 'status', op: 'neq', value: 'OPEN' }], require: [{ field: 'ownerId', op: 'truthy' }], message: 'Every complaint past intake has an owner (BR-001)', prdRef: 'Complaints BR-001' },
     { kind: 'set', id: 'cmp-sla-critical', when: [{ field: 'priority', op: 'eq', value: 'CRITICAL' }, { field: 'resolutionDueAt', op: 'falsy' }], set: { firstResponseDueAt: { daysFromNow: 0.17 }, resolutionDueAt: { daysFromNow: 2 } }, prdRef: 'Complaints FR-007 SLA by priority (TODO(real): final SLA hours, Q-001)' },
     { kind: 'set', id: 'cmp-sla-high', when: [{ field: 'priority', op: 'eq', value: 'HIGH' }, { field: 'resolutionDueAt', op: 'falsy' }], set: { firstResponseDueAt: { daysFromNow: 1 }, resolutionDueAt: { daysFromNow: 5 } }, prdRef: 'Complaints FR-007' },
     { kind: 'set', id: 'cmp-sla-normal', when: [{ field: 'priority', op: 'eq', value: 'NORMAL' }, { field: 'resolutionDueAt', op: 'falsy' }], set: { firstResponseDueAt: { daysFromNow: 2 }, resolutionDueAt: { daysFromNow: 10 } }, prdRef: 'Complaints FR-007' },
     { kind: 'compute', id: 'cmp-sla-status', field: 'slaStatus', label: 'SLA', cases: [{ when: [{ field: 'status', op: 'in', value: ['CLOSED', 'MERGED'] }], value: { literal: 'Done' } }, { when: [{ field: 'resolutionDueAt', op: 'past' }], value: { literal: 'Breached' } }], otherwise: { literal: 'Within SLA' }, prdRef: 'Complaints FR-007' },
-    { kind: 'set', id: 'cmp-ownership-critical', when: [{ field: 'complaintType', op: 'eq', value: 'OWNERSHIP_DISPUTE' }], set: { priority: { literal: 'CRITICAL' } }, prdRef: 'ComplaintType.default_priority / triggers_hold_review' },
   ],
   prd: ['admin-complaints'],
   idPrefix: 'cmp',
 }
 
 export const complaints: Complaint[] = [
-  { id: 'cmp-001', ticketNo: 'C-000001', complaintType: 'SITE_VISIT_ISSUE', reportReason: '', source: 'SITE_VISIT_EVENT', listingId: 'lst-003', complainantAccountId: 'acc-002', priority: 'NORMAL', status: 'OPEN', ownerId: '', description: 'Coordinator arrived 90 minutes late and the buyer had to leave.', decisionAction: '', decisionReason: '', communicationComplete: false, linkedVisitId: 'vis-003', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-13T09:00:00.000Z', resolutionDueAt: '2026-12-21T09:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-11T09:00:00.000Z', typeId: "SITE_VISIT_ISSUE", sourceEventId: "", assignedAt: "2026-11-28T05:30:00.000Z", firstRespondedAt: "2026-11-28T05:30:00.000Z", closedBy: "acc-001", closedAt: "2026-11-28T05:30:00.000Z", mergedIntoId: "cmp-001", holdReviewPending: false, shareRef: "cmp-001-ref", updatedAt: "2026-12-11T09:00:00.000Z" },
-  { id: 'cmp-002', ticketNo: 'C-000002', complaintType: 'OWNERSHIP_DISPUTE', reportReason: '', source: 'REPORT_BUTTON', listingId: 'lst-007', complainantAccountId: 'acc-005', priority: 'CRITICAL', status: 'PENDING_ACTION', ownerId: 'emp-010', description: 'Caller says his uncle co-owns khata 330 and never agreed to sell.', decisionAction: 'HOLD_LISTING', decisionReason: 'Credible competing ownership claim; listing held pending documents.', communicationComplete: false, linkedVisitId: '', linkedOrderId: '', linkedClaimId: 'clm-003', firstResponseDueAt: '2026-11-20T14:00:00.000Z', resolutionDueAt: '2026-11-22T10:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 2, reopenedCount: 0, createdAt: '2026-11-20T10:00:00.000Z', typeId: "OWNERSHIP_DISPUTE", sourceEventId: "", assignedAt: "2026-12-04T09:15:00.000Z", firstRespondedAt: "2026-12-04T09:15:00.000Z", closedBy: "acc-002", closedAt: "2026-12-04T09:15:00.000Z", mergedIntoId: "cmp-002", holdReviewPending: false, shareRef: "cmp-002-ref", updatedAt: "2026-11-20T10:00:00.000Z" },
-  { id: 'cmp-003', ticketNo: 'C-000003', complaintType: 'REFUND_REQUEST', reportReason: '', source: 'PAYMENT_EVENT', listingId: 'lst-001', complainantAccountId: 'acc-005', priority: 'HIGH', status: 'CLOSED', ownerId: 'emp-005', description: 'Charged twice for the document package.', decisionAction: 'REFUND', decisionReason: 'Duplicate payment confirmed in the gateway report.', communicationComplete: true, linkedVisitId: '', linkedOrderId: 'pso-002', linkedClaimId: '', firstResponseDueAt: '2026-12-02T10:00:00.000Z', resolutionDueAt: '2026-12-06T10:00:00.000Z', closureOutcome: 'RESOLVED', closureReason: 'Duplicate charge refunded and buyer informed by phone.', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-01T10:00:00.000Z', typeId: "REFUND_REQUEST", sourceEventId: "", assignedAt: "", firstRespondedAt: "", closedBy: "acc-003", closedAt: "", mergedIntoId: "cmp-003", holdReviewPending: false, shareRef: "cmp-003-ref", updatedAt: "2026-12-01T10:00:00.000Z" },
-  { id: 'cmp-004', ticketNo: 'C-000004', complaintType: 'WRONG_DETAILS', reportReason: 'WRONG_DETAILS_OR_PRICE', source: 'REPORT_BUTTON', listingId: 'lst-011', complainantAccountId: 'acc-018', priority: 'NORMAL', status: 'OPEN', ownerId: '', description: 'Listed size is 2 acre but the owner says 1.6 acre on the ROR.', decisionAction: '', decisionReason: '', communicationComplete: false, linkedVisitId: '', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-18T06:00:00.000Z', resolutionDueAt: '2026-12-24T06:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-17T06:00:00.000Z', typeId: "WRONG_DETAILS", sourceEventId: "", assignedAt: "2026-12-16T07:05:00.000Z", firstRespondedAt: "2026-12-16T07:05:00.000Z", closedBy: "acc-004", closedAt: "2026-12-16T07:05:00.000Z", mergedIntoId: "cmp-004", holdReviewPending: false, shareRef: "cmp-004-ref", updatedAt: "2026-12-17T06:00:00.000Z" },
-  { id: 'cmp-005', ticketNo: 'C-000005', complaintType: 'BROKER_MISCONDUCT', reportReason: 'FRAUD_OR_MISLEADING_BROKER', source: 'REPORT_BUTTON', listingId: 'lst-014', complainantAccountId: 'acc-019', priority: 'HIGH', status: 'ESCALATED', ownerId: 'emp-005', description: 'Broker asked for a token advance in cash before the site visit.', decisionAction: '', decisionReason: '', communicationComplete: false, linkedVisitId: '', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-15T18:00:00.000Z', resolutionDueAt: '2026-12-18T06:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-15T06:00:00.000Z', typeId: "BROKER_MISCONDUCT", sourceEventId: "", assignedAt: "2026-11-28T05:30:00.000Z", firstRespondedAt: "2026-11-28T05:30:00.000Z", closedBy: "acc-005", closedAt: "2026-11-28T05:30:00.000Z", mergedIntoId: "cmp-005", holdReviewPending: false, shareRef: "cmp-005-ref", updatedAt: "2026-12-15T06:00:00.000Z" },
-  { id: 'cmp-006', ticketNo: 'C-000006', complaintType: 'REFUND_REQUEST', reportReason: '', source: 'STAFF_LOGGED', listingId: 'lst-017', complainantAccountId: 'acc-020', priority: 'NORMAL', status: 'PENDING_ACTION', ownerId: 'emp-005', description: 'Paid for document access but the document was then marked not shareable.', decisionAction: '', decisionReason: '', communicationComplete: false, linkedVisitId: '', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-14T06:00:00.000Z', resolutionDueAt: '2026-12-20T06:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-13T06:00:00.000Z', typeId: "REFUND_REQUEST", sourceEventId: "", assignedAt: "2026-12-04T09:15:00.000Z", firstRespondedAt: "2026-12-04T09:15:00.000Z", closedBy: "acc-006", closedAt: "2026-12-04T09:15:00.000Z", mergedIntoId: "cmp-006", holdReviewPending: false, shareRef: "cmp-006-ref", updatedAt: "2026-12-13T06:00:00.000Z" },
-  { id: 'cmp-007', ticketNo: 'C-000007', complaintType: 'SITE_VISIT_ISSUE', reportReason: '', source: 'STAFF_LOGGED', listingId: 'lst-020', complainantAccountId: 'acc-021', priority: 'NORMAL', status: 'CLOSED', ownerId: 'emp-010', description: 'Owner was not present at the scheduled visit time.', decisionAction: 'RESOLVE', decisionReason: 'Owner apologised; visit rescheduled and completed.', communicationComplete: true, linkedVisitId: '', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-12T06:00:00.000Z', resolutionDueAt: '2026-12-18T06:00:00.000Z', closureOutcome: 'RESOLVED', closureReason: 'Buyer satisfied with the follow-up.', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-11T06:00:00.000Z', typeId: "SITE_VISIT_ISSUE", sourceEventId: "", assignedAt: "2026-12-11T11:40:00.000Z", firstRespondedAt: "2026-12-11T11:40:00.000Z", closedBy: "acc-007", closedAt: "2026-12-11T11:40:00.000Z", mergedIntoId: "cmp-007", holdReviewPending: false, shareRef: "cmp-007-ref", updatedAt: "2026-12-11T06:00:00.000Z" },
-  { id: 'cmp-008', ticketNo: 'C-000008', complaintType: 'OWNERSHIP_DISPUTE', reportReason: 'LAND_DISPUTE', source: 'REPORT_BUTTON', listingId: 'lst-023', complainantAccountId: 'acc-022', priority: 'CRITICAL', status: 'PENDING_ACTION', ownerId: 'emp-005', description: 'A relative claims a share in this land; partition not done.', decisionAction: '', decisionReason: '', communicationComplete: false, linkedVisitId: '', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-09T10:00:00.000Z', resolutionDueAt: '2026-12-10T06:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-09T06:00:00.000Z', typeId: "OWNERSHIP_DISPUTE", sourceEventId: "", assignedAt: "2026-12-16T07:05:00.000Z", firstRespondedAt: "2026-12-16T07:05:00.000Z", closedBy: "acc-008", closedAt: "2026-12-16T07:05:00.000Z", mergedIntoId: "cmp-008", holdReviewPending: false, shareRef: "cmp-008-ref", updatedAt: "2026-12-09T06:00:00.000Z" },
-  { id: 'cmp-009', ticketNo: 'C-000009', complaintType: 'OTHER', reportReason: 'PRIVATE_INFORMATION_SHOWN', source: 'REPORT_BUTTON', listingId: 'lst-026', complainantAccountId: 'acc-023', priority: 'HIGH', status: 'OPEN', ownerId: '', description: 'Owner’s phone number appears in one of the photos.', decisionAction: '', decisionReason: '', communicationComplete: false, linkedVisitId: '', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-07T18:00:00.000Z', resolutionDueAt: '2026-12-10T06:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-07T06:00:00.000Z', typeId: "OTHER", sourceEventId: "", assignedAt: "2026-11-28T05:30:00.000Z", firstRespondedAt: "2026-11-28T05:30:00.000Z", closedBy: "acc-009", closedAt: "2026-11-28T05:30:00.000Z", mergedIntoId: "cmp-009", holdReviewPending: false, shareRef: "cmp-009-ref", updatedAt: "2026-12-07T06:00:00.000Z" },
+  { id: 'cmp-001', ticketNo: 'C-000001', complaintType: 'SITE_VISIT_ISSUE', reportReason: '', source: 'SITE_VISIT_EVENT', listingId: 'lst-003', complainantAccountId: 'acc-002', priority: 'NORMAL', status: 'OPEN', ownerId: '', description: 'Coordinator arrived 90 minutes late and the buyer had to leave.', decisionAction: '', decisionReason: '', communicationComplete: false, linkedVisitId: 'vis-003', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-13T09:00:00.000Z', resolutionDueAt: '2026-12-21T09:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-11T09:00:00.000Z', typeId: "SITE_VISIT_ISSUE", sourceEventId: "", assignedAt: "2026-11-28T05:30:00.000Z", firstRespondedAt: "2026-11-28T05:30:00.000Z", closedBy: "acc-001", closedAt: "2026-11-28T05:30:00.000Z", mergedIntoId: "cmp-001", holdReviewPending: false, shareRef: "cmp-001-ref", updatedAt: "2026-12-11T09:00:00.000Z", mergedIntoComplaintId: '' },
+  { id: 'cmp-002', ticketNo: 'C-000002', complaintType: 'OWNERSHIP_DISPUTE', reportReason: '', source: 'REPORT_BUTTON', listingId: 'lst-007', complainantAccountId: 'acc-005', priority: 'CRITICAL', status: 'PENDING_ACTION', ownerId: 'emp-010', description: 'Caller says his uncle co-owns khata 330 and never agreed to sell.', decisionAction: 'HOLD_LISTING', decisionReason: 'Credible competing ownership claim; listing held pending documents.', communicationComplete: false, linkedVisitId: '', linkedOrderId: '', linkedClaimId: 'clm-003', firstResponseDueAt: '2026-11-20T14:00:00.000Z', resolutionDueAt: '2026-11-22T10:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 2, reopenedCount: 0, createdAt: '2026-11-20T10:00:00.000Z', typeId: "OWNERSHIP_DISPUTE", sourceEventId: "", assignedAt: "2026-12-04T09:15:00.000Z", firstRespondedAt: "2026-12-04T09:15:00.000Z", closedBy: "acc-002", closedAt: "2026-12-04T09:15:00.000Z", mergedIntoId: "cmp-002", holdReviewPending: false, shareRef: "cmp-002-ref", updatedAt: "2026-11-20T10:00:00.000Z", mergedIntoComplaintId: '' },
+  { id: 'cmp-003', ticketNo: 'C-000003', complaintType: 'REFUND_REQUEST', reportReason: '', source: 'PAYMENT_EVENT', listingId: 'lst-001', complainantAccountId: 'acc-005', priority: 'HIGH', status: 'CLOSED', ownerId: 'emp-005', description: 'Charged twice for the document package.', decisionAction: 'REFUND', decisionReason: 'Duplicate payment confirmed in the gateway report.', communicationComplete: true, linkedVisitId: '', linkedOrderId: 'pso-002', linkedClaimId: '', firstResponseDueAt: '2026-12-02T10:00:00.000Z', resolutionDueAt: '2026-12-06T10:00:00.000Z', closureOutcome: 'RESOLVED', closureReason: 'Duplicate charge refunded and buyer informed by phone.', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-01T10:00:00.000Z', typeId: "REFUND_REQUEST", sourceEventId: "", assignedAt: "", firstRespondedAt: "", closedBy: "acc-003", closedAt: "", mergedIntoId: "cmp-003", holdReviewPending: false, shareRef: "cmp-003-ref", updatedAt: "2026-12-01T10:00:00.000Z", mergedIntoComplaintId: '' },
+  { id: 'cmp-004', ticketNo: 'C-000004', complaintType: 'WRONG_DETAILS', reportReason: 'WRONG_DETAILS_OR_PRICE', source: 'REPORT_BUTTON', listingId: 'lst-011', complainantAccountId: 'acc-018', priority: 'NORMAL', status: 'OPEN', ownerId: '', description: 'Listed size is 2 acre but the owner says 1.6 acre on the ROR.', decisionAction: '', decisionReason: '', communicationComplete: false, linkedVisitId: '', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-18T06:00:00.000Z', resolutionDueAt: '2026-12-24T06:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-17T06:00:00.000Z', typeId: "WRONG_DETAILS", sourceEventId: "", assignedAt: "2026-12-16T07:05:00.000Z", firstRespondedAt: "2026-12-16T07:05:00.000Z", closedBy: "acc-004", closedAt: "2026-12-16T07:05:00.000Z", mergedIntoId: "cmp-004", holdReviewPending: false, shareRef: "cmp-004-ref", updatedAt: "2026-12-17T06:00:00.000Z", mergedIntoComplaintId: '' },
+  { id: 'cmp-005', ticketNo: 'C-000005', complaintType: 'BROKER_MISCONDUCT', reportReason: 'FRAUD_OR_MISLEADING_BROKER', source: 'REPORT_BUTTON', listingId: 'lst-014', complainantAccountId: 'acc-019', priority: 'HIGH', status: 'ESCALATED', ownerId: 'emp-005', description: 'Broker asked for a token advance in cash before the site visit.', decisionAction: '', decisionReason: '', communicationComplete: false, linkedVisitId: '', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-15T18:00:00.000Z', resolutionDueAt: '2026-12-18T06:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-15T06:00:00.000Z', typeId: "BROKER_MISCONDUCT", sourceEventId: "", assignedAt: "2026-11-28T05:30:00.000Z", firstRespondedAt: "2026-11-28T05:30:00.000Z", closedBy: "acc-005", closedAt: "2026-11-28T05:30:00.000Z", mergedIntoId: "cmp-005", holdReviewPending: false, shareRef: "cmp-005-ref", updatedAt: "2026-12-15T06:00:00.000Z", mergedIntoComplaintId: '' },
+  { id: 'cmp-006', ticketNo: 'C-000006', complaintType: 'REFUND_REQUEST', reportReason: '', source: 'STAFF_LOGGED', listingId: 'lst-017', complainantAccountId: 'acc-020', priority: 'NORMAL', status: 'PENDING_ACTION', ownerId: 'emp-005', description: 'Paid for document access but the document was then marked not shareable.', decisionAction: '', decisionReason: '', communicationComplete: false, linkedVisitId: '', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-14T06:00:00.000Z', resolutionDueAt: '2026-12-20T06:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-13T06:00:00.000Z', typeId: "REFUND_REQUEST", sourceEventId: "", assignedAt: "2026-12-04T09:15:00.000Z", firstRespondedAt: "2026-12-04T09:15:00.000Z", closedBy: "acc-006", closedAt: "2026-12-04T09:15:00.000Z", mergedIntoId: "cmp-006", holdReviewPending: false, shareRef: "cmp-006-ref", updatedAt: "2026-12-13T06:00:00.000Z", mergedIntoComplaintId: '' },
+  { id: 'cmp-007', ticketNo: 'C-000007', complaintType: 'SITE_VISIT_ISSUE', reportReason: '', source: 'STAFF_LOGGED', listingId: 'lst-020', complainantAccountId: 'acc-021', priority: 'NORMAL', status: 'CLOSED', ownerId: 'emp-010', description: 'Owner was not present at the scheduled visit time.', decisionAction: 'RESOLVE', decisionReason: 'Owner apologised; visit rescheduled and completed.', communicationComplete: true, linkedVisitId: '', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-12T06:00:00.000Z', resolutionDueAt: '2026-12-18T06:00:00.000Z', closureOutcome: 'RESOLVED', closureReason: 'Buyer satisfied with the follow-up.', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-11T06:00:00.000Z', typeId: "SITE_VISIT_ISSUE", sourceEventId: "", assignedAt: "2026-12-11T11:40:00.000Z", firstRespondedAt: "2026-12-11T11:40:00.000Z", closedBy: "acc-007", closedAt: "2026-12-11T11:40:00.000Z", mergedIntoId: "cmp-007", holdReviewPending: false, shareRef: "cmp-007-ref", updatedAt: "2026-12-11T06:00:00.000Z", mergedIntoComplaintId: '' },
+  { id: 'cmp-008', ticketNo: 'C-000008', complaintType: 'OWNERSHIP_DISPUTE', reportReason: 'LAND_DISPUTE', source: 'REPORT_BUTTON', listingId: 'lst-023', complainantAccountId: 'acc-022', priority: 'CRITICAL', status: 'PENDING_ACTION', ownerId: 'emp-005', description: 'A relative claims a share in this land; partition not done.', decisionAction: '', decisionReason: '', communicationComplete: false, linkedVisitId: '', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-09T10:00:00.000Z', resolutionDueAt: '2026-12-10T06:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-09T06:00:00.000Z', typeId: "OWNERSHIP_DISPUTE", sourceEventId: "", assignedAt: "2026-12-16T07:05:00.000Z", firstRespondedAt: "2026-12-16T07:05:00.000Z", closedBy: "acc-008", closedAt: "2026-12-16T07:05:00.000Z", mergedIntoId: "cmp-008", holdReviewPending: false, shareRef: "cmp-008-ref", updatedAt: "2026-12-09T06:00:00.000Z", mergedIntoComplaintId: '' },
+  { id: 'cmp-009', ticketNo: 'C-000009', complaintType: 'OTHER', reportReason: 'PRIVATE_INFORMATION_SHOWN', source: 'REPORT_BUTTON', listingId: 'lst-026', complainantAccountId: 'acc-023', priority: 'HIGH', status: 'OPEN', ownerId: '', description: 'Owner’s phone number appears in one of the photos.', decisionAction: '', decisionReason: '', communicationComplete: false, linkedVisitId: '', linkedOrderId: '', linkedClaimId: '', firstResponseDueAt: '2026-12-07T18:00:00.000Z', resolutionDueAt: '2026-12-10T06:00:00.000Z', closureOutcome: '', closureReason: '', reportCount: 1, reopenedCount: 0, createdAt: '2026-12-07T06:00:00.000Z', typeId: "OTHER", sourceEventId: "", assignedAt: "2026-11-28T05:30:00.000Z", firstRespondedAt: "2026-11-28T05:30:00.000Z", closedBy: "acc-009", closedAt: "2026-11-28T05:30:00.000Z", mergedIntoId: "cmp-009", holdReviewPending: false, shareRef: "cmp-009-ref", updatedAt: "2026-12-07T06:00:00.000Z", mergedIntoComplaintId: '' },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in complaintMeta.rules. */
+export const complaintRules: BusinessRule[] = [
+  {
+    id: 'cmp-owner',
+    type: 'guard',
+    entity: 'complaint',
+    description: 'Complaints BR-001',
+    priority: 100,
+    when: { any: [{ not: { field: 'status', op: 'neq', value: 'OPEN' } }, { field: 'ownerId', op: 'notEmpty' }] },
+    field: 'ownerId',
+    message: 'Every complaint past intake has an owner (BR-001)',
+    tests: [
+      { input: { status: 'OPEN_OTHER', ownerId: '' }, expectErrors: ['ownerId'] },
+      { input: { status: 'OPEN_OTHER', ownerId: 'x' } },
+    ],
+  },
+  {
+    id: 'cmp-ownership-critical',
+    type: 'set',
+    entity: 'complaint',
+    description: 'ComplaintType.default_priority / triggers_hold_review',
+    priority: 10,
+    when: { field: 'complaintType', op: 'eq', value: 'OWNERSHIP_DISPUTE' },
+    field: 'priority',
+    value: 'CRITICAL',
+    tests: [
+      { input: { complaintType: 'OWNERSHIP_DISPUTE' }, expectPatch: { priority: 'CRITICAL' } },
+    ],
+  },
+]
+
+export const entity: Entity<Complaint> = {
+  name: 'complaint',
+  rows: complaints,
+  spec: complaintSpec,
+  rules: complaintRules,
+  relations: [
+    { field: 'listingId', to: 'listing' },
+    { field: 'complainantAccountId', to: 'account' },
+    { field: 'linkedVisitId', to: 'siteVisit' },
+    { field: 'linkedOrderId', to: 'paidServiceOrder' },
+    { field: 'linkedClaimId', to: 'attributionClaim' },
+    { field: 'ownerId', to: 'employee' },
+    { field: 'closedBy', to: 'account' },
+    { field: 'mergedIntoId', to: 'complaint' },
+    { field: 'mergedIntoComplaintId', to: 'complaint' },
+    { field: 'typeId', to: 'complaintType' },
+  ],
+}

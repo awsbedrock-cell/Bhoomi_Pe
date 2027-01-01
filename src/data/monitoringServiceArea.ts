@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type MonitoringServiceArea = {
   id: string
@@ -21,6 +22,7 @@ export const monitoringServiceAreaSpec: EntitySpec = {
   serviceable: { label: "Serviceable" },
   effectiveFrom: { label: "Effective from", required: true },
   createdBy: { label: "Created by", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const monitoringServiceAreaMeta: EntityMeta = {
@@ -48,3 +50,15 @@ export const monitoringServiceAreas: MonitoringServiceArea[] = [
   { id: "msa-002", districtId: "geo-st-ka", talukaId: "", serviceable: false, effectiveFrom: "2026-12-04", createdBy: "acc-002" },
   { id: "msa-003", districtId: "geo-st-ap", talukaId: "", serviceable: false, effectiveFrom: "2026-12-11", createdBy: "acc-003" },
 ]
+
+export const entity: Entity<MonitoringServiceArea> = {
+  name: 'monitoringServiceArea',
+  rows: monitoringServiceAreas,
+  spec: monitoringServiceAreaSpec,
+  rules: [],
+  relations: [
+    { field: 'districtId', to: 'geography' },
+    { field: 'createdBy', to: 'account' },
+    { field: 'talukaId', to: 'geography' },
+  ],
+}

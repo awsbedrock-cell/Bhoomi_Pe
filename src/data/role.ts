@@ -1,6 +1,7 @@
 /** Role — Phase 1 role list (User Onboarding & Roles, "Employee roles for Phase 1") plus customer journeys. */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const CUSTOMER_ROLES = ['GUEST', 'BUYER', 'SELLER', 'BROKER'] as const
 export const EMPLOYEE_ROLES = [
@@ -40,6 +41,8 @@ export const roleSpec: EntitySpec = {
   kind: { label: 'Kind', required: true, enum: ['CUSTOMER', 'EMPLOYEE', 'SYSTEM'] },
   usedIn: { label: 'Used in', max: 200 },
   isAdminLevel: { label: "Is admin level" },
+  id: { label: 'Id', required: true },
+  adminLevel: { label: 'Admin level' },
 }
 
 export const roleMeta: EntityMeta = {
@@ -80,3 +83,11 @@ export const roles: Role[] = [
   { id: 'rol-leadership', roleKey: 'LEADERSHIP', label: 'Leadership', kind: 'EMPLOYEE', usedIn: 'Escalated disputes', adminLevel: false, isAdminLevel: true },
   { id: 'rol-system', roleKey: 'SYSTEM', label: 'System', kind: 'SYSTEM', usedIn: 'Automatic transitions (duplicate detection, routing, timers)', adminLevel: false, isAdminLevel: false },
 ]
+
+export const entity: Entity<Role> = {
+  name: 'role',
+  rows: roles,
+  spec: roleSpec,
+  rules: [],
+  relations: [],
+}

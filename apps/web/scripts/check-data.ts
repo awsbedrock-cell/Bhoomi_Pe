@@ -1,7 +1,7 @@
 /** Checks every sample row: entity spec, save rules, and that every reference points at a real record. Run: npm run check:data */
 import { REGISTRY, ENTITY_KEYS } from '@shared/store/registry'
 import { validateRecord } from '@shared/lib/validation'
-import { runSaveRules } from '@shared/lib/rules'
+import { applySaveRules } from '@shared/store/store'
 let bad = 0, total = 0
 const ids = new Map<string, Set<string>>()
 for (const k of ENTITY_KEYS) ids.set(k, new Set(REGISTRY[k].rows.map((r) => String(r.id))))
@@ -9,7 +9,7 @@ for (const k of ENTITY_KEYS) {
   const { meta, rows } = REGISTRY[k]
   for (const r of rows) {
     total++
-    const ruled = runSaveRules(r, meta.rules)
+    const ruled = applySaveRules(k, r)
     const fe = validateRecord(ruled.record, meta.spec)
     const errs = [...Object.entries(fe).map(([f, m]) => `${f}: ${m}`), ...ruled.errors]
     // dangling references

@@ -5,6 +5,7 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const MILESTONE_GATE_CHECK_DOCUMENT_GATES = ['PASS', 'WARN', 'FAIL'] as const
 export const MILESTONE_GATE_CHECK_DISPUTE_GATES = ['PASS', 'FAIL'] as const
@@ -30,6 +31,7 @@ export const milestoneGateCheckSpec: EntitySpec = {
   visitGate: { label: "Visit gate", required: true, enum: MILESTONE_GATE_CHECK_VISIT_GATES },
   paymentGate: { label: "Payment gate", required: true, enum: MILESTONE_GATE_CHECK_PAYMENT_GATES },
   checkedAt: { label: "Checked at", required: true },
+  id: { label: 'Id', required: true },
 }
 
 export const milestoneGateCheckMeta: EntityMeta = {
@@ -59,3 +61,14 @@ export const milestoneGateChecks: MilestoneGateCheck[] = [
   { id: "mgc-002", milestoneId: "mil-002", transitionId: "mtl-002", documentGate: "WARN", disputeGate: "FAIL", visitGate: "WARN", paymentGate: "BLOCKED", checkedAt: "2026-12-04T09:15:00.000Z" },
   { id: "mgc-003", milestoneId: "mil-003", transitionId: "mtl-003", documentGate: "FAIL", disputeGate: "PASS", visitGate: "PASS", paymentGate: "APPROVED", checkedAt: "2026-12-11T11:40:00.000Z" },
 ]
+
+export const entity: Entity<MilestoneGateCheck> = {
+  name: 'milestoneGateCheck',
+  rows: milestoneGateChecks,
+  spec: milestoneGateCheckSpec,
+  rules: [],
+  relations: [
+    { field: 'milestoneId', to: 'transactionMilestone' },
+    { field: 'transitionId', to: 'milestoneTransitionLog' },
+  ],
+}

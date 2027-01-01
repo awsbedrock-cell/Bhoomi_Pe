@@ -5,7 +5,10 @@
  */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
-import { ACTOR_ROLES, type ActorRole } from './role'
+import type { Entity } from '../lib/mock-api'
+import type { ActorRole } from './role'
+/** The same list as in data/role.ts; a test keeps them equal. Copied because an entity file loads on its own. */
+const ACTOR_ROLES = ['GUEST', 'BUYER', 'SELLER', 'BROKER', 'ADMIN', 'VERIFICATION_LEAD', 'VERIFIER', 'SUPPORT', 'BROKER_OPS', 'CONTENT_ADMIN', 'FIELD_AGENT', 'FINANCE', 'LEGAL_RISK', 'LEADERSHIP', 'SYSTEM'] as const
 
 export type Persona = {
   id: string
@@ -23,6 +26,11 @@ export const personaSpec: EntitySpec = {
   label: { label: 'Label', required: true, min: 2, max: 80 },
   email: { label: 'Google email', type: 'email' },
   role: { label: 'Role', required: true, enum: ACTOR_ROLES },
+  id: { label: 'Id', required: true },
+  accountId: { label: 'Account' },
+  sellerId: { label: 'Seller' },
+  brokerId: { label: 'Broker' },
+  employeeId: { label: 'Employee' },
 }
 
 export const personaMeta: EntityMeta = {
@@ -63,3 +71,16 @@ export const personas: Persona[] = [
   { id: 'per-legal', label: 'Sneha Mahapatra — Legal / Risk', role: 'LEGAL_RISK', email: 'sneha@bhoomipe.in', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-010' },
   { id: 'per-leadership', label: 'Gaurav Tripathy — Leadership', role: 'LEADERSHIP', email: 'gaurav@bhoomipe.in', accountId: '', sellerId: '', brokerId: '', employeeId: 'emp-011' },
 ]
+
+export const entity: Entity<Persona> = {
+  name: 'persona',
+  rows: personas,
+  spec: personaSpec,
+  rules: [],
+  relations: [
+    { field: 'accountId', to: 'account' },
+    { field: 'sellerId', to: 'seller' },
+    { field: 'brokerId', to: 'broker' },
+    { field: 'employeeId', to: 'employee' },
+  ],
+}

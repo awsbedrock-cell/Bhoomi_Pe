@@ -1,6 +1,7 @@
 /** MonitoringSubscription — remote monitoring for one property; activated by Admin after ownership, area and payment checks (Remote Monitoring Operations). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const MONITORING_STATUSES = ['PENDING_SETUP', 'AUTHORITY_PENDING', 'PAYMENT_PENDING', 'NOT_SERVICEABLE', 'ACTIVE', 'ENDED'] as const
 export const OWNERSHIP_STATUSES = ['NOT_CHECKED', 'PROOF_REQUESTED', 'VERIFIED', 'ACCEPTED_LIMITED'] as const
@@ -56,6 +57,17 @@ export const monitoringSubscriptionSpec: EntitySpec = {
   activatedAt: { label: "Activated at" },
   endedAt: { label: "Ended at" },
   updatedAt: { label: "Updated at" },
+  id: { label: 'Id', required: true },
+  ownerUserId: { label: 'Owner user' },
+  source: { label: 'Source', enum: MONITORING_SOURCES },
+  status: { label: 'Status', enum: MONITORING_STATUSES },
+  ownershipStatus: { label: 'Ownership status', enum: OWNERSHIP_STATUSES },
+  serviceable: { label: 'Serviceable' },
+  limited: { label: 'Limited' },
+  opsOwnerId: { label: 'Ops owner' },
+  paidServiceOrderId: { label: 'Paid service order' },
+  startDate: { label: 'Start date', type: 'date' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 const OPS = ['ADMIN', 'FIELD_AGENT'] as const
@@ -104,7 +116,6 @@ export const monitoringSubscriptionMeta: EntityMeta = {
     { action: 'end', label: 'End monitoring', from: ['ACTIVE'], to: 'ENDED', actors: ['ADMIN'], inputs: ['endedReason'], guards: [{ field: 'endedReason', op: 'minLength', value: 5, message: 'Give an end reason' }], tone: 'danger', prdRef: 'Remote Monitoring §17' },
   ],
   rules: [
-    { kind: 'guard', id: 'mon-limited-note', when: [{ field: 'limited', op: 'truthy' }], require: [{ field: 'limitationNote', op: 'minLength', value: 10 }], message: 'A limited subscription needs a limitation note', prdRef: 'MonitoringSubscription.limitation_note' },
   ],
   prd: ['admin-remote-monitoring-ops', 'buyer-monitoring-reports'],
   idPrefix: 'mon',
@@ -116,3 +127,38 @@ export const monitoringSubscriptions: MonitoringSubscription[] = [
   { id: 'mon-003', listingId: 'lst-020', ownerUserId: 'acc-009', source: 'OWNER_REQUEST', planName: 'Standard field monitoring', visitFrequency: 'QUARTERLY', status: 'ACTIVE', ownershipStatus: 'VERIFIED', serviceable: true, limited: false, limitationNote: '', opsOwnerId: 'emp-007', paidServiceOrderId: '', startDate: '2026-11-08T06:00:00.000Z', endedReason: '', createdAt: '2026-11-03T06:00:00.000Z', requestedBy: "acc-003", planId: "", ownershipReason: "Customer asked by phone; recorded by support.", ownershipDecidedBy: "acc-003", capacityConfirmedAt: "", capacityNote: "Waiting for the clear scan from the seller.", scopeAckVersion: "v1", scopeAckAt: "", activatedBy: "acc-003", activatedAt: "", endedAt: "", updatedAt: "2026-11-03T06:00:00.000Z" },
   { id: 'mon-004', listingId: 'lst-011', ownerUserId: 'acc-010', source: 'OWNER_REQUEST', planName: 'Standard field monitoring', visitFrequency: 'QUARTERLY', status: 'ACTIVE', ownershipStatus: 'VERIFIED', serviceable: true, limited: false, limitationNote: '', opsOwnerId: 'emp-007', paidServiceOrderId: '', startDate: '2026-11-08T06:00:00.000Z', endedReason: '', createdAt: '2026-11-03T06:00:00.000Z', requestedBy: "acc-004", planId: "", ownershipReason: "Documents did not match the listing details.", ownershipDecidedBy: "acc-004", capacityConfirmedAt: "2026-12-16T07:05:00.000Z", capacityNote: "Escalated to the verification lead.", scopeAckVersion: "v1", scopeAckAt: "2026-12-16T07:05:00.000Z", activatedBy: "acc-004", activatedAt: "2026-12-16T07:05:00.000Z", endedAt: "2026-12-16T07:05:00.000Z", updatedAt: "2026-11-03T06:00:00.000Z" },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in monitoringSubscriptionMeta.rules. */
+export const monitoringSubscriptionRules: BusinessRule[] = [
+  {
+    id: 'mon-limited-note',
+    type: 'guard',
+    entity: 'monitoringSubscription',
+    description: 'MonitoringSubscription.limitation_note',
+    priority: 100,
+    when: { any: [{ not: { field: 'limited', op: 'truthy' } }, { field: 'limitationNote', op: 'matches', value: '^\\s*\\S[\\s\\S]{8,}\\S\\s*$' }] },
+    field: 'limitationNote',
+    message: 'A limited subscription needs a limitation note',
+    tests: [
+      { input: { limited: true, limitationNote: '' }, expectErrors: ['limitationNote'] },
+      { input: { limited: true, limitationNote: 'aaaaaaaaaa' } },
+    ],
+  },
+]
+
+export const entity: Entity<MonitoringSubscription> = {
+  name: 'monitoringSubscription',
+  rows: monitoringSubscriptions,
+  spec: monitoringSubscriptionSpec,
+  rules: monitoringSubscriptionRules,
+  relations: [
+    { field: 'listingId', to: 'listing' },
+    { field: 'ownerUserId', to: 'account' },
+    { field: 'opsOwnerId', to: 'employee' },
+    { field: 'paidServiceOrderId', to: 'paidServiceOrder' },
+    { field: 'requestedBy', to: 'account' },
+    { field: 'ownershipDecidedBy', to: 'account' },
+    { field: 'activatedBy', to: 'account' },
+    { field: 'planId', to: 'monitoringPlan' },
+  ],
+}

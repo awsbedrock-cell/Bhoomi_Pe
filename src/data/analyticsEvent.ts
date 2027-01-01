@@ -1,6 +1,7 @@
 /** AnalyticsEvent — product tracking (search, impressions, PDP, map, playback, shares, dashboard opens); never blocks the user. */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const EVENT_TYPES = [
   'search_query_submitted', 'search_no_result', 'listing_impression', 'listing_card_tapped', 'pdp_viewed', 'map_boundary_viewed',
@@ -20,6 +21,11 @@ export type AnalyticsEvent = {
 
 export const analyticsEventSpec: EntitySpec = {
   type: { label: 'Event', required: true, enum: EVENT_TYPES },
+  id: { label: 'Id', required: true },
+  role: { label: 'Role' },
+  entityId: { label: 'Entity' },
+  meta: { label: 'Meta' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 export const analyticsEventMeta: EntityMeta = {
@@ -86,3 +92,11 @@ export const analyticsEvents: AnalyticsEvent[] = [
   { id: 'evt-041', type: 'lead_submitted', role: 'GUEST', entityId: 'lst-013', meta: '{}', createdAt: '2026-12-15T01:00:00.000Z' },
   { id: 'evt-042', type: 'search_no_result', role: 'GUEST', entityId: '', meta: '{"location_query":"Kaza","result_count":7}', createdAt: '2026-12-14T00:00:00.000Z' },
 ]
+
+export const entity: Entity<AnalyticsEvent> = {
+  name: 'analyticsEvent',
+  rows: analyticsEvents,
+  spec: analyticsEventSpec,
+  rules: [],
+  relations: [],
+}

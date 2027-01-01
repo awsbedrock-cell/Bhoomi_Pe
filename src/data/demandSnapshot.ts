@@ -1,6 +1,7 @@
 /** DemandSnapshot — aggregate-only demand per listing; no individual buyer is ever exposed (Seller Demand Visibility: DemandMaterialisedView). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type DemandSnapshot = {
   id: string
@@ -31,6 +32,9 @@ export const demandSnapshotSpec: EntitySpec = {
   qualifiedLeadCount7d: count('Qualified enquiries (7 days)'),
   visitRequestCount7d: count('Site visit requests (7 days)'),
   interestCountPrev7d: count('Interest (previous 7 days)'),
+  id: { label: 'Id', required: true },
+  lastRefreshedAt: { label: 'Last refreshed at', type: 'date' },
+  nudgeDismissed: { label: 'Nudge dismissed' },
 }
 
 export const demandSnapshotMeta: EntityMeta = {
@@ -83,3 +87,13 @@ export const demandSnapshots: DemandSnapshot[] = [
   { id: 'dem-021', listingId: 'lst-028', visitCountTotal: 112, shortlistCountTotal: 60, qualifiedLeadCountTotal: 0, visitRequestCountTotal: 7, visitCount7d: 14, shortlistCount7d: 12, qualifiedLeadCount7d: 0, visitRequestCount7d: 1, interestCountPrev7d: 2, lastRefreshedAt: '2026-12-18T03:00:00.000Z', nudgeDismissed: false },
   { id: 'dem-022', listingId: 'lst-032', visitCountTotal: 428, shortlistCountTotal: 36, qualifiedLeadCountTotal: 10, visitRequestCountTotal: 4, visitCount7d: 107, shortlistCount7d: 6, qualifiedLeadCount7d: 5, visitRequestCount7d: 2, interestCountPrev7d: 1, lastRefreshedAt: '2026-12-18T03:00:00.000Z', nudgeDismissed: false },
 ]
+
+export const entity: Entity<DemandSnapshot> = {
+  name: 'demandSnapshot',
+  rows: demandSnapshots,
+  spec: demandSnapshotSpec,
+  rules: [],
+  relations: [
+    { field: 'listingId', to: 'listing' },
+  ],
+}

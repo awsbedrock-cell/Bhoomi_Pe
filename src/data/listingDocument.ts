@@ -1,7 +1,9 @@
 /** ListingDocument — owner-uploaded land documents, private by default (Document Access Control; Document Access summary). */
-import type { EntitySpec } from '../lib/validation'
+import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
-import { TRACKED_DOCUMENT_TYPES } from './listing'
+import type { Entity } from '../lib/mock-api'
+/** The same list as in data/listing.ts; a test keeps them equal. Copied because an entity file loads on its own. */
+const TRACKED_DOCUMENT_TYPES = ['ROR', 'ENCUMBRANCE_CERTIFICATE', 'TITLE_DEED', 'SURVEY_SKETCH', 'MUTATION_RECORD', 'KHATA', 'PATTA'] as const
 
 export const DOCUMENT_PERMISSIONS = ['PRIVATE', 'SUMMARY_ONLY', 'ON_REQUEST'] as const
 export const DOCUMENT_REVIEW_STATUSES = ['UNDER_REVIEW', 'APPROVED', 'REJECTED'] as const
@@ -38,6 +40,9 @@ export const listingDocumentSpec: EntitySpec = {
   fileName: { label: 'File name', required: true, pattern: /\.(pdf|jpg|jpeg|png)$/i, patternName: 'must be a PDF, JPG or PNG' },
   changeReason: { label: 'Change reason', max: 500 },
   storagePath: { label: "Storage path" },
+  id: { label: 'Id', required: true },
+  uploadedByUserId: { label: 'Uploaded by user' },
+  uploadedAt: { label: 'Uploaded at', type: 'date' },
 }
 
 export const listingDocumentMeta: EntityMeta = {
@@ -67,8 +72,6 @@ export const listingDocumentMeta: EntityMeta = {
     { action: 'reject', label: 'Reject document', from: ['UNDER_REVIEW', 'APPROVED'], to: 'REJECTED', actors: ['ADMIN', 'VERIFIER', 'VERIFICATION_LEAD'], tone: 'danger', prdRef: 'Document Access TR-002' },
   ],
   rules: [
-    { kind: 'set', id: 'doc-default-private', when: [{ field: 'permission', op: 'falsy' }], set: { permission: { literal: 'PRIVATE' } }, prdRef: 'Document Control: permission default PRIVATE, never null' },
-    { kind: 'guard', id: 'doc-rule-change-reason', when: [{ field: 'permission', op: 'neq', value: 'PRIVATE' }], require: [{ field: 'changeReason', op: 'minLength', value: 10 }], message: 'Every sharing-rule change is audited and needs a reason (BR-002)', prdRef: 'Document Control BR-002' },
     { kind: 'compute', id: 'doc-availability', field: 'availabilityLabel', label: 'Availability', cases: [
       { when: [{ field: 'reviewStatus', op: 'eq', value: 'UNDER_REVIEW' }], value: { literal: AVAILABILITY.UNDER_REVIEW.label } },
       { when: [{ field: 'reviewStatus', op: 'eq', value: 'REJECTED' }], value: { literal: AVAILABILITY.NOT_AVAILABLE.label } },
@@ -147,3 +150,45 @@ export const listingDocuments: ListingDocument[] = [
   { id: 'doc-064', listingId: 'lst-032', documentType: 'ROR', permission: 'ON_REQUEST', reviewStatus: 'APPROVED', accessControl: 'PUBLIC_SUMMARY', fileName: 'ror_lst-032.pdf', uploadedByUserId: 'acc-009', changeReason: 'Standard sharing rule for Ror', uploadedAt: '2026-11-29T06:00:00.000Z', storagePath: "gs://bhoomipe-private/listingdocument/doc-064.pdf" },
   { id: 'doc-065', listingId: 'lst-032', documentType: 'ENCUMBRANCE_CERTIFICATE', permission: 'ON_REQUEST', reviewStatus: 'APPROVED', accessControl: 'PUBLIC_SUMMARY', fileName: 'encumbrance_certificate_lst-032.pdf', uploadedByUserId: 'acc-009', changeReason: 'Standard sharing rule for Encumbrance Certificate', uploadedAt: '2026-11-29T06:00:00.000Z', storagePath: "gs://bhoomipe-private/listingdocument/doc-065.pdf" },
 ]
+
+/** Checked and applied on every save. Rules that need today's date or compare two fields are in listingDocumentMeta.rules. */
+export const listingDocumentRules: BusinessRule[] = [
+  {
+    id: 'doc-default-private',
+    type: 'set',
+    entity: 'listingDocument',
+    description: 'Document Control: permission default PRIVATE, never null',
+    priority: 10,
+    when: { field: 'permission', op: 'empty' },
+    field: 'permission',
+    value: 'PRIVATE',
+    tests: [
+      { input: { permission: '' }, expectPatch: { permission: 'PRIVATE' } },
+    ],
+  },
+  {
+    id: 'doc-rule-change-reason',
+    type: 'guard',
+    entity: 'listingDocument',
+    description: 'Document Control BR-002',
+    priority: 100,
+    when: { any: [{ not: { field: 'permission', op: 'neq', value: 'PRIVATE' } }, { field: 'changeReason', op: 'matches', value: '^\\s*\\S[\\s\\S]{8,}\\S\\s*$' }] },
+    field: 'changeReason',
+    message: 'Every sharing-rule change is audited and needs a reason (BR-002)',
+    tests: [
+      { input: { permission: 'PRIVATE_OTHER', changeReason: '' }, expectErrors: ['changeReason'] },
+      { input: { permission: 'PRIVATE_OTHER', changeReason: 'aaaaaaaaaa' } },
+    ],
+  },
+]
+
+export const entity: Entity<ListingDocument> = {
+  name: 'listingDocument',
+  rows: listingDocuments,
+  spec: listingDocumentSpec,
+  rules: listingDocumentRules,
+  relations: [
+    { field: 'listingId', to: 'listing' },
+    { field: 'uploadedByUserId', to: 'account' },
+  ],
+}

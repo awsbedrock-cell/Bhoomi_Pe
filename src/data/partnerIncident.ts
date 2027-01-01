@@ -1,6 +1,7 @@
 /** PartnerIncident — misuse or over-sharing by a partner is stopped and reviewed (Closed Partner Panel FR-006). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export type PartnerIncident = {
   id: string
@@ -26,6 +27,10 @@ export const partnerIncidentSpec: EntitySpec = {
   openedBy: { label: "Opened by" },
   closedBy: { label: "Closed by" },
   updatedAt: { label: "Updated at" },
+  id: { label: 'Id', required: true },
+  referralId: { label: 'Referral' },
+  status: { label: 'Status' },
+  createdAt: { label: 'Created at', type: 'date' },
 }
 
 export const partnerIncidentMeta: EntityMeta = {
@@ -61,3 +66,16 @@ export const partnerIncidents: PartnerIncident[] = [
   { id: 'pin-001', partnerId: 'ptn-001', referralId: 'prf-001', kind: 'UNRESPONSIVE', description: 'Partner did not call the customer back within 3 working days.', status: 'RESOLVED', createdAt: '2026-12-03T06:00:00.000Z', incidentType: "OVER_SHARED", actionsTaken: "", openedBy: "acc-001", closedBy: "acc-001", updatedAt: "2026-12-03T06:00:00.000Z" },
   { id: 'pin-002', partnerId: 'ptn-002', referralId: '', kind: 'OVER_SHARING', description: 'Partner asked support for the owner’s full ROR copy, beyond the minimum details.', status: 'OPEN', createdAt: '2026-12-15T08:00:00.000Z', incidentType: "MISUSE", actionsTaken: "", openedBy: "acc-002", closedBy: "acc-002", updatedAt: "2026-12-15T08:00:00.000Z" },
 ]
+
+export const entity: Entity<PartnerIncident> = {
+  name: 'partnerIncident',
+  rows: partnerIncidents,
+  spec: partnerIncidentSpec,
+  rules: [],
+  relations: [
+    { field: 'partnerId', to: 'partner' },
+    { field: 'referralId', to: 'partnerReferral' },
+    { field: 'openedBy', to: 'account' },
+    { field: 'closedBy', to: 'account' },
+  ],
+}

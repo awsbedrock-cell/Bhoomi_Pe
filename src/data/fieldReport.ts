@@ -1,6 +1,7 @@
 /** FieldReport — geo-tagged field visit; an Admin reviews it before the owner sees it (Remote Monitoring Operations; Post-Purchase Monitoring Reports). */
 import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
+import type { Entity } from '../lib/mock-api'
 
 export const REPORT_KINDS = ['ROUTINE', 'SETUP_WALK', 'RECHECK', 'SITE_CHECK'] as const
 export const STATUS_FLAGS = ['OK', 'NEEDS_ATTENTION', 'ACCESS_ISSUE', 'BOUNDARY_UNCLEAR', 'ENCROACHMENT_SUSPECTED', 'NOT_VISITED'] as const
@@ -53,6 +54,14 @@ export const fieldReportSpec: EntitySpec = {
   siteCheckOutcome: { label: "Site check outcome" },
   reviewedAt: { label: "Reviewed at" },
   clientRequestId: { label: "Client request" },
+  id: { label: 'Id', required: true },
+  reportedBy: { label: 'Reported by' },
+  statusFlags: { label: 'Status flags' },
+  geoCheck: { label: 'Geo check', enum: GEO_CHECKS },
+  adminStatus: { label: 'Admin status', enum: ADMIN_REVIEW_STATUSES },
+  reviewedBy: { label: 'Reviewed by' },
+  submittedAt: { label: 'Submitted at', type: 'date' },
+  mediaRetainUntil: { label: 'Media retain until', type: 'date' },
 }
 
 export const fieldReportMeta: EntityMeta = {
@@ -106,3 +115,18 @@ export const fieldReports: FieldReport[] = [
   { id: 'frp-003', listingId: 'lst-020', subscriptionId: 'mon-003', reportKind: 'SETUP_WALK', reportedBy: 'emp-007', visitDate: '2026-11-10', statusFlags: ['OK'], geoCheck: 'WITHIN_TOLERANCE', fieldNotes: 'All four boundary stones present.', summary: 'Setup walk done. Boundary stones present; no new construction nearby.', adminStatus: 'APPROVED', reviewedBy: 'emp-001', rejectReason: '', submittedAt: '2026-11-10T06:00:00.000Z', mediaRetainUntil: '2029-11-09T00:00:00.000Z', boundaryWalkOutcome: "", recheckStatus: "IN_PROGRESS", taskId: "mft-003", location: "{\"type\": \"Point\", \"coordinates\": [80.44, 16.31]}", locationAccuracyM: 0.91, locationCapturedAt: "", boundaryPoints: "[]", siteCheckOutcome: "INCONCLUSIVE", reviewedAt: "", clientRequestId: "dar-003" },
   { id: 'frp-004', listingId: 'lst-011', subscriptionId: 'mon-004', reportKind: 'SETUP_WALK', reportedBy: 'emp-007', visitDate: '2026-11-10', statusFlags: ['OK'], geoCheck: 'WITHIN_TOLERANCE', fieldNotes: 'All four boundary stones present.', summary: 'Setup walk done. Boundary stones present; no new construction nearby.', adminStatus: 'APPROVED', reviewedBy: 'emp-001', rejectReason: '', submittedAt: '2026-11-10T06:00:00.000Z', mediaRetainUntil: '2029-11-09T00:00:00.000Z', boundaryWalkOutcome: "", recheckStatus: "COMPLETED", taskId: "mft-001", location: "{\"type\": \"Point\", \"coordinates\": [85.71, 20.17]}", locationAccuracyM: 0.82, locationCapturedAt: "2026-12-16T07:05:00.000Z", boundaryPoints: "[]", siteCheckOutcome: "MATCHES", reviewedAt: "2026-12-16T07:05:00.000Z", clientRequestId: "dar-004" },
 ]
+
+export const entity: Entity<FieldReport> = {
+  name: 'fieldReport',
+  rows: fieldReports,
+  spec: fieldReportSpec,
+  rules: [],
+  relations: [
+    { field: 'listingId', to: 'listing' },
+    { field: 'subscriptionId', to: 'monitoringSubscription' },
+    { field: 'reportedBy', to: 'employee' },
+    { field: 'reviewedBy', to: 'employee' },
+    { field: 'taskId', to: 'monitoringFieldTask' },
+    { field: 'clientRequestId', to: 'documentAccessRequest' },
+  ],
+}
