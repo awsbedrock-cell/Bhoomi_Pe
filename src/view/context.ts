@@ -62,7 +62,7 @@ export function usePage(id: string, params: Record<string, string>): { page: Sit
   }
   const stopped = state === 'refused' && user.isStaff
   // What staff may not open is kept in the staff log (Access Control §17); old requests end by themselves.
-  useEffect(() => { if (stopped) db.blocked('page.open', 'page', id, `Opened to: ${id}. Role has no permission for this page`, currentActor()) }, [stopped, id])
+  useEffect(() => { if (stopped) db.blocked('page.open', 'page', id, 'Role has no permission for this page', currentActor()) }, [stopped, id])
   useEffect(endOldRequests, [id])
   return { page, ctx, state }
 }

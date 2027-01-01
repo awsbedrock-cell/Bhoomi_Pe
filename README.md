@@ -1,9 +1,9 @@
 # BhoomiPe — web, mobile and desktop
 
 Three apps over **one shared contract**, built from the BhoomiPe Phase 1 Product Requirements Documents, the **BhoomiPe
-onboarding prototype** (look and screens) and the **BhoomiPe project hub** (flows, 192 screens, tables and fields, business
+onboarding prototype** (look and screens) and the **BhoomiPe project hub** (flows, 256 pages, 51 journeys, tables and fields, business
 rules), following the [`static-site-creation`](https://bitbucket.org/nsaxena/nishified-skills/src/main/static-site-creation/SKILL.md)
-skill **v2.0.0** so they can be lifted into the white-label platform. Every screen's data is an **entity mockup** (typed
+skill **v2.5.0** so they can be lifted into the white-label platform. Every screen's data is an **entity mockup** (typed
 model + rows + field validations + declarative business rules) in `src/data/`, named after the hub's tables.
 
 `PLATFORM_CONFIG.targets = ['web', 'mobile', 'desktop']` (`src/config/platform.ts`):
@@ -38,23 +38,21 @@ npm run dev:desktop    # desktop → builds the web app and opens it in an Elect
 npm run build          # every app
 npm test               # every app's tests
 npm run lint           # every app (web also lints the shared src/)
-bash validate.sh       # static-site-creation v2 gate for all three targets (also runs on every commit via .githooks)
+bash validate.sh       # static-site-creation gate for all three targets (also runs on every commit via .githooks)
 ```
 
 Per app (each folder also runs on its own: `cd apps/<app> && npm run dev`):
 
 ```bash
 # apps/web
-npm run test:e2e       # after build: Playwright flows + every route per persona (system Chrome; CHROME_PATH to override)
-node scripts/e2e-screens.mjs   # after build: opens all 192 hub screens as their personas
+npm run test:e2e       # after build: every page at 360, 768 and 1280, every part, and every journey (system Chrome; CHROME_PATH to override)
 npm run check:data     # every sample row against its entity rules + every reference resolves
 # apps/mobile
 npm run build          # expo export for Android, iOS and web (JS bundles; native store builds need EAS or Android Studio/Xcode)
-npm run test:e2e       # after build: the web export at phone size — all 192 hub screens + sign-up, save and role-guard journeys
-npm run routes         # regenerate app/ + src/screens/routeTable.ts from apps/web/src/App.tsx
+npm run test:e2e       # after build: every page at 360 and 768, every part, and every journey by tapping
 npm run tokens         # regenerate src/theme/colors.ts from tokens.css
 # apps/desktop
-npm run test:e2e       # after build: launches the Electron app (Playwright) and checks renderer, routes and the preload bridge
+npm run test:e2e       # after build: the preload bridge, every page at 1024 and 1440, and every journey in real Electron windows
 npm run package:win    # Windows installer via electron-builder (run on Windows)
 ```
 
@@ -71,31 +69,17 @@ in-browser store (demo OTP: any 6 digits except `000000`; the OTP limits — 10-
 15-minute lock after 5 wrong tries — are real). Data persists in browser storage under `app:*` through the injected
 persist backend; **Reset demo data** restores the seed rows.
 
-## Screens — every project-hub screen is a route (`src/App.tsx`)
+## Pages and journeys
 
-All 192 screens in the BhoomiPe project hub (Business rules → Screens) are registered routes. The catalog with each screen's route, sample URL, demo persona, tables and rule ids is `src/data/screen.ts`; `tests/contract/screens.test.ts` checks every route exists and `node scripts/e2e-screens.mjs` opens every one in a browser as its persona.
+Every page is one data file in `src/pages/<id>.json` (route, who may open it, layout, parts); all three apps draw the same
+files, each with its own parts in `apps/<app>/src/components`. The approved plan is `business/contract.json` (256 pages,
+51 journeys); `business/tracker.md` shows what is verified on which app. The walks of the journeys are in `scripts/journeys`:
 
-**Sign-up** — Splash `/welcome` · Choose language `/signup/language` · Phone number `/signup/phone` · OTP code `/signup/otp` · Name and terms `/signup/name` · Buy or sell `/signup/intent` · Whose land is it `/signup/land` · Sign-ups paused `/signup/paused`
-
-**Returning users** — Continue as `/continue-as` · Signed in on another phone `/signed-out/other-device` · Suspended account `/signed-out/suspended` · Updated terms `/terms/updated` · 12-month number check `/reverify` · Assisted invite `/invite/:inviteId` · Invite someone `/invite/new` · Invite sent `/invite/:inviteId/sent`
-
-**Profile and account** — Profile `/account` · Add a journey `/account/journeys` · Change phone number `/account/phone` · Phone number changed `/account/phone/done` · Delete account `/account/delete` · Account deleted `/account/deleted` · Recover a lost number `/recover` · Recovery requested `/recover/requested`
-
-**Selling** — Seller type `/sell/seller-type` · Seller address `/sell/address` · Seller space `/seller` · Aadhaar check `/seller/id-check` · Aadhaar check sent `/seller/id-check/sent` · Aadhaar check failed `/seller/id-check/failed` · Broker operating area `/sell/broker-area` · Broker space `/broker` · List land form `/seller/listings/new/:step` · Listing submitted `/seller/listings/:id/submitted` · Same plot listed twice `/seller/listings/duplicate` · Listing status `/seller/listings/:id` · Notifications `/notifications` · Edit listing `/seller/listings/:id/edit` · Owner's documents `/seller/documents` · Buyer demand `/seller/demand` · My lands `/seller/listings`
-
-**Buying** — Home and search `/` · Property page `/listings/:id` · Saved plots `/buyer/saved` · Land not available `/listings/:id/unavailable` · Map of plots `/map` · Plot map `/listings/:id/map` · Shared link opened `/s/:shareId` · Request sent `/buyer/requests/:id/sent` · Financing details `/buyer/financing` · My visits `/buyer/visits` · My activity `/buyer/activity` · Document bundle and payment `/buyer/documents/:listingId` · Document request status `/buyer/document-requests/:id` · View a document `/buyer/documents/view/:requestId` · My deals `/buyer/deals` · Deal status `/buyer/deals/:id` · Record the agreed price `/deals/:id/agreed-price` · My land monitoring `/buyer/monitoring` · Field report `/buyer/monitoring/reports/:id` · Reels: what are you looking for `/reels/start` · Reels: questions `/reels/questions` · Reels `/reels`
-
-**Broker** — Broker: my work `/broker/work` · Broker: my claims `/broker/claims` · Broker: record a claim `/broker/claims/new` · Broker: claim recorded `/broker/claims/:id/recorded` · Broker: claim details `/broker/claims/:id` · Broker: my deals `/broker/deals` · Broker: deal details `/broker/deals/:id` · Broker: my commission `/broker/payouts` · Broker: leads in my area `/broker/leads` · Broker: lead details `/broker/leads/:id` · Broker: my area `/broker/area` · Broker: share a plot `/broker/share`
-
-**Field agent link** — Field agent link: who you are `/field-agent/join` · Field agent link: work details `/field-agent/join/work` · Field agent: waiting for Admin `/field-agent/waiting` · Field agent: approved `/field-agent/approved` · Field agent: rejected `/field-agent/rejected`
-
-**Staff and admin** — Staff sign-in `/staff/sign-in` · Staff personal number `/staff/personal-number` · Staff home `/staff` · Staff work queue `/staff/queue` · Employees `/admin/employees` · New employee: role `/admin/employees/new/role` · New employee: details `/admin/employees/new/details` · New employee: access `/admin/employees/new/access` · New employee: review `/admin/employees/new/review` · New employee: created `/admin/employees/new/done` · Second Admin approvals `/admin/approvals` · Employee details `/admin/employees/:id` · Change employee access `/admin/employees/:id/access` · Customer accounts `/admin/accounts` · Customer account details `/admin/accounts/:id` · Field agent requests `/admin/field-agents` · Account recoveries `/admin/recoveries` · Staff audit log `/admin/audit` · Staff access switched off `/staff/access-off` · Staff session ended `/staff/session-ended` · KYC reviews `/admin/kyc` · KYC decision `/admin/kyc/:id` · Listing reviews `/admin/verification` · Listing verification decision `/admin/verification/:id` · Listing appeals `/admin/appeals` · Decide an appeal `/admin/appeals/:id` · Document sharing rules `/admin/sharing-rules` · High-demand listings `/admin/high-demand` · Buyer requests `/admin/buyer-requests` · Buyer request details `/admin/buyer-requests/:id` · Add a lead by hand `/admin/buyer-requests/new` · Document requests `/admin/document-requests` · Decide a document request `/admin/document-requests/:id` · Trust content list `/admin/trust-content` · Upload trust content `/admin/trust-content/new` · Review trust content `/admin/trust-content/:id` · Financing needs `/admin/financing` · Financing need details `/admin/financing/:id` · Financing demand report `/admin/financing/report` · Deals for support `/admin/deals` · Deal stage, checks and blockers `/admin/deals/:id` · Field reports and alerts `/admin/field-reports` · Review a report or alert `/admin/field-reports/:id` · Visit window setting `/admin/settings/visit-window` · Buyer's page as support sees it `/admin/accounts/:id/buyer-view`
-
-**Broker desk for staff** — Broker desk `/admin/brokers` · Broker claims list `/admin/brokers/claims` · Decide a broker claim `/admin/brokers/claims/:id` · Broker disputes list `/admin/brokers/disputes` · Decide a broker dispute `/admin/brokers/disputes/:id` · Broker deals for staff `/admin/brokers/deals` · Change a broker deal `/admin/brokers/deals/:id` · Broker payouts `/admin/brokers/payouts` · Approve and record a payout `/admin/brokers/payouts/:id` · Commission rules `/admin/brokers/commission-rules` · Add a commission rule `/admin/brokers/commission-rules/new` · Commission rule details `/admin/brokers/commission-rules/:id` · Lead routing list `/admin/brokers/routing` · Lead routing details `/admin/brokers/routing/:id` · Broker shares and clicks `/admin/brokers/shares` · What a share card held `/admin/brokers/shares/:id` · Check a broker's message `/admin/brokers/messages/:id` · Broker settings `/admin/brokers/settings`
-
-**Admin tools** — Operations desk `/admin` · Internal pipeline `/admin/pipeline` · Boundary and photo reviews `/admin/boundary` · Review a boundary and photos `/admin/boundary/:id` · Field check list `/field/checks` · Field check: send boundary and photos `/field/checks/:id` · Buyer follow-up list `/admin/crm` · Buyer lead details `/admin/crm/:id` · What the buyer wants `/admin/crm/requirements/:id` · Match land to a buyer `/admin/crm/matches` · Site visits list `/admin/site-visits` · Site visit details `/admin/site-visits/:id` · Record a visit outcome `/admin/site-visits/:id/outcome` · Site visit settings `/admin/site-visits/settings` · AI suggestions for a review `/admin/verification/:id/ai` · AI safety rules overview `/admin/ai` · Approve or switch off an AI feature `/admin/ai/features/:id` · Hide AI suggestions `/admin/ai/suppressions` · AI corrections and incidents `/admin/ai/incidents` · Payments list `/admin/payments` · Order details `/admin/payments/orders/:id` · Decide a refund `/admin/payments/refunds/:id` · Packages and prices `/admin/payments/packages` · My payment `/buyer/payments/:id` · Complaints list `/admin/complaints` · Complaint details `/admin/complaints/:id` · Support articles and run books `/admin/complaints/knowledge` · Monitoring plans list `/admin/monitoring` · Monitoring plan details `/admin/monitoring/plans/:id` · Review a monitoring report `/admin/monitoring/reports/:id` · Review an encroachment alert `/admin/monitoring/alerts/:id` · My field tasks `/field/tasks` · Do a field task `/field/tasks/:id` · Monitoring settings `/admin/monitoring/settings` · Access requests `/admin/access` · Decide an access request `/admin/access/requests/:id` · Ask for an access change `/admin/access/requests/new` · What a role can do `/admin/access/roles/:id` · Access incident `/admin/access/incidents/:id` · Audit log search and export `/admin/audit-log` · Partner referrals list `/admin/partners` · Referral details `/admin/partners/referrals/:id` · Partner details `/admin/partners/:id` · New referral `/admin/partners/referrals/new` · Partner incident `/admin/partners/incidents/:id` · Customer consent `/consent/:referralId` · Find anything `/admin/find` · Check a buyer lead `/admin/find/lead` · Phone and desktop `/admin/devices`
-
-Extra routes beyond the hub list: `/search`, `/login` (direct Google / staff demo sign-in), `/dashboard`, `/roadmap` (later-phase features), `/field/assisted-signup`, and the record pages behind every staff list tab (each tab and each record has its own route).
+```bash
+node scripts/check-app.mjs web|mobile|desktop             # everything of one built app
+node scripts/walk-journeys.mjs --target web --only <id>   # one journey
+node scripts/open-pages.mjs --target mobile --only <id>   # one page
+```
 
 ## Entities
 

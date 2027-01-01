@@ -211,7 +211,7 @@ export function nothingLost<T extends { ok: boolean }>(name: string, run: () => 
   refused.length = 0
   const r = run()
   const lost = refused.splice(0)
-  if (r.ok && lost.length) console.error(`${name}: not saved → ${lost.join(' | ')}`)
+  if (r.ok && lost.length) console.error(name, 'not saved:', lost.join(' | '))
   return r
 }
 

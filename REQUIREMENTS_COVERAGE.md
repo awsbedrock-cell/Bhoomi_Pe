@@ -4,7 +4,7 @@ Every functional requirement (FR) in the BhoomiPe PRD set, and where it lives in
 
 **Status key**
 
-- **Done** — works in the site (data rules + screens), checked by `npm run test:smoke` where a flow exists.
+- **Done** — works in the site (data rules + screens), checked by the journey walks (`scripts/walk-journeys.mjs`) where a flow exists.
 - **Stand-in** — needs a real backend or provider (SMS, Aadhaar KYC, payment gateway, Pub/Sub, PostGIS, CDN, AI model). The site has the screens, states and records; the external call is simulated and marked `TODO(real)` where it applies.
 - **Partial** — part of the FR is in the site; the note says what is missing.
 - **Deferred** — the PRD itself puts this in a later phase.
@@ -146,7 +146,7 @@ Where: Operations → Support workbench (`/admin/support`)
 
 | FR | Requirement | Status | Note |
 |---|---|---|---|
-| FR-001 | Both Devices | Done | Responsive layout; mobile screenshots in the smoke test. |
+| FR-001 | Both Devices | Done | Responsive layout; every page is opened at each width. |
 | FR-002 | Review-First | Done |  |
 | FR-003 | Prompt-Based Search | Partial | Plain-words keyword search across records; no AI prompt parsing in a static site. |
 | FR-004 | Search Limits | Done | Search only covers record types the signed-in role may open. |
@@ -1042,7 +1042,7 @@ Second pass: every PD and BR in the PRD set, checked against the site.
 
 | Source | Items | Covered | How it is checked |
 |---|---|---|---|
-| Project hub → Screens | 192 | 192 routed | `src/data/screen.ts` maps each hub screen to its App route; `tests/contract/screens.test.ts`; `node scripts/e2e-screens.mjs` opens all 192 as their personas (192/192 render) |
+| Project hub → Screens | 192 | 192 routed | `src/data/screen.ts` maps each hub screen to its App route; `tests/contract/screens.test.ts`; `node scripts/open-pages.mjs` opens every page at every width |
 | Project hub → Tables and fields (Phase 1) | 123 tables + User | 124 entities | `meta.table` on every entity; `tests/contract/hub-tables.test.ts`; missing hub columns were added to existing entities |
 | Project hub → Tables (later phase) | 35 | not built | deferred PRDs (marketplace directory, pricing, imagery) — `/#/roadmap` |
 | Onboarding prototype screens | ~150 nav items | all | each item is a hub screen route or a state of one (e.g. "OTP · wrong code / expired / SMS limit / locked / poor network" are states of `/signup/otp`; "Seller space · in review / name did not match / 3 tries used / suspended" are states of `/seller`) |
