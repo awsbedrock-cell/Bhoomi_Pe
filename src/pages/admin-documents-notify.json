@@ -1,0 +1,80 @@
+{
+  "id": "admin-documents-notify",
+  "route": "/admin/documents/notify",
+  "layout": "DeskLayout",
+  "title": "People waiting for a paper",
+  "access": "documents",
+  "parent": "/admin/documents",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "notifySubscription",
+        "props": {
+          "cards": [
+            {
+              "label": " a c t i v e",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "ACTIVE"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Requests",
+              "to": "/admin/document-requests"
+            },
+            {
+              "label": "Papers",
+              "to": "/admin/documents"
+            },
+            {
+              "label": "Questions",
+              "to": "/admin/documents/more-info"
+            },
+            {
+              "label": "Waiting list",
+              "to": "/admin/documents/notify"
+            },
+            {
+              "label": "Sharing rules",
+              "to": "/admin/sharing-rules"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "notifySubscription",
+        "fields": [
+          "docId",
+          "listingId",
+          "accountId",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/documents/notify/{id}"
+        }
+      }
+    ]
+  }
+}

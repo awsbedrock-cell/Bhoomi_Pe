@@ -1,0 +1,59 @@
+{
+  "id": "name-and-terms",
+  "route": "/signup/name",
+  "layout": "StepLayout",
+  "title": "Your name",
+  "access": "public",
+  "parent": "/signup/phone",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "language": true,
+          "progress": [
+            "phone",
+            "code",
+            "name",
+            "intent"
+          ],
+          "at": "name"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "What is your name?",
+          "help": "Write it as on your Aadhaar card.",
+          "signup": true,
+          "ask": [
+            {
+              "key": "name",
+              "label": "Your name",
+              "input": "text",
+              "required": true,
+              "max": 80
+            },
+            {
+              "key": "terms",
+              "label": "I am 18 or older, and I accept the Terms and the Privacy Policy of BhoomiPe",
+              "input": "checkbox",
+              "required": true
+            }
+          ],
+          "do": "createAccount",
+          "submit": "Create my account",
+          "actions": [
+            {
+              "label": "Questions? Talk to us",
+              "to": "/contact"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

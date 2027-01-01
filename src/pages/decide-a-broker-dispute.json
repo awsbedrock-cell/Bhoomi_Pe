@@ -1,0 +1,114 @@
+{
+  "id": "decide-a-broker-dispute",
+  "route": "/admin/brokers/disputes/:id",
+  "layout": "DetailLayout",
+  "title": "Decide a broker dispute",
+  "access": "brokers",
+  "parent": "/admin/brokers/disputes",
+  "record": {
+    "entity": "attributionDispute",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "attributionDispute",
+        "param": "id",
+        "props": {
+          "title": "{listingId}",
+          "eyebrow": "Decide a broker dispute",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "attributionDispute",
+        "param": "id",
+        "props": {
+          "steps": [
+            "OPEN",
+            [
+              "PENDING",
+              "ESCALATED",
+              "APPEALED"
+            ],
+            "RESOLVED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "attributionDispute",
+        "fields": [
+          "listingId",
+          "claimIds",
+          "triggerType",
+          "status",
+          "outcome",
+          "winningClaimId",
+          "decisionCategory",
+          "decisionReason",
+          "decidedBy",
+          "appealCount",
+          "appealReason",
+          "createdByAdminId"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "attributionClaim",
+        "fields": [
+          "brokerId",
+          "type",
+          "submittedAt",
+          "sourceDescription",
+          "status"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.claimIds"
+        },
+        "props": {
+          "title": "The claims, side by side",
+          "to": "/admin/brokers/claims/{id}"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "attributionDisputeClaim",
+        "fields": [
+          "claimId",
+          "outcome"
+        ],
+        "where": {
+          "field": "disputeId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "attributionDispute",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "attributionDisputeAuditLog",
+        "where": {
+          "field": "disputeId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

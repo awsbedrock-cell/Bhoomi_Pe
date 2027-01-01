@@ -1,0 +1,52 @@
+{
+  "id": "broker-my-deals",
+  "route": "/broker/deals",
+  "layout": "DeskLayout",
+  "title": "My deals",
+  "access": "broker",
+  "parent": "/broker/work",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "deal",
+        "props": {
+          "text": "You see the stage of your deals. Our team changes it."
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "deal",
+        "fields": [
+          "listingId",
+          "commissionStatus"
+        ],
+        "where": {
+          "field": "brokerId",
+          "op": "eq",
+          "value": "ctx.user.brokerId"
+        },
+        "props": {
+          "to": "/broker/deals/{id}",
+          "filters": [
+            "stage"
+          ],
+          "empty": {
+            "title": "No deals yet",
+            "text": "A deal starts when one of your claims is recognised."
+          },
+          "columns": [
+            "listingId",
+            "brokerStageLabel",
+            "commissionStatus"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "id": "partner-incident",
+  "route": "/admin/partners/incidents/:id",
+  "layout": "DetailLayout",
+  "title": "Partner incident",
+  "access": "partners",
+  "parent": "/admin/partners/incidents",
+  "record": {
+    "entity": "partnerIncident",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "partnerIncident",
+        "param": "id",
+        "props": {
+          "title": "{kind}",
+          "eyebrow": "Partner incident",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "partnerIncident",
+        "param": "id",
+        "props": {
+          "steps": [
+            "OPEN",
+            "CONTAINED",
+            "RESOLVED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "partnerIncident",
+        "fields": [
+          "partnerId",
+          "referralId",
+          "kind",
+          "status",
+          "description",
+          "incidentType",
+          "actionsTaken",
+          "openedBy",
+          "closedBy",
+          "updatedAt"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "partnerIncident",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "handoffAccessLog",
+        "where": {
+          "field": "packetId.referralId",
+          "op": "eq",
+          "value": "ctx.params.id.referralId"
+        }
+      }
+    ]
+  }
+}

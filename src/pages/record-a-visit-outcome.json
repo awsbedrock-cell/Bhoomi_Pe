@@ -1,0 +1,101 @@
+{
+  "id": "record-a-visit-outcome",
+  "route": "/admin/site-visits/:id/outcome",
+  "layout": "DetailLayout",
+  "title": "Record a visit outcome",
+  "access": "siteVisits",
+  "parent": "/admin/site-visits/:id",
+  "record": {
+    "entity": "siteVisit",
+    "param": "id",
+    "mine": {
+      "any": [
+        {
+          "field": "ctx.user.role",
+          "op": "neq",
+          "value": "FIELD_AGENT"
+        },
+        {
+          "field": "coordinatorUserId",
+          "op": "eq",
+          "value": "ctx.user.employeeId"
+        }
+      ]
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "siteVisit",
+        "param": "id",
+        "props": {
+          "title": "How was the visit?",
+          "text": "{listingId} · {scheduledAt}",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "siteVisitAuditLog",
+        "props": {
+          "text": "Write it on the same day. The buyer does not see your words."
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "siteVisit",
+        "fields": [
+          "listingId",
+          "buyerId",
+          "scheduledAt",
+          "meetingPointText",
+          "coordinatorUserId",
+          "outcomeReason",
+          "buyerFeedback",
+          "nextAction"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "siteVisitIssue",
+        "fields": [
+          "type",
+          "description",
+          "holdDecision",
+          "flaggedBy",
+          "flaggedAt"
+        ],
+        "where": {
+          "field": "visitId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Problems"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "siteVisit",
+        "param": "id",
+        "props": {
+          "only": [
+            "complete",
+            "no_show",
+            "fail",
+            "cancel",
+            "flag_problem",
+            "reschedule"
+          ],
+          "none": "The result is written already, or the visit is still ahead."
+        }
+      }
+    ]
+  }
+}

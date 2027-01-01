@@ -1,0 +1,68 @@
+{
+  "id": "contact",
+  "route": "/contact",
+  "layout": "DetailLayout",
+  "title": "Talk to us",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "Ask anything, or ask us to call you. You need no account."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "geography",
+        "props": {
+          "text": "We call from a BhoomiPe number. We never ask for a code or for money."
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "buyerLead",
+        "props": {
+          "ask": [
+            {
+              "key": "name",
+              "label": "Your name",
+              "input": "text",
+              "required": true,
+              "max": 80
+            },
+            {
+              "key": "mobile",
+              "label": "Your mobile number",
+              "input": "phone",
+              "required": true
+            },
+            {
+              "key": "question",
+              "label": "What is it about?",
+              "input": "textarea",
+              "required": true,
+              "max": 500
+            },
+            {
+              "key": "consent",
+              "label": "BhoomiPe may call me about this",
+              "input": "checkbox",
+              "required": true
+            }
+          ],
+          "fixed": {
+            "actionType": "CALLBACK",
+            "source": "APP_SEARCH",
+            "listingId": ""
+          },
+          "do": "sendRequest",
+          "label": "Ask for a call"
+        }
+      }
+    ]
+  }
+}

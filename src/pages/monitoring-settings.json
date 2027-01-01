@@ -1,0 +1,102 @@
+{
+  "id": "monitoring-settings",
+  "route": "/admin/monitoring/settings",
+  "layout": "DeskLayout",
+  "title": "Monitoring settings",
+  "access": "settings",
+  "parent": "/admin/monitoring",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "monitoringInterest",
+        "props": {
+          "text": "People who asked where we do not work yet: see “Areas we monitor”.",
+          "when": "always"
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "appSetting",
+        "props": {
+          "edit": "first",
+          "title": "Limits",
+          "ask": [
+            {
+              "key": "monitoringPlansPerAgent",
+              "label": "Plans one field person can look after",
+              "input": "number",
+              "required": true
+            }
+          ],
+          "label": "Save"
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "monitoringServiceArea",
+        "props": {
+          "title": "Add an area",
+          "label": "Add the area",
+          "ask": [
+            {
+              "key": "districtId",
+              "required": true
+            },
+            "talukaId",
+            "serviceable",
+            {
+              "key": "effectiveFrom",
+              "required": true
+            }
+          ]
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "monitoringPlan",
+        "props": {
+          "title": "Write a new plan type",
+          "do": "savePlan",
+          "label": "Save as a draft",
+          "ask": [
+            {
+              "key": "name",
+              "input": "text",
+              "required": true
+            },
+            {
+              "key": "visitIntervalDays",
+              "label": "A visit every … days",
+              "input": "number",
+              "required": true
+            },
+            {
+              "key": "termDays",
+              "label": "For how many days",
+              "input": "number",
+              "required": true
+            },
+            {
+              "key": "routineMinPhotos",
+              "label": "Photos per visit, at least",
+              "input": "number",
+              "required": true
+            },
+            {
+              "key": "scopeAndLimitations",
+              "label": "What we do and what we do not do",
+              "input": "textarea",
+              "required": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

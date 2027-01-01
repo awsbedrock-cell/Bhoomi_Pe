@@ -1,0 +1,93 @@
+{
+  "id": "commission-rule-details",
+  "route": "/admin/brokers/commission-rules/:id",
+  "layout": "DetailLayout",
+  "title": "Commission rule details",
+  "access": "brokers",
+  "parent": "/admin/brokers/commission-rules",
+  "record": {
+    "entity": "commissionRule",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "commissionRule",
+        "param": "id",
+        "props": {
+          "title": "{name}",
+          "eyebrow": "Commission rule details",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "commissionRule",
+        "param": "id",
+        "props": {
+          "steps": [
+            "DRAFT",
+            "ACTIVE",
+            "RETIRED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "commissionRule",
+        "fields": [
+          "name",
+          "scope",
+          "scopeValue",
+          "termsVetted",
+          "status",
+          "percentOfSale",
+          "capInr",
+          "effectiveFrom",
+          "createdBy",
+          "approvedBy"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "name",
+            "scope",
+            "scopeValue",
+            "formula",
+            "termsVetted",
+            "status",
+            "percentOfSale",
+            "capInr",
+            "effectiveFrom",
+            "createdBy",
+            "approvedBy"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "commissionRule",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "commissionRule",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

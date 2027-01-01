@@ -40,6 +40,7 @@ export function updateDraft(patch: Partial<SignupDraft>): void {
   persist.set(DRAFT_KEY, draft)
   emit()
 }
+export const draftNow = (): SignupDraft => draft
 export function clearDraft(): void {
   draft = EMPTY
   persist.remove(DRAFT_KEY)

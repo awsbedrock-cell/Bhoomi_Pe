@@ -1,0 +1,132 @@
+{
+  "id": "edit-listing",
+  "route": "/seller/listings/:id/edit",
+  "layout": "DetailLayout",
+  "title": "Change my listing",
+  "access": "lister",
+  "parent": "/seller/listings/:id",
+  "record": {
+    "entity": "listing",
+    "param": "id",
+    "mine": {
+      "any": [
+        {
+          "all": [
+            {
+              "field": "sellerId",
+              "op": "notEmpty"
+            },
+            {
+              "field": "sellerId",
+              "op": "eq",
+              "value": "ctx.user.sellerId"
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "field": "brokerId",
+              "op": "notEmpty"
+            },
+            {
+              "field": "brokerId",
+              "op": "eq",
+              "value": "ctx.user.brokerId"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "listing",
+        "param": "id",
+        "props": {
+          "title": "Change “{title}”"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "moreInfoRequest",
+        "where": {
+          "all": [
+            {
+              "field": "listingId",
+              "op": "eq",
+              "value": "ctx.params.id"
+            },
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "OPEN"
+            }
+          ]
+        },
+        "props": {
+          "when": "some",
+          "tone": "warning",
+          "title": "We asked for this",
+          "text": "{sellerDescription}"
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "moreInfoResponse",
+        "props": {
+          "title": "What happens when you change something",
+          "points": [
+            "A new price stays live. You can change it 3 times in 30 days.",
+            "Everything else is checked again first. Buyers do not see the land during that time."
+          ]
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "listing",
+        "param": "id",
+        "props": {
+          "ask": [
+            "title",
+            "propertyType",
+            "district",
+            "locationText",
+            "landmark",
+            "landSizeValue",
+            "landSizeUnit",
+            "roadType",
+            "priceMode",
+            "askingPriceInr",
+            "priceMin",
+            "priceMax",
+            "plotRefs",
+            "description"
+          ],
+          "do": "editListing",
+          "label": "Save my changes"
+        }
+      },
+      {
+        "component": "PinPicker",
+        "entity": "listing",
+        "param": "id",
+        "props": {
+          "title": "Move the pin"
+        }
+      },
+      {
+        "component": "PhotoPlan",
+        "entity": "listing",
+        "param": "id",
+        "props": {
+          "now": true
+        }
+      }
+    ]
+  }
+}

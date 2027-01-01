@@ -1,0 +1,41 @@
+{
+  "id": "aadhaar-check-failed",
+  "route": "/seller/id-check/failed",
+  "layout": "StepLayout",
+  "title": "The Aadhaar check did not work",
+  "access": "seller",
+  "parent": "/seller",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "kycReview",
+        "props": {
+          "tone": "danger",
+          "title": "Nothing was saved",
+          "text": "The code was wrong or Aadhaar did not answer.",
+          "pointsTitle": "You can try this",
+          "points": [
+            "Use the phone that is linked with your Aadhaar.",
+            "Wait a minute and ask for a new code."
+          ],
+          "actions": [
+            {
+              "label": "Try again",
+              "to": "/seller/id-check"
+            },
+            {
+              "label": "Get help",
+              "to": "/contact"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "id": "customer-accounts",
+  "route": "/admin/accounts",
+  "layout": "DeskLayout",
+  "title": "Customer accounts",
+  "access": "accounts",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "account",
+        "props": {
+          "cards": [
+            {
+              "label": " a c t i v e",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "ACTIVE"
+              }
+            },
+            {
+              "label": " i n v i t a t i o n  p e n d i n g",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "INVITATION_PENDING"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Employees",
+              "to": "/admin/employees"
+            },
+            {
+              "label": "Approvals",
+              "to": "/admin/approvals"
+            },
+            {
+              "label": "Field agents",
+              "to": "/admin/field-agents"
+            },
+            {
+              "label": "Customers",
+              "to": "/admin/accounts"
+            },
+            {
+              "label": "Lost numbers",
+              "to": "/admin/recoveries"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "account",
+        "fields": [
+          "name",
+          "language",
+          "journeys",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/accounts/{id}",
+          "filters": [
+            "status",
+            "language"
+          ],
+          "flags": [
+            {
+              "label": "Away for 12 months",
+              "where": {
+                "field": "lastActiveAt",
+                "op": "lt",
+                "value": "2026-01-01"
+              }
+            },
+            {
+              "label": "Lost number",
+              "where": {
+                "field": "recoveryRequestedAt",
+                "op": "notEmpty"
+              }
+            }
+          ],
+          "columns": [
+            "name",
+            "mobileDisplay",
+            "language",
+            "journeys",
+            "status"
+          ]
+        }
+      }
+    ]
+  }
+}

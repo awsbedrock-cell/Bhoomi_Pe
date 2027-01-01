@@ -1,0 +1,67 @@
+{
+  "id": "ai-suggestions-for-a-review",
+  "route": "/admin/verification/:id/ai",
+  "layout": "DetailLayout",
+  "title": "AI suggestions for a review",
+  "access": "ai",
+  "parent": "/admin/verification/:id",
+  "record": {
+    "entity": "listing",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "aiDecisionLink",
+        "props": {
+          "text": "{ctx.params.id.title}"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "aiSignal",
+        "props": {
+          "title": "A hint is not a decision",
+          "text": "You decide. Your decision keeps which hints you had read."
+        }
+      },
+      {
+        "component": "AiSuggestions",
+        "entity": "aiSuggestion",
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "to": "/admin/ai/suggestions/{id}",
+          "seen": true
+        }
+      },
+      {
+        "component": "AiSuggestions",
+        "entity": "aiSuggestionView",
+        "props": {
+          "records": true
+        }
+      },
+      {
+        "component": "AiSuggestions",
+        "entity": "aiSuggestionAction",
+        "props": {
+          "records": true
+        }
+      },
+      {
+        "component": "AiSuggestions",
+        "entity": "aiIncident",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,73 @@
+[
+  {
+    "name": "Big cards",
+    "block": {
+      "component": "ChoiceList",
+      "props": {
+        "big": true,
+        "label": "Is it your land?",
+        "options": [
+          {
+            "value": "OWN",
+            "label": "Yes, it is mine",
+            "text": "You are the owner",
+            "icon": "home"
+          },
+          {
+            "value": "OTHER",
+            "label": "No, I sell for the owner",
+            "icon": "user"
+          }
+        ],
+        "value": "OWN"
+      }
+    }
+  },
+  {
+    "name": "Small",
+    "block": {
+      "component": "ChoiceList",
+      "props": {
+        "label": "Size",
+        "options": [
+          {
+            "value": "S",
+            "label": "Up to 1 acre"
+          },
+          {
+            "value": "M",
+            "label": "1 to 5 acres"
+          },
+          {
+            "value": "L",
+            "label": "More than 5"
+          }
+        ],
+        "value": "M"
+      }
+    }
+  },
+  {
+    "name": "Several",
+    "block": {
+      "component": "ChoiceList",
+      "props": {
+        "many": true,
+        "label": "Papers",
+        "options": [
+          {
+            "value": "ROR",
+            "label": "ROR"
+          },
+          {
+            "value": "EC",
+            "label": "EC"
+          }
+        ],
+        "value": [
+          "ROR"
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,19 @@
+[
+  {
+    "name": "Continue as",
+    "block": {
+      "component": "SwitchAccount",
+      "entity": "savedListing",
+      "where": {
+        "field": "buyerId",
+        "op": "eq",
+        "value": "ctx.user.id"
+      },
+      "props": {
+        "only": [
+          "BUYER"
+        ]
+      }
+    }
+  }
+]

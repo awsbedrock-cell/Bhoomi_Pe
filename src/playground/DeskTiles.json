@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Two desks",
+    "block": {
+      "component": "DeskTiles",
+      "props": {
+        "tiles": [
+          {
+            "label": "Search",
+            "text": "Verified land",
+            "to": "/search",
+            "icon": "search"
+          },
+          {
+            "label": "Map",
+            "text": "Plots on the map",
+            "to": "/map",
+            "icon": "map"
+          }
+        ]
+      }
+    }
+  }
+]

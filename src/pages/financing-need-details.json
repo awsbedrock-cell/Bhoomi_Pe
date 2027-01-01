@@ -1,0 +1,129 @@
+{
+  "id": "financing-need-details",
+  "route": "/admin/financing/:id",
+  "layout": "DetailLayout",
+  "title": "Financing need details",
+  "access": "bookings",
+  "parent": "/admin/financing",
+  "record": {
+    "entity": "financingNeed",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "financingNeed",
+        "param": "id",
+        "props": {
+          "title": "{leadId}",
+          "eyebrow": "Financing need details",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "financingNeed",
+        "param": "id",
+        "props": {
+          "steps": [
+            "PENDING_SUPPORT_CALL",
+            "CALL_COMPLETED",
+            "HANDOFF_CANDIDATE",
+            "CLOSED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "financingNeed",
+        "fields": [
+          "leadId",
+          "listingId",
+          "needSignal",
+          "budget",
+          "ownContribution",
+          "status",
+          "checklistHave",
+          "handoffCandidate",
+          "supportNote",
+          "checklist",
+          "updatedAt",
+          "propertyPapers"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "leadId",
+            "listingId",
+            "needSignal",
+            "budget",
+            "ownContribution",
+            "loanGapLabel",
+            "status",
+            "checklistHave",
+            "handoffCandidate",
+            "supportNote",
+            "checklist",
+            "updatedAt",
+            "propertyPapers"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "buyerLead",
+        "fields": [
+          "name",
+          "mobileDisplay",
+          "actionType",
+          "listingId",
+          "intentLevel",
+          "source",
+          "status"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.leadId"
+        },
+        "props": {
+          "title": "The buyer",
+          "to": "/admin/buyer-requests/{id}"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "financingNeed",
+        "param": "id",
+        "props": {
+          "edit": [
+            "needSignal",
+            "budget",
+            "ownContribution",
+            "checklistHave",
+            "propertyPapers"
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "financingNeed",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

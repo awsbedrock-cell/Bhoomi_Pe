@@ -1,0 +1,98 @@
+{
+  "id": "admin-verification-next-actions",
+  "route": "/admin/verification/next-actions",
+  "layout": "DeskLayout",
+  "title": "Next steps after decisions",
+  "access": "verification",
+  "parent": "/admin/verification",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "verificationNextAction",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "OPEN"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "To check",
+              "to": "/admin/verification"
+            },
+            {
+              "label": "Appeals",
+              "to": "/admin/appeals"
+            },
+            {
+              "label": "Internal",
+              "to": "/admin/pipeline"
+            },
+            {
+              "label": "Boundaries",
+              "to": "/admin/boundary"
+            },
+            {
+              "label": "Decisions",
+              "to": "/admin/verification/decisions"
+            },
+            {
+              "label": "Next steps",
+              "to": "/admin/verification/next-actions"
+            },
+            {
+              "label": "AI hints",
+              "to": "/admin/verification/ai"
+            },
+            {
+              "label": "Score",
+              "to": "/admin/verification/completion"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "verificationNextAction",
+        "fields": [
+          "listingId",
+          "decision",
+          "action",
+          "ownerRole",
+          "dueAt",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/verification/next-actions/{id}",
+          "steps": true
+        }
+      }
+    ]
+  }
+}

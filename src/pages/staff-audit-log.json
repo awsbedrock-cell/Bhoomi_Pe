@@ -1,0 +1,104 @@
+{
+  "id": "staff-audit-log",
+  "route": "/admin/audit",
+  "layout": "DeskLayout",
+  "title": "Staff audit log",
+  "access": "access",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "auditLog",
+        "props": {
+          "cards": [
+            {
+              "label": "All"
+            },
+            {
+              "label": "Stopped",
+              "where": {
+                "field": "result",
+                "op": "eq",
+                "value": "BLOCKED"
+              },
+              "tone": "danger"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Requests",
+              "to": "/admin/access"
+            },
+            {
+              "label": "Roles",
+              "to": "/admin/access/roles"
+            },
+            {
+              "label": "Who may what",
+              "to": "/admin/access/matrix"
+            },
+            {
+              "label": "Review",
+              "to": "/admin/access/review"
+            },
+            {
+              "label": "Incidents",
+              "to": "/admin/access/incidents"
+            },
+            {
+              "label": "Staff log",
+              "to": "/admin/audit"
+            },
+            {
+              "label": "Search the log",
+              "to": "/admin/audit-log"
+            },
+            {
+              "label": "Messages",
+              "to": "/admin/notifications"
+            },
+            {
+              "label": "Use",
+              "to": "/admin/analytics"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "auditLog",
+        "fields": [
+          "action",
+          "actorLabel",
+          "actorRole",
+          "targetId",
+          "result",
+          "detail",
+          "createdAt"
+        ],
+        "props": {
+          "to": "/admin/audit/{id}",
+          "filters": [
+            "result",
+            "actorRole"
+          ]
+        }
+      }
+    ]
+  }
+}

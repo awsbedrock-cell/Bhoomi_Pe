@@ -1,0 +1,106 @@
+{
+  "id": "document-requests",
+  "route": "/admin/document-requests",
+  "layout": "DeskLayout",
+  "title": "Document requests",
+  "access": "documents",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "documentAccessRequest",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "PENDING_PAYMENT",
+                  "UNDER_REVIEW"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " a p p r o v e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "APPROVED"
+              }
+            },
+            {
+              "label": " r e j e c t e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "REJECTED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Requests",
+              "to": "/admin/document-requests"
+            },
+            {
+              "label": "Papers",
+              "to": "/admin/documents"
+            },
+            {
+              "label": "Questions",
+              "to": "/admin/documents/more-info"
+            },
+            {
+              "label": "Waiting list",
+              "to": "/admin/documents/notify"
+            },
+            {
+              "label": "Sharing rules",
+              "to": "/admin/sharing-rules"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "documentAccessRequest",
+        "fields": [
+          "docId",
+          "listingId",
+          "buyerId",
+          "status",
+          "createdAt",
+          "expiresAt"
+        ],
+        "props": {
+          "to": "/admin/document-requests/{id}",
+          "sort": "createdAt",
+          "empty": {
+            "title": "No requests now"
+          }
+        }
+      }
+    ]
+  }
+}

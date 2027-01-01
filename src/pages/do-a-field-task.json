@@ -1,0 +1,224 @@
+{
+  "id": "do-a-field-task",
+  "route": "/field/tasks/:id",
+  "layout": "DetailLayout",
+  "title": "Field visit",
+  "access": "fieldAssist",
+  "parent": "/field/tasks",
+  "record": {
+    "entity": "monitoringFieldTask",
+    "param": "id",
+    "mine": {
+      "any": [
+        {
+          "field": "assignedTo",
+          "op": "eq",
+          "value": "ctx.user.employeeId"
+        },
+        {
+          "field": "ctx.user.role",
+          "op": "eq",
+          "value": "ADMIN"
+        }
+      ]
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "monitoringFieldTask",
+        "param": "id",
+        "props": {
+          "title": "{kind}",
+          "text": "{listingId} · until {dueDate}",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "fieldReport",
+        "where": {
+          "all": [
+            {
+              "field": "taskId",
+              "op": "eq",
+              "value": "ctx.params.id"
+            },
+            {
+              "field": "adminStatus",
+              "op": "eq",
+              "value": "REJECTED"
+            }
+          ]
+        },
+        "props": {
+          "when": "some",
+          "tone": "danger",
+          "title": "The last report came back",
+          "text": "{rejectReason}"
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "encroachmentAlert",
+        "where": {
+          "all": [
+            {
+              "field": "subscriptionId",
+              "op": "eq",
+              "value": "ctx.params.id.subscriptionId"
+            },
+            {
+              "field": "reviewStatus",
+              "op": "in",
+              "value": [
+                "PENDING",
+                "SUSPECTED"
+              ]
+            }
+          ]
+        },
+        "props": {
+          "when": "some",
+          "tone": "warning",
+          "title": "Somebody may use a part of this land",
+          "text": "Look at every side. Take photos of walls, fences and crops. Do not argue with anybody."
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "monitoringSubscription",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.subscriptionId"
+        },
+        "props": {
+          "title": "How to do it",
+          "points": [
+            "Walk the whole line if you can.",
+            "Take the photos on the land, with GPS on.",
+            "No signal? Your photos stay on this phone. Send later."
+          ]
+        }
+      },
+      {
+        "component": "PlotMap",
+        "entity": "monitoringFieldTask",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "of": true,
+          "link": false,
+          "title": "Where to go"
+        }
+      },
+      {
+        "component": "PhotoPlan",
+        "entity": "fieldReportPhoto"
+      },
+      {
+        "component": "EntityForm",
+        "entity": "monitoringFieldTask",
+        "param": "id",
+        "props": {
+          "do": "sendFieldReport",
+          "title": "What did you see?",
+          "label": "Send the report",
+          "show": {
+            "field": "status",
+            "op": "in",
+            "value": [
+              "SCHEDULED",
+              "ASSIGNED"
+            ]
+          },
+          "ask": [
+            {
+              "key": "statusFlags",
+              "label": "What did you find?",
+              "input": "multi",
+              "required": true,
+              "options": [
+                {
+                  "value": "OK",
+                  "label": "All is fine"
+                },
+                {
+                  "value": "NEEDS_ATTENTION",
+                  "label": "Something needs attention"
+                },
+                {
+                  "value": "BOUNDARY_UNCLEAR",
+                  "label": "The line is not clear"
+                },
+                {
+                  "value": "ENCROACHMENT_SUSPECTED",
+                  "label": "Somebody may use the land"
+                },
+                {
+                  "value": "ACCESS_ISSUE",
+                  "label": "I could not get to the land"
+                },
+                {
+                  "value": "NOT_VISITED",
+                  "label": "I did not go"
+                }
+              ]
+            },
+            {
+              "key": "boundaryWalkOutcome",
+              "label": "Did you walk the line?",
+              "input": "choice",
+              "options": [
+                {
+                  "value": "FULL",
+                  "label": "All of it"
+                },
+                {
+                  "value": "PART",
+                  "label": "A part"
+                },
+                {
+                  "value": "NO",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "key": "siteCheckOutcome",
+              "label": "Does something cross the line?",
+              "input": "choice",
+              "options": [
+                {
+                  "value": "NO_CROSSING",
+                  "label": "No"
+                },
+                {
+                  "value": "CROSSES",
+                  "label": "Yes"
+                },
+                {
+                  "value": "UNCLEAR",
+                  "label": "I cannot say"
+                }
+              ]
+            },
+            {
+              "key": "fieldNotes",
+              "label": "What you saw",
+              "input": "textarea",
+              "max": 1000
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

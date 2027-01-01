@@ -1,0 +1,100 @@
+{
+  "id": "admin-sharing-rules-details",
+  "route": "/admin/sharing-rules/:id",
+  "layout": "DetailLayout",
+  "title": "A sharing rule",
+  "access": "documents",
+  "parent": "/admin/sharing-rules",
+  "record": {
+    "entity": "documentSharingRule",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "documentSharingRule",
+        "param": "id",
+        "props": {
+          "title": "{documentType}",
+          "eyebrow": "A sharing rule",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "documentSharingRule",
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "documentSharingRule",
+        "fields": [
+          "documentType",
+          "shareable",
+          "requiresAdminReview",
+          "accessDays",
+          "updatedBy",
+          "changeReason",
+          "referralType",
+          "allowedFields",
+          "manualHandoffAllowed",
+          "status",
+          "draftedBy",
+          "approvedBy",
+          "approvedAt"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "documentType",
+            "shareable",
+            "requiresAdminReview",
+            "accessDays",
+            "updatedBy",
+            "changeReason",
+            "referralType",
+            "allowedFields",
+            "manualHandoffAllowed",
+            "status",
+            "draftedBy",
+            "approvedBy",
+            "approvedAt",
+            "ruleLabel"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "documentSharingRule",
+        "param": "id",
+        "props": {
+          "edit": [
+            "shareable",
+            "requiresAdminReview",
+            "accessDays",
+            "changeReason"
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "documentSharingRule",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

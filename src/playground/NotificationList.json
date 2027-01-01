@@ -1,0 +1,20 @@
+[
+  {
+    "name": "My page",
+    "block": {
+      "component": "NotificationList",
+      "entity": "notification",
+      "props": {
+        "title": "New for you",
+        "max": 5
+      }
+    }
+  },
+  {
+    "name": "Messages",
+    "block": {
+      "component": "NotificationList",
+      "entity": "notification"
+    }
+  }
+]

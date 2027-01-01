@@ -66,9 +66,9 @@ export const outcomeTemplateMeta: EntityMeta = {
 }
 
 export const outcomeTemplates: OutcomeTemplate[] = [
-  { id: "otu-001", templateKey: "outcometemplate_1", outcomeKind: "RESOLVED", language: "EN", version: 1, body: "Outcome template body 1", status: "DRAFT", draftedBy: "acc-001", approvedBy: "emp-001", approvedAt: "2026-11-28T05:30:00.000Z" },
-  { id: "otu-002", templateKey: "outcometemplate_2", outcomeKind: "REJECTED", language: "HI", version: 1, body: "Outcome template body 2", status: "APPROVED", draftedBy: "acc-002", approvedBy: "emp-002", approvedAt: "2026-12-04T09:15:00.000Z" },
-  { id: "otu-003", templateKey: "outcometemplate_3", outcomeKind: "REFUND_APPROVED", language: "OD", version: 1, body: "Outcome template body 3", status: "RETIRED", draftedBy: "acc-003", approvedBy: "emp-003", approvedAt: "" },
+  { id: "otu-001", templateKey: "complaint_resolved", outcomeKind: "RESOLVED", language: "EN", version: 1, body: "We have looked into your complaint and it is resolved. Thank you for telling us.", status: "APPROVED", draftedBy: "acc-001", approvedBy: "emp-001", approvedAt: "2026-11-28T05:30:00.000Z" },
+  { id: "otu-002", templateKey: "complaint_not_confirmed", outcomeKind: "REJECTED", language: "HI", version: 1, body: "हमने आपकी शिकायत की जाँच की। हमें दी गई जानकारी से समस्या की पुष्टि नहीं हुई।", status: "APPROVED", draftedBy: "acc-002", approvedBy: "emp-002", approvedAt: "2026-12-04T09:15:00.000Z" },
+  { id: "otu-003", templateKey: "refund_approved_old", outcomeKind: "REFUND_APPROVED", language: "OD", version: 1, body: "ଆପଣଙ୍କ ଟଙ୍କା ଫେରସ୍ତ ଅନୁମୋଦିତ ହୋଇଛି।", status: "RETIRED", draftedBy: "acc-003", approvedBy: "emp-003", approvedAt: "" },
 ]
 
 export const entity: Entity<OutcomeTemplate> = {

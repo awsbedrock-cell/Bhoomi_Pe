@@ -1,0 +1,119 @@
+{
+  "id": "admin-payments-transactions",
+  "route": "/admin/payments/transactions",
+  "layout": "DeskLayout",
+  "title": "Payments made",
+  "access": "payments",
+  "parent": "/admin/payments",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "paymentTransaction",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "CREATED",
+                  "PENDING",
+                  "FAILED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " s u c c e s s",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "SUCCESS"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Orders",
+              "to": "/admin/payments"
+            },
+            {
+              "label": "Refunds",
+              "to": "/admin/payments/refunds"
+            },
+            {
+              "label": "Packages",
+              "to": "/admin/payments/packages"
+            },
+            {
+              "label": "Payments",
+              "to": "/admin/payments/transactions"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "paymentTransaction",
+        "fields": [
+          "orderId",
+          "gatewayRef",
+          "amountInr",
+          "status",
+          "duplicateOf",
+          "initiatedAt",
+          "completedAt"
+        ],
+        "props": {
+          "to": "/admin/payments/transactions/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "gatewayEvent",
+        "fields": [
+          "gateway",
+          "eventType",
+          "outcome",
+          "receivedAt",
+          "processedAt"
+        ],
+        "props": {
+          "title": "What the payment service told us"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "paymentOutbox",
+        "fields": [
+          "eventType",
+          "createdAt",
+          "publishedAt",
+          "attempts"
+        ],
+        "props": {
+          "title": "Messages to send"
+        }
+      }
+    ]
+  }
+}

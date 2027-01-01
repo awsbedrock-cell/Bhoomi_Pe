@@ -1,0 +1,89 @@
+{
+  "id": "partner-handoff",
+  "route": "/partner/handoff/:id",
+  "layout": "StepLayout",
+  "title": "Details for our partner",
+  "access": "public",
+  "parent": "/",
+  "record": {
+    "entity": "handoffPacket",
+    "param": "id"
+  },
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "entity": "partnerContact",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "OtpCheck",
+        "entity": "handoffPacket",
+        "param": "id",
+        "props": {
+          "from": "packet",
+          "do": "openHandoff",
+          "title": "Enter the code we sent you separately",
+          "show": {
+            "field": "revokedAt",
+            "op": "empty"
+          }
+        }
+      },
+      {
+        "component": "ConsentDetails",
+        "entity": "partnerReferral",
+        "props": {
+          "partner": true
+        }
+      },
+      {
+        "component": "ResultMessage",
+        "entity": "handoffPacket",
+        "param": "id",
+        "props": {
+          "tone": "danger",
+          "title": "This link has ended",
+          "text": "Ask BhoomiPe for a new one.",
+          "show": {
+            "field": "revokedAt",
+            "op": "notEmpty"
+          },
+          "pointsTitle": ""
+        }
+      },
+      {
+        "component": "ResultMessage",
+        "entity": "handoffAccessLog",
+        "where": {
+          "all": [
+            {
+              "field": "packetId",
+              "op": "eq",
+              "value": "ctx.params.id"
+            },
+            {
+              "field": "event",
+              "op": "eq",
+              "value": "ACKNOWLEDGED"
+            }
+          ]
+        },
+        "props": {
+          "tone": "info",
+          "title": "Thank you",
+          "text": "We know that you have the details. Please close this page when you are done.",
+          "show": {
+            "field": "event",
+            "op": "eq",
+            "value": "ACKNOWLEDGED"
+          }
+        }
+      }
+    ]
+  }
+}

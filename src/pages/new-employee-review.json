@@ -1,0 +1,112 @@
+{
+  "id": "new-employee-review",
+  "route": "/admin/employees/new/review",
+  "layout": "StepLayout",
+  "title": "New employee: check",
+  "access": "access",
+  "parent": "/admin/employees/new/access",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "entity": "permissionChangeRequest",
+        "props": {
+          "progress": [
+            "role",
+            "details",
+            "access",
+            "review"
+          ],
+          "at": "review"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "employee",
+        "props": {
+          "question": "Is this right?",
+          "help": "An Admin can work only after a second Admin has agreed. Everybody else can start at once.",
+          "do": "createEmployee",
+          "draft": "employee",
+          "ask": [
+            {
+              "key": "name",
+              "label": "Name",
+              "input": "text",
+              "required": true
+            },
+            {
+              "key": "role",
+              "label": "Team",
+              "input": "readonly"
+            },
+            {
+              "key": "companyEmail",
+              "label": "Company email",
+              "input": "readonly",
+              "if": {
+                "field": "companyEmail",
+                "op": "notEmpty"
+              }
+            },
+            {
+              "key": "mobile",
+              "label": "Mobile",
+              "input": "readonly",
+              "if": {
+                "field": "mobile",
+                "op": "notEmpty"
+              }
+            },
+            {
+              "key": "sure",
+              "label": "I checked these details",
+              "input": "checkbox",
+              "required": true
+            }
+          ],
+          "submit": "Add this person",
+          "actions": [
+            {
+              "label": "Change the team",
+              "to": "/admin/employees/new/role"
+            },
+            {
+              "label": "Change the details",
+              "to": "/admin/employees/new/details"
+            }
+          ]
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "userPermissionGrant",
+        "props": {
+          "question": "Extra access",
+          "help": "You can also give or end extra access later, on the page of the person.",
+          "actions": [
+            {
+              "label": "Change the extra access",
+              "to": "/admin/employees/new/access"
+            }
+          ]
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "role",
+        "props": {
+          "question": "What may this team open?",
+          "actions": [
+            {
+              "label": "See the roles",
+              "to": "/admin/access/roles"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

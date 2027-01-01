@@ -1,0 +1,34 @@
+{
+  "id": "field-agent-approved",
+  "route": "/field-agent/approved",
+  "layout": "StepLayout",
+  "title": "You are approved",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "account",
+        "props": {
+          "title": "Welcome to the field team",
+          "text": "Sign in with your phone number. Your visits wait for you.",
+          "actions": [
+            {
+              "label": "Sign in",
+              "to": "/signup/phone"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

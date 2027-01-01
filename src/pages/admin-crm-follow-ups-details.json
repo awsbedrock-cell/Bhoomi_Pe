@@ -1,0 +1,86 @@
+{
+  "id": "admin-crm-follow-ups-details",
+  "route": "/admin/crm/follow-ups/:id",
+  "layout": "DetailLayout",
+  "title": "A planned call",
+  "access": "crm",
+  "parent": "/admin/crm/follow-ups",
+  "record": {
+    "entity": "leadFollowUp",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "leadFollowUp",
+        "param": "id",
+        "props": {
+          "title": "{note}",
+          "eyebrow": "A planned call",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "leadFollowUp",
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "leadFollowUp",
+        "fields": [
+          "leadId",
+          "note",
+          "nextContactAt",
+          "createdBy"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "leadId",
+            "note",
+            "nextContactAt",
+            "overdue",
+            "createdBy"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "leadFollowUp",
+        "param": "id",
+        "props": {
+          "edit": [
+            "note",
+            "nextContactAt"
+          ],
+          "actions": [
+            {
+              "label": "Open the buyer",
+              "to": "/admin/crm/{leadId}"
+            }
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "leadFollowUp",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

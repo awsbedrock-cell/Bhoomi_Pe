@@ -1,0 +1,9 @@
+[
+  {
+    "name": "Match land to a buyer",
+    "block": {
+      "component": "MatchList",
+      "entity": "buyerRequirement"
+    }
+  }
+]

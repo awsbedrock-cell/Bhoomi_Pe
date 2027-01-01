@@ -1,0 +1,29 @@
+{
+  "id": "roadmap",
+  "route": "/roadmap",
+  "layout": "DeskLayout",
+  "title": "What comes later",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "These things are not in this version. Nothing can be switched on here."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "roadmapItem",
+        "fields": [
+          "title",
+          "summary",
+          "activationStatus"
+        ]
+      }
+    ]
+  }
+}

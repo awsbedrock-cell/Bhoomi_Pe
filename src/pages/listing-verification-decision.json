@@ -1,0 +1,307 @@
+{
+  "id": "listing-verification-decision",
+  "route": "/admin/verification/:id",
+  "layout": "DetailLayout",
+  "title": "Listing verification decision",
+  "access": "verification",
+  "parent": "/admin/verification",
+  "record": {
+    "entity": "listing",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "listing",
+        "param": "id",
+        "props": {
+          "title": "{title}",
+          "eyebrow": "Check this land",
+          "text": "{listingId} · {locationText}",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ReviewChecklist",
+        "entity": "listing",
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "listing",
+        "fields": [
+          "propertyType",
+          "district",
+          "taluka",
+          "plotRefs",
+          "submitterRole",
+          "declaredDocuments",
+          "description",
+          "appealReason",
+          "appealCount",
+          "infoRequestCount",
+          "highRisk",
+          "decisionReason"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "propertyType",
+            "district",
+            "taluka",
+            "sizeDisplay",
+            "priceDisplay",
+            "plotRefs",
+            "submitterRole",
+            "declaredDocuments",
+            "description",
+            "appealReason",
+            "appealCount",
+            "infoRequestCount",
+            "highRisk",
+            "decisionReason"
+          ]
+        }
+      },
+      {
+        "component": "PlotMap",
+        "entity": "boundaryGeometry",
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "of": true,
+          "link": false,
+          "title": "The line"
+        }
+      },
+      {
+        "component": "PhotoGallery",
+        "entity": "mediaAsset",
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Photos"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "listingDocument",
+        "fields": [
+          "documentType",
+          "reviewStatus",
+          "fileName"
+        ],
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Papers",
+          "to": "/admin/documents/{id}"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "moreInfoRequest",
+        "fields": [
+          "listingId",
+          "category",
+          "sellerDescription",
+          "status"
+        ],
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Questions to the seller",
+          "columns": [
+            "listingId",
+            "category",
+            "sellerDescription",
+            "status",
+            "sellerView"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "moreInfoResponse",
+        "fields": [
+          "submittedAt"
+        ],
+        "where": {
+          "field": "requestId.listingId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Answers"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "kycReview",
+        "fields": [
+          "decision",
+          "decidedAt"
+        ],
+        "where": {
+          "field": "sellerId",
+          "op": "eq",
+          "value": "ctx.params.id.sellerId"
+        },
+        "props": {
+          "title": "Identity of the seller"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "attributionDispute",
+        "fields": [
+          "status",
+          "triggerType"
+        ],
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Broker disputes",
+          "to": "/admin/brokers/disputes/{id}"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "listing",
+        "param": "id",
+        "props": {
+          "hide": [
+            "withdraw",
+            "pause",
+            "submit",
+            "delete_draft",
+            "provide_info",
+            "resume"
+          ],
+          "actions": [
+            {
+              "label": "Ask the field team to look",
+              "do": "askFieldCheck",
+              "of": "fieldCheckTask",
+              "ask": [
+                {
+                  "key": "reason",
+                  "label": "Why?",
+                  "input": "choice",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "RAISE_CONFIDENCE",
+                      "label": "The line must be surer"
+                    },
+                    {
+                      "value": "DOCUMENT_MAP_UNCLEAR",
+                      "label": "The map in the paper is not clear"
+                    },
+                    {
+                      "value": "OVERLAP_SUSPECTED",
+                      "label": "It may cross another plot"
+                    },
+                    {
+                      "value": "MEDIA_GEO_MISMATCH",
+                      "label": "The photos come from another place"
+                    }
+                  ]
+                },
+                {
+                  "key": "note",
+                  "label": "What should they look at?",
+                  "input": "textarea",
+                  "max": 500
+                }
+              ]
+            },
+            {
+              "label": "Refuse the change, keep the old details",
+              "do": "refuseEdit",
+              "show": {
+                "field": "id",
+                "op": "in",
+                "value": {
+                  "list": "auditLog",
+                  "field": "targetId",
+                  "where": {
+                    "field": "action",
+                    "op": "eq",
+                    "value": "listing.edit"
+                  }
+                }
+              },
+              "ask": [
+                {
+                  "key": "reason",
+                  "label": "Why?",
+                  "input": "textarea",
+                  "required": true,
+                  "max": 500
+                }
+              ]
+            },
+            {
+              "label": "AI hints",
+              "to": "/admin/verification/{id}/ai"
+            }
+          ]
+        }
+      },
+      {
+        "component": "AiSuggestions",
+        "props": {
+          "title": "Hints",
+          "max": 2
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "verificationDecision",
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Decisions"
+        }
+      },
+      {
+        "component": "RecordHistory",
+        "entity": "verificationNextAction",
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Next steps"
+        }
+      }
+    ]
+  }
+}

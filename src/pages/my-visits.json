@@ -1,0 +1,110 @@
+{
+  "id": "my-visits",
+  "route": "/buyer/visits",
+  "layout": "DeskLayout",
+  "title": "My visits",
+  "access": "buyer",
+  "parent": "/buyer/activity",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "A visit is fixed only when it says “Scheduled”."
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "All",
+              "to": "/buyer/activity"
+            },
+            {
+              "label": "Visits",
+              "to": "/buyer/visits"
+            },
+            {
+              "label": "Papers",
+              "to": "/buyer/document-requests"
+            },
+            {
+              "label": "Payments",
+              "to": "/buyer/payments"
+            },
+            {
+              "label": "Deals",
+              "to": "/buyer/deals"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "siteVisit",
+        "fields": [
+          "listingId",
+          "requestedSlotAt"
+        ],
+        "where": {
+          "field": "buyerId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "empty": {
+            "title": "No visits yet",
+            "text": "Ask for a visit on the page of a land.",
+            "action": {
+              "label": "Find land",
+              "to": "/search"
+            }
+          },
+          "columns": [
+            "listingId",
+            "buyerLabel",
+            "requestedSlotAt"
+          ]
+        }
+      },
+      {
+        "component": "RequestSheet",
+        "entity": "siteVisit",
+        "where": {
+          "field": "buyerId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "changes": true
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "siteVisitChangeRequest",
+        "fields": [
+          "kind",
+          "preferredSlot",
+          "reason",
+          "status"
+        ],
+        "where": {
+          "field": "visitId.buyerId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "title": "Changes you asked for",
+          "empty": {
+            "title": "No changes asked for"
+          }
+        }
+      }
+    ]
+  }
+}

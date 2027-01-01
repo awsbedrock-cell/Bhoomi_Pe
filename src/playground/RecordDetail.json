@@ -1,0 +1,111 @@
+[
+  {
+    "name": "Access incident",
+    "block": {
+      "component": "RecordDetail",
+      "entity": "accessIncident",
+      "fields": [
+        "incidentType",
+        "description",
+        "status",
+        "createdAt",
+        "auditEventIds",
+        "actionsTaken",
+        "openedBy",
+        "closedBy",
+        "updatedAt"
+      ],
+      "param": "id"
+    },
+    "params": {
+      "id": "aic-001"
+    }
+  },
+  {
+    "name": "A question to a seller",
+    "block": {
+      "component": "RecordDetail",
+      "entity": "moreInfoRequest",
+      "fields": [
+        "listingId",
+        "category",
+        "sellerDescription",
+        "status",
+        "unlockedFields",
+        "internalNote",
+        "sellerResponse",
+        "raisedByUserId"
+      ],
+      "param": "id",
+      "props": {
+        "columns": [
+          "listingId",
+          "category",
+          "sellerDescription",
+          "status",
+          "sellerView",
+          "unlockedFields",
+          "internalNote",
+          "sellerResponse",
+          "raisedByUserId"
+        ]
+      }
+    },
+    "params": {
+      "id": "mir-001"
+    }
+  },
+  {
+    "name": "Approve and record a payout",
+    "block": {
+      "component": "RecordDetail",
+      "entity": "deal",
+      "fields": [
+        "listingId",
+        "brokerId",
+        "stage",
+        "status",
+        "commissionStatus",
+        "blockerCategory"
+      ],
+      "where": {
+        "field": "id",
+        "op": "eq",
+        "value": "ctx.params.id.dealId"
+      },
+      "props": {
+        "title": "The deal",
+        "to": "/admin/brokers/deals/{id}"
+      }
+    },
+    "params": {
+      "id": "pay-001"
+    }
+  },
+  {
+    "name": "Approve and record a payout (2)",
+    "block": {
+      "component": "RecordDetail",
+      "entity": "attributionDispute",
+      "fields": [
+        "listingId",
+        "claimIds",
+        "triggerType",
+        "status",
+        "outcome"
+      ],
+      "where": {
+        "field": "claimIds",
+        "op": "eq",
+        "value": "ctx.params.id.claimId"
+      },
+      "props": {
+        "title": "Disputes about it",
+        "to": "/admin/brokers/disputes/{id}"
+      }
+    },
+    "params": {
+      "id": "pay-001"
+    }
+  }
+]

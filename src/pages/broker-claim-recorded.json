@@ -1,0 +1,52 @@
+{
+  "id": "broker-claim-recorded",
+  "route": "/broker/claims/:id/recorded",
+  "layout": "StepLayout",
+  "title": "Your claim is recorded",
+  "access": "broker",
+  "parent": "/broker/claims",
+  "record": {
+    "entity": "attributionClaim",
+    "param": "id",
+    "mine": {
+      "field": "brokerId",
+      "op": "eq",
+      "value": "ctx.user.brokerId"
+    }
+  },
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "attributionClaim",
+        "param": "id",
+        "props": {
+          "title": "Recorded on {submittedAt}",
+          "text": "This time counts if somebody else claims the same. It never changes.",
+          "points": [
+            "Our broker team checks the claim.",
+            "You get a message when it is recognised or not."
+          ],
+          "actions": [
+            {
+              "label": "See the claim",
+              "to": "/broker/claims/{id}"
+            },
+            {
+              "label": "Record another one",
+              "to": "/broker/claims/new"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

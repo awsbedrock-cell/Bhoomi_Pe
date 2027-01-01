@@ -1,0 +1,67 @@
+{
+  "id": "request-access",
+  "route": "/staff/request-access",
+  "layout": "DetailLayout",
+  "title": "Ask for access",
+  "access": "adminOverview",
+  "parent": "/staff/queue",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "role",
+        "props": {
+          "text": "Somebody has to agree. Say what you want to do, not only that you need it."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "auditLog",
+        "where": {
+          "all": [
+            {
+              "field": "result",
+              "op": "eq",
+              "value": "BLOCKED"
+            },
+            {
+              "field": "actorId",
+              "op": "eq",
+              "value": "ctx.user.employeeId"
+            }
+          ]
+        },
+        "props": {
+          "when": "some",
+          "tone": "warning",
+          "title": "You were stopped here",
+          "text": "{action} · {detail}"
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "permissionChangeRequest",
+        "props": {
+          "do": "requestAccess",
+          "label": "Ask for it",
+          "ask": [
+            {
+              "key": "toRole",
+              "label": "Which team can do it?",
+              "required": true
+            },
+            {
+              "key": "reason",
+              "label": "What do you want to do?",
+              "input": "textarea",
+              "required": true,
+              "max": 500
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

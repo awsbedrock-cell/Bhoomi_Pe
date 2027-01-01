@@ -1,0 +1,104 @@
+{
+  "id": "search",
+  "route": "/search",
+  "layout": "BrowseLayout",
+  "title": "Search land",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "Only land that our team has checked.",
+          "actions": [
+            {
+              "label": "See on the map",
+              "to": "/map",
+              "icon": "map"
+            }
+          ]
+        }
+      }
+    ],
+    "filters": [
+      {
+        "component": "ListingFilters",
+        "entity": "searchEvent"
+      },
+      {
+        "component": "ListingFilters",
+        "entity": "geography",
+        "props": {
+          "records": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Home",
+              "to": "/"
+            },
+            {
+              "label": "Search",
+              "to": "/search"
+            },
+            {
+              "label": "Map",
+              "to": "/map"
+            }
+          ]
+        }
+      },
+      {
+        "component": "ListingCards",
+        "entity": "listingImpressionEvent",
+        "props": {
+          "filtered": true,
+          "seen": true
+        }
+      },
+      {
+        "component": "PlotMap",
+        "entity": "listing",
+        "where": {
+          "field": "status",
+          "op": "eq",
+          "value": "VERIFIED"
+        },
+        "props": {
+          "filtered": true,
+          "title": "On the map"
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "interestLead",
+        "props": {
+          "question": "Shall we call you when new land comes?",
+          "ask": [
+            {
+              "key": "locationQuery",
+              "label": "Place",
+              "input": "text",
+              "max": 120
+            },
+            {
+              "key": "mobile",
+              "label": "Your mobile number",
+              "input": "phone",
+              "required": true
+            }
+          ],
+          "do": "leaveNumber",
+          "submit": "Tell me",
+          "keep": false
+        }
+      }
+    ]
+  }
+}

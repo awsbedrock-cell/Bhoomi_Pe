@@ -1,0 +1,166 @@
+{
+  "id": "customer-account-details",
+  "route": "/admin/accounts/:id",
+  "layout": "DetailLayout",
+  "title": "Customer account details",
+  "access": "accounts",
+  "parent": "/admin/accounts",
+  "record": {
+    "entity": "account",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "account",
+        "param": "id",
+        "props": {
+          "title": "{name}",
+          "eyebrow": "Customer account details",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "account",
+        "param": "id",
+        "props": {
+          "steps": [
+            "INVITATION_PENDING",
+            "ACTIVE"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "account",
+        "fields": [
+          "name",
+          "email",
+          "language",
+          "journeys",
+          "signInMethods",
+          "status",
+          "nameLocked",
+          "termsVersion",
+          "assistedBy",
+          "suspendedReason",
+          "lastActiveAt"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "name",
+            "mobileDisplay",
+            "email",
+            "language",
+            "journeys",
+            "signInMethods",
+            "status",
+            "nameLocked",
+            "termsVersion",
+            "assistedBy",
+            "suspendedReason",
+            "lastActiveAt"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "seller",
+        "fields": [
+          "accountId",
+          "role",
+          "district",
+          "kycStatus",
+          "rejectionCount"
+        ],
+        "where": {
+          "field": "accountId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "to": "/admin/kyc/{id}",
+          "columns": [
+            "accountId",
+            "role",
+            "district",
+            "kycStatus",
+            "kycWaiting",
+            "rejectionCount"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "broker",
+        "fields": [
+          "name",
+          "mobileNumber",
+          "operatingDistrict",
+          "status",
+          "assigneeId",
+          "rating"
+        ],
+        "where": {
+          "field": "accountId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "to": "/admin/kyc/brokers/{id}",
+          "columns": [
+            "name",
+            "mobileNumber",
+            "operatingDistrict",
+            "status",
+            "dueLabel",
+            "assigneeId",
+            "rating"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "account",
+        "param": "id",
+        "props": {
+          "actions": [
+            {
+              "label": "See what the buyer sees",
+              "to": "/admin/accounts/{id}/buyer-view",
+              "show": {
+                "field": "ctx.user.role",
+                "op": "in",
+                "value": [
+                  "SUPPORT",
+                  "ADMIN"
+                ]
+              }
+            }
+          ],
+          "hide": [
+            "recover"
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "auditLog",
+        "where": {
+          "field": "targetId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

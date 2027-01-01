@@ -1,0 +1,124 @@
+{
+  "id": "broker-claims-list",
+  "route": "/admin/brokers/claims",
+  "layout": "DeskLayout",
+  "title": "Broker claims list",
+  "access": "brokers",
+  "parent": "/admin/brokers",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "attributionClaim",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "SUBMITTED",
+                  "DUPLICATE_REVIEW",
+                  "DISPUTED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": "Recognised",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "VALID"
+              }
+            },
+            {
+              "label": " r e j e c t e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "REJECTED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Overview",
+              "to": "/admin/brokers"
+            },
+            {
+              "label": "Claims",
+              "to": "/admin/brokers/claims"
+            },
+            {
+              "label": "Disputes",
+              "to": "/admin/brokers/disputes"
+            },
+            {
+              "label": "Deals",
+              "to": "/admin/brokers/deals"
+            },
+            {
+              "label": "Payouts",
+              "to": "/admin/brokers/payouts"
+            },
+            {
+              "label": "Rules",
+              "to": "/admin/brokers/commission-rules"
+            },
+            {
+              "label": "Leads",
+              "to": "/admin/brokers/routing"
+            },
+            {
+              "label": "Shares",
+              "to": "/admin/brokers/shares"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/brokers/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "attributionClaim",
+        "fields": [
+          "brokerId",
+          "type",
+          "propertyIdentifier",
+          "listingId",
+          "status",
+          "submittedAt"
+        ],
+        "props": {
+          "to": "/admin/brokers/claims/{id}",
+          "filters": [
+            "status",
+            "type"
+          ],
+          "sort": "submittedAt"
+        }
+      }
+    ]
+  }
+}

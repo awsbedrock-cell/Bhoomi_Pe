@@ -1,0 +1,53 @@
+{
+  "id": "ask-for-an-access-change",
+  "route": "/admin/access/requests/new",
+  "layout": "DetailLayout",
+  "title": "Ask for an access change",
+  "access": "access",
+  "parent": "/admin/access",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "permission"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "role",
+        "props": {
+          "text": "For somebody else. You cannot ask for your own access here. A change to Admin needs a second Admin."
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "permissionChangeRequest",
+        "props": {
+          "do": "askAccessChange",
+          "label": "Send",
+          "ask": [
+            {
+              "key": "employeeId",
+              "label": "For whom?",
+              "input": "select",
+              "required": true
+            },
+            {
+              "key": "toRole",
+              "label": "Which team?",
+              "required": true
+            },
+            {
+              "key": "reason",
+              "label": "Why?",
+              "input": "textarea",
+              "required": true,
+              "max": 500
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

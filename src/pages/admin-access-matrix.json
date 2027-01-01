@@ -1,0 +1,74 @@
+{
+  "id": "admin-access-matrix",
+  "route": "/admin/access/matrix",
+  "layout": "DeskLayout",
+  "title": "Who may do what",
+  "access": "access",
+  "parent": "/admin/access",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "permission"
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Requests",
+              "to": "/admin/access"
+            },
+            {
+              "label": "Roles",
+              "to": "/admin/access/roles"
+            },
+            {
+              "label": "Who may what",
+              "to": "/admin/access/matrix"
+            },
+            {
+              "label": "Review",
+              "to": "/admin/access/review"
+            },
+            {
+              "label": "Incidents",
+              "to": "/admin/access/incidents"
+            },
+            {
+              "label": "Staff log",
+              "to": "/admin/audit"
+            },
+            {
+              "label": "Search the log",
+              "to": "/admin/audit-log"
+            },
+            {
+              "label": "Messages",
+              "to": "/admin/notifications"
+            },
+            {
+              "label": "Use",
+              "to": "/admin/analytics"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "AccessMatrix",
+        "entity": "role"
+      },
+      {
+        "component": "AccessMatrix",
+        "entity": "rolePermission",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

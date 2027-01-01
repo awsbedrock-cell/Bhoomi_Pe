@@ -13,6 +13,7 @@ import { allHold, applyTransition, availableTransitions, checkRelated, computeAl
 import type { EntityRecord } from '../lib/entity'
 import { REGISTRY, metaOf, rulesOf, type EntityKey } from './registry'
 import { nowIso, nowMs, restartDemoClock } from '../lib/clock'
+import { getLanguage } from '../lib/i18n'
 
 export type Actor = { role: string; label: string; id?: string }
 export type WriteResult = { ok: true; record: EntityRecord } | { ok: false; fieldErrors: Record<string, string>; errors: string[] }
@@ -51,18 +52,47 @@ const listeners = new Set<() => void>()
  */
 export function reloadFromStorage(): void {
   state = load()
+  count += 1
   for (const l of listeners) l()
+}
+
+let holding = false
+/** Several saves that belong together: all of them are kept, or none when one is refused. */
+export function inOneStep<T extends { ok: boolean }>(work: () => T): T {
+  if (holding) return work()
+  const before = state
+  let result: T
+  holding = true
+  try {
+    result = work()
+  } catch (e) {
+    state = before
+    throw e
+  } finally {
+    holding = false
+  }
+  const after = state
+  state = before
+  count += 1
+  if (result.ok && after !== before) commit(after)
+  return result
 }
 
 function commit(next: State) {
   const prev = state
   state = next
+  count += 1
+  if (holding) return
   persist.set(DB_KEY, state)
   mirrorCommit(prev, next)
   for (const l of listeners) l()
 }
 
-function subscribe(l: () => void) {
+/** Goes up with every change, so a screen can follow the whole store. */
+let count = 0
+export const version = (): number => count
+
+export function subscribe(l: () => void): () => void {
   listeners.add(l)
   return () => listeners.delete(l)
 }
@@ -176,7 +206,10 @@ export const db = {
 
   create(key: EntityKey, data: Record<string, unknown>, actor: Actor): WriteResult {
     const meta = metaOf(key)
-    const draft: EntityRecord = { ...data, id: newId(meta.idPrefix) }
+    // When and by whom is known here, so no form and no function has to pass it.
+    const known: Record<string, unknown> = { createdAt: nowIso(), updatedAt: nowIso(), createdBy: actor.id ?? '' }
+    const stamp = Object.fromEntries(Object.entries(known).filter(([k]) => k in meta.spec && !data[k]))
+    const draft: EntityRecord = { ...data, ...stamp, id: newId(meta.idPrefix) }
     const v = validate(key, draft)
     if (Object.keys(v.fieldErrors).length || v.errors.length) return { ok: false, fieldErrors: v.fieldErrors, errors: v.errors }
     const record: EntityRecord = { createdAt: nowIso(), ...v.record }
@@ -218,7 +251,7 @@ export const db = {
     }
     // `_actor*` keys let guards and set-rules see who is acting (e.g. appeal reviewer ≠ decider); they are never stored.
     const before = Object.fromEntries(Object.entries(current).map(([k, x]) => [`_before_${k}`, x]))
-    const extra = { ...before, ...Object.fromEntries(Object.entries(inputs).filter(([k]) => k.startsWith('_'))), _actorId: actor.id ?? '', _actorRole: actor.role, _actorLabel: actor.label }
+    const extra = { ...before, ...Object.fromEntries(Object.entries(inputs).filter(([k]) => k.startsWith('_'))), _actorId: actor.id ?? '', _actorRole: actor.role, _actorLabel: actor.label, _language: getLanguage() }
     const moved = applyTransition(current, t, meta.statusField, { ...inputs, ...extra })
     if (moved.errors.length) return { ok: false, fieldErrors: {}, errors: moved.errors }
     const clean = Object.fromEntries(Object.entries(moved.record).filter(([k]) => !k.startsWith('_'))) as EntityRecord

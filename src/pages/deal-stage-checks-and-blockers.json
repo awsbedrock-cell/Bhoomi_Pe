@@ -1,0 +1,305 @@
+{
+  "id": "deal-stage-checks-and-blockers",
+  "route": "/admin/deals/:id",
+  "layout": "DetailLayout",
+  "title": "Deal stage, checks and blockers",
+  "access": "bookings",
+  "parent": "/admin/deals",
+  "record": {
+    "entity": "transactionMilestone",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "transactionMilestone",
+        "param": "id",
+        "props": {
+          "title": "{listingId}",
+          "eyebrow": "Deal stage, checks and blockers",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "transactionMilestone",
+        "param": "id",
+        "props": {
+          "steps": [
+            "INTERESTED",
+            "SITE_VISIT_DONE",
+            "NEGOTIATION",
+            "BOOKING_INITIATED",
+            "AGREEMENT",
+            "REGISTERED",
+            "CLOSED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "transactionMilestone",
+        "fields": [
+          "listingId",
+          "buyerId",
+          "brokerAttributionId",
+          "nextAction",
+          "nextActionOwner",
+          "estimatedNextContact",
+          "agreedPriceInr",
+          "agreedOn",
+          "priceDisputed",
+          "priceDisputeNote",
+          "documentGate",
+          "disputeGate",
+          "visitGate",
+          "paymentGate",
+          "note"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "milestoneGateCheck",
+        "fields": [
+          "documentGate",
+          "disputeGate",
+          "visitGate",
+          "paymentGate",
+          "checkedAt"
+        ],
+        "where": {
+          "field": "milestoneId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Checks at each step"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "gateCheckOverride",
+        "fields": [
+          "gate",
+          "reason",
+          "adminId",
+          "createdAt"
+        ],
+        "where": {
+          "field": "gateCheckId.milestoneId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Checks an Admin overruled"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "milestoneBlocker",
+        "fields": [
+          "type",
+          "description",
+          "resolved"
+        ],
+        "where": {
+          "field": "milestoneId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "What blocks it"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "buyerLead",
+        "fields": [
+          "name",
+          "mobileDisplay",
+          "actionType",
+          "listingId",
+          "intentLevel",
+          "source",
+          "status"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.leadId"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "attributionClaim",
+        "fields": [
+          "brokerId",
+          "type",
+          "propertyIdentifier",
+          "listingId",
+          "status",
+          "submittedAt"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.brokerAttributionId"
+        },
+        "props": {
+          "title": "The broker",
+          "to": "/admin/brokers/claims/{id}"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "documentAccessRequest",
+        "fields": [
+          "docId",
+          "listingId",
+          "buyerId",
+          "status",
+          "createdAt",
+          "expiresAt"
+        ],
+        "where": {
+          "all": [
+            {
+              "field": "listingId",
+              "op": "eq",
+              "value": "ctx.params.id.listingId"
+            },
+            {
+              "field": "buyerId",
+              "op": "eq",
+              "value": "ctx.params.id.buyerId"
+            }
+          ]
+        },
+        "props": {
+          "title": "Papers read",
+          "to": "/admin/document-requests/{id}"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "siteVisit",
+        "fields": [
+          "listingId",
+          "buyerId",
+          "requestedSlotAt",
+          "scheduledAt",
+          "coordinatorUserId",
+          "status"
+        ],
+        "where": {
+          "all": [
+            {
+              "field": "listingId",
+              "op": "eq",
+              "value": "ctx.params.id.listingId"
+            },
+            {
+              "field": "buyerId",
+              "op": "eq",
+              "value": "ctx.params.id.buyerId"
+            }
+          ]
+        },
+        "props": {
+          "title": "Visits",
+          "to": "/admin/site-visits/{id}",
+          "columns": [
+            "listingId",
+            "buyerId",
+            "requestedSlotAt",
+            "scheduledAt",
+            "coordinatorUserId",
+            "readiness",
+            "status"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "transactionMilestone",
+        "param": "id",
+        "props": {
+          "edit": [
+            "estimatedNextContact",
+            "blockers"
+          ],
+          "editLabel": "Plan the next call",
+          "actions": [
+            {
+              "label": "Add a blocker",
+              "do": "addBlocker",
+              "of": "milestoneBlocker",
+              "ask": [
+                {
+                  "key": "type",
+                  "label": "What stops it?",
+                  "input": "choice",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "DOCUMENT_MISSING",
+                      "label": "A paper is missing"
+                    },
+                    {
+                      "value": "DISPUTE_ACTIVE",
+                      "label": "A dispute"
+                    },
+                    {
+                      "value": "OWNERSHIP_UNCLEAR",
+                      "label": "Not clear who owns it"
+                    },
+                    {
+                      "value": "PRICE_CHANGED",
+                      "label": "The price changed"
+                    },
+                    {
+                      "value": "BROKER_WALK_OFF",
+                      "label": "The broker left"
+                    },
+                    {
+                      "value": "OTHER",
+                      "label": "Something else"
+                    }
+                  ]
+                },
+                {
+                  "key": "description",
+                  "label": "Tell us more",
+                  "input": "textarea",
+                  "required": true,
+                  "max": 500
+                }
+              ]
+            },
+            {
+              "label": "The agreed price",
+              "to": "/deals/{id}/agreed-price"
+            }
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "milestoneTransitionLog",
+        "where": {
+          "field": "milestoneId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

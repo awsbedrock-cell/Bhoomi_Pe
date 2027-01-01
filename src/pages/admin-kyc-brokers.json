@@ -1,0 +1,161 @@
+{
+  "id": "admin-kyc-brokers",
+  "route": "/admin/kyc/brokers",
+  "layout": "DeskLayout",
+  "title": "Broker ID checks",
+  "access": "kyc",
+  "parent": "/admin/kyc",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "broker",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "KYC_SUBMITTED",
+                  "KYC_MORE_INFO",
+                  "DUPLICATE_REVIEW"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": "ID approved",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "KYC_APPROVED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Sellers",
+              "to": "/admin/kyc"
+            },
+            {
+              "label": "Brokers",
+              "to": "/admin/kyc/brokers"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "broker",
+        "fields": [
+          "name",
+          "mobileNumber",
+          "operatingDistrict",
+          "status",
+          "assigneeId",
+          "rating"
+        ],
+        "props": {
+          "to": "/admin/kyc/brokers/{id}",
+          "flags": [
+            {
+              "label": "To check",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "KYC_SUBMITTED",
+                  "DUPLICATE_REVIEW"
+                ]
+              }
+            }
+          ],
+          "create": {
+            "label": "Add an offline broker",
+            "do": "addBroker",
+            "ask": [
+              {
+                "key": "name",
+                "label": "Name of the broker",
+                "input": "text",
+                "required": true,
+                "max": 80
+              },
+              {
+                "key": "mobileNumber",
+                "label": "Mobile number",
+                "input": "phone",
+                "required": true
+              },
+              {
+                "key": "operatingDistrict",
+                "label": "District",
+                "input": "select",
+                "required": true
+              },
+              {
+                "key": "internalReason",
+                "label": "Why do you add this person?",
+                "input": "textarea",
+                "required": true,
+                "max": 500
+              }
+            ]
+          },
+          "columns": [
+            "name",
+            "mobileNumber",
+            "operatingDistrict",
+            "status",
+            "dueLabel",
+            "assigneeId",
+            "rating"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "brokerKycDocument",
+        "fields": [
+          "documentType"
+        ],
+        "props": {
+          "title": "Broker KYC documents"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "kycReview",
+        "fields": [
+          "sellerId",
+          "decision",
+          "reviewerId",
+          "sellerReasonCategory",
+          "decidedAt"
+        ],
+        "props": {
+          "title": "KYC reviews"
+        }
+      }
+    ]
+  }
+}

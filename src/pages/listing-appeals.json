@@ -1,0 +1,118 @@
+{
+  "id": "listing-appeals",
+  "route": "/admin/appeals",
+  "layout": "DeskLayout",
+  "title": "Listing appeals",
+  "access": "verification",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "listing",
+        "where": {
+          "field": "appealReason",
+          "op": "notEmpty"
+        },
+        "props": {
+          "cards": [
+            {
+              "label": "Appeals",
+              "tone": "warning"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "To check",
+              "to": "/admin/verification"
+            },
+            {
+              "label": "Appeals",
+              "to": "/admin/appeals"
+            },
+            {
+              "label": "Internal",
+              "to": "/admin/pipeline"
+            },
+            {
+              "label": "Boundaries",
+              "to": "/admin/boundary"
+            },
+            {
+              "label": "Decisions",
+              "to": "/admin/verification/decisions"
+            },
+            {
+              "label": "Next steps",
+              "to": "/admin/verification/next-actions"
+            },
+            {
+              "label": "AI hints",
+              "to": "/admin/verification/ai"
+            },
+            {
+              "label": "Score",
+              "to": "/admin/verification/completion"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "listing",
+        "fields": [
+          "title",
+          "district",
+          "appealReason",
+          "status",
+          "rejectedBy"
+        ],
+        "where": {
+          "field": "appealReason",
+          "op": "notEmpty"
+        },
+        "props": {
+          "to": "/admin/appeals/{id}",
+          "empty": {
+            "title": "No appeals now"
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "verificationDecision",
+        "fields": [
+          "listingId",
+          "decision",
+          "reason",
+          "adminId",
+          "secondReviewerId",
+          "decidedAt"
+        ],
+        "where": {
+          "field": "decision",
+          "op": "eq",
+          "value": "REJECTED"
+        },
+        "props": {
+          "title": "Refused before",
+          "to": "/admin/verification/decisions/{id}"
+        }
+      }
+    ]
+  }
+}

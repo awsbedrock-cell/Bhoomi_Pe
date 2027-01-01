@@ -1,0 +1,41 @@
+{
+  "id": "reels",
+  "route": "/reels",
+  "layout": "FeedLayout",
+  "title": "Land clips",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "main": [
+      {
+        "component": "VideoFeed",
+        "entity": "trustContent",
+        "props": {
+          "feed": true,
+          "title": "Land clips"
+        }
+      },
+      {
+        "component": "VideoFeed",
+        "entity": "listing",
+        "props": {
+          "records": true
+        }
+      },
+      {
+        "component": "VideoFeed",
+        "entity": "savedListing",
+        "props": {
+          "records": true
+        }
+      },
+      {
+        "component": "VideoFeed",
+        "entity": "listingImpressionEvent",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

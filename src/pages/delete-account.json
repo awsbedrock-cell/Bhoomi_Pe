@@ -1,0 +1,89 @@
+{
+  "id": "delete-account",
+  "route": "/account/delete",
+  "layout": "StepLayout",
+  "title": "Delete your account",
+  "access": "buyer",
+  "parent": "/account",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "transactionMilestone",
+        "where": {
+          "all": [
+            {
+              "field": "buyerId",
+              "op": "eq",
+              "value": "ctx.user.id"
+            },
+            {
+              "field": "stage",
+              "op": "nin",
+              "value": [
+                "CLOSED",
+                "DROPPED"
+              ]
+            }
+          ]
+        },
+        "props": {
+          "when": "some",
+          "tone": "danger",
+          "title": "You have an open deal",
+          "text": "Close the deal with our team first. Then you can delete your account.",
+          "action": {
+            "label": "See my deals",
+            "to": "/buyer/deals"
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "listing",
+        "props": {
+          "tone": "warning",
+          "title": "What happens",
+          "points": [
+            "Your name, number and saved land are removed.",
+            "Your listings are taken down.",
+            "Payment and deal papers are kept for the time the law asks.",
+            "This cannot be undone."
+          ]
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "Do you really want to delete your account?",
+          "ask": [
+            {
+              "key": "understood",
+              "label": "I understand what is removed and what is kept",
+              "input": "checkbox",
+              "required": true
+            }
+          ],
+          "do": "askDelete",
+          "submit": "Send me a code to confirm",
+          "keep": false
+        }
+      },
+      {
+        "component": "OtpCheck",
+        "entity": "account",
+        "props": {
+          "from": "delete",
+          "do": "deleteConfirmed",
+          "title": "Enter the code to delete your account"
+        }
+      }
+    ]
+  }
+}

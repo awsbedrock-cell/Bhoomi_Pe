@@ -17,6 +17,8 @@ export const ACCESS = {
   buyer: ACCOUNT_HOLDERS,
   seller: ['SELLER'],
   broker: ['BROKER'],
+  /** Listing land: sellers, and brokers for the owners they work with. */
+  lister: ['SELLER', 'BROKER'],
   adminOverview: ALL_STAFF,
   support: ['SUPPORT', 'ADMIN'],
   verification: ['ADMIN', 'VERIFICATION_LEAD', 'VERIFIER', 'LEGAL_RISK'],
@@ -29,7 +31,7 @@ export const ACCESS = {
   complaints: ['SUPPORT', 'ADMIN', 'LEADERSHIP', 'LEGAL_RISK', 'FINANCE'],
   payments: ['FINANCE', 'ADMIN', 'SUPPORT'],
   partners: ['ADMIN', 'SUPPORT'],
-  monitoring: ['ADMIN', 'FIELD_AGENT'],
+  monitoring: ['ADMIN', 'SUPPORT'],
   trust: ['CONTENT_ADMIN', 'ADMIN', 'FIELD_AGENT'],
   brokers: ['BROKER_OPS', 'ADMIN', 'FINANCE', 'LEADERSHIP', 'SUPPORT'],
   ai: ['VERIFIER', 'VERIFICATION_LEAD', 'ADMIN', 'SUPPORT'],

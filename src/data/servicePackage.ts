@@ -83,8 +83,8 @@ export const servicePackageMeta: EntityMeta = {
 
 /** TODO(real): package prices are not set in the PRD — demo amounts until Finance publishes them. */
 export const servicePackages: ServicePackage[] = [
-  { id: 'pkg-001', name: 'Document access package', serviceType: 'DOCUMENT_PACKAGE', amountInr: 999, inclusions: 'Watermarked access to the requested document for 30 days after approval.', version: 1, status: 'ACTIVE', packageKey: "servicepackage_1", priceMinor: 99900, currency: "INR", accessPeriodDays: 1, onSaleFrom: "2026-11-28T05:30:00.000Z", onSaleTo: "2026-11-28T05:30:00.000Z", createdBy: "acc-001", approvedBy: "acc-001", approvedAt: "2026-11-28T05:30:00.000Z" },
-  { id: 'pkg-002', name: 'Standard field monitoring (1 year)', serviceType: 'MONITORING_PLAN', amountInr: 4800, inclusions: 'Quarterly geo-tagged field visits with an admin-reviewed report after each visit.', version: 1, status: 'ACTIVE', packageKey: "servicepackage_2", priceMinor: 480000, currency: "INR", accessPeriodDays: 2, onSaleFrom: "2026-12-04T09:15:00.000Z", onSaleTo: "2026-12-04T09:15:00.000Z", createdBy: "acc-002", approvedBy: "acc-002", approvedAt: "2026-12-04T09:15:00.000Z" },
+  { id: 'pkg-001', name: 'Document access package', serviceType: 'DOCUMENT_PACKAGE', amountInr: 999, inclusions: 'Watermarked access to the requested document for 30 days after approval.', version: 1, status: 'ACTIVE', packageKey: "servicepackage_1", priceMinor: 99900, currency: "INR", accessPeriodDays: 30, onSaleFrom: "2026-11-01T00:00:00.000Z", onSaleTo: "", createdBy: "acc-001", approvedBy: "acc-001", approvedAt: "2026-11-28T05:30:00.000Z" },
+  { id: 'pkg-002', name: 'Standard field monitoring (1 year)', serviceType: 'MONITORING_PLAN', amountInr: 4800, inclusions: 'Quarterly geo-tagged field visits with an admin-reviewed report after each visit.', version: 1, status: 'ACTIVE', packageKey: "servicepackage_2", priceMinor: 480000, currency: "INR", accessPeriodDays: 365, onSaleFrom: "2026-11-01T00:00:00.000Z", onSaleTo: "", createdBy: "acc-002", approvedBy: "acc-002", approvedAt: "2026-12-04T09:15:00.000Z" },
 ]
 
 export const entity: Entity<ServicePackage> = {

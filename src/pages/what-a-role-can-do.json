@@ -1,0 +1,113 @@
+{
+  "id": "what-a-role-can-do",
+  "route": "/admin/access/roles/:id",
+  "layout": "DetailLayout",
+  "title": "What a role can do",
+  "access": "access",
+  "parent": "/admin/access/roles",
+  "record": {
+    "entity": "role",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "role",
+        "param": "id",
+        "props": {
+          "title": "{label}",
+          "eyebrow": "What a role can do",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "role",
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "role",
+        "fields": [
+          "label",
+          "kind",
+          "usedIn",
+          "adminLevel",
+          "roleKey",
+          "isAdminLevel"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "rolePermission",
+        "fields": [
+          "roleId",
+          "permissionId",
+          "matrixVersion"
+        ],
+        "where": {
+          "field": "roleId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Given in"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "permission",
+        "fields": [
+          "permissionKey",
+          "module",
+          "description",
+          "sensitivity"
+        ],
+        "where": {
+          "field": "id",
+          "op": "in",
+          "value": {
+            "list": "rolePermission",
+            "field": "permissionId",
+            "where": {
+              "field": "roleId",
+              "op": "eq",
+              "value": "ctx.params.id"
+            }
+          }
+        },
+        "props": {
+          "title": "May do this"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "role",
+        "param": "id",
+        "props": {
+          "none": "Roles are changed with a new version of the access matrix."
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "role",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

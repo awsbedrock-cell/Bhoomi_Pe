@@ -1,0 +1,78 @@
+{
+  "id": "add-a-commission-rule",
+  "route": "/admin/brokers/commission-rules/new",
+  "layout": "DetailLayout",
+  "title": "Add a commission rule",
+  "access": "brokers",
+  "parent": "/admin/brokers/commission-rules",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "commissionRule",
+        "props": {
+          "text": "A new rule is a draft. Somebody else switches it on, after Legal has read it."
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "commissionRule",
+        "props": {
+          "label": "Save as a draft",
+          "fixed": {
+            "status": "DRAFT",
+            "createdBy": "{ctx.user.employeeId}"
+          },
+          "start": {
+            "kind": "PERCENT",
+            "duePoint": "BOOKING"
+          },
+          "to": "/admin/brokers/commission-rules/{id}",
+          "ask": [
+            {
+              "key": "name",
+              "input": "text",
+              "required": true
+            },
+            {
+              "key": "scope",
+              "required": true
+            },
+            {
+              "key": "scopeValue",
+              "label": "State or region",
+              "input": "text"
+            },
+            {
+              "key": "percentOfSale",
+              "label": "Percent of the agreed price",
+              "input": "number",
+              "required": true
+            },
+            {
+              "key": "capInr",
+              "label": "Never more than",
+              "input": "money"
+            },
+            {
+              "key": "effectiveFrom",
+              "label": "Valid from",
+              "input": "date",
+              "required": true
+            },
+            {
+              "key": "termsVetted",
+              "label": "Legal has read the terms",
+              "input": "checkbox"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

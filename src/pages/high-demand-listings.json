@@ -1,0 +1,65 @@
+{
+  "id": "high-demand-listings",
+  "route": "/admin/high-demand",
+  "layout": "DeskLayout",
+  "title": "High-demand listings",
+  "access": "adminOverview",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "Live land with the most real buyers in the last 7 days. Only for staff."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "DemandTrend",
+        "entity": "demandSnapshot"
+      },
+      {
+        "component": "EntityTable",
+        "entity": "listing",
+        "fields": [
+          "title",
+          "district",
+          "status"
+        ],
+        "where": {
+          "all": [
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "VERIFIED"
+            },
+            {
+              "field": "id",
+              "op": "in",
+              "value": {
+                "list": "demandSnapshot",
+                "field": "listingId",
+                "where": {
+                  "field": "qualifiedLeadCount7d",
+                  "op": "gt",
+                  "value": 0
+                }
+              }
+            }
+          ]
+        },
+        "props": {
+          "title": "Land with buyers now",
+          "to": "/listings/{id}",
+          "columns": [
+            "title",
+            "district",
+            "priceDisplay",
+            "status"
+          ]
+        }
+      }
+    ]
+  }
+}

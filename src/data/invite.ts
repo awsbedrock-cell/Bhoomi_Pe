@@ -12,7 +12,7 @@ export const INVITE_STATUSES = ['SENT', 'ACCEPTED', 'EXPIRED', 'CANCELLED'] as c
 export const INVITE_CHANNELS = ['SMS', 'WHATSAPP'] as const
 export const INVITE_JOURNEYS = ['SELLER', 'BROKER', 'BUYER'] as const
 /** Invitations expire after this many days. TODO(real): confirm with product. */
-export const INVITE_VALID_DAYS = 7
+export const INVITE_VALID_MINUTES = 10
 
 export type Invite = {
   id: string
@@ -63,7 +63,7 @@ export const inviteMeta: EntityMeta = {
     { action: 'expire', label: 'Mark expired', from: ['SENT'], to: 'EXPIRED', actors: ['SYSTEM', 'ADMIN'], guards: [{ field: 'expiresAt', op: 'past', message: 'The invitation has not expired yet' }], prdRef: 'Assisted invite · expired' },
   ],
   rules: [
-    { kind: 'set', id: 'inv-expiry', when: [{ field: 'expiresAt', op: 'falsy' }], set: { expiresAt: { daysFromNow: INVITE_VALID_DAYS } }, prdRef: 'Invitation validity' },
+    { kind: 'set', id: 'inv-expiry', when: [{ field: 'expiresAt', op: 'falsy' }], set: { expiresAt: { daysFromNow: INVITE_VALID_MINUTES / 1440 } }, prdRef: 'Invitation validity' },
     { kind: 'compute', id: 'inv-live', field: 'usable', label: 'Can still be used', cases: [{ when: [{ field: 'status', op: 'eq', value: 'SENT' }, { field: 'expiresAt', op: 'future' }], value: { literal: true } }], otherwise: { literal: false }, prdRef: 'Assisted invite · expired' },
   ],
   prd: ['user-onboarding-and-roles'],

@@ -1,0 +1,110 @@
+{
+  "id": "admin-kyc-brokers-details",
+  "route": "/admin/kyc/brokers/:id",
+  "layout": "DetailLayout",
+  "title": "Broker ID check",
+  "access": "kyc",
+  "parent": "/admin/kyc/brokers",
+  "record": {
+    "entity": "broker",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "broker",
+        "param": "id",
+        "props": {
+          "title": "{name}",
+          "eyebrow": "Broker ID check",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "broker",
+        "param": "id",
+        "props": {
+          "steps": [
+            [
+              "KYC_PENDING",
+              "MOBILE_VERIFIED"
+            ],
+            [
+              "KYC_SUBMITTED",
+              "KYC_MORE_INFO",
+              "DUPLICATE_REVIEW"
+            ],
+            "KYC_APPROVED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "broker",
+        "fields": [
+          "name",
+          "mobileNumber",
+          "operatingDistrict",
+          "status",
+          "assigneeId",
+          "rating",
+          "accountId",
+          "pincodes",
+          "languages",
+          "isVerified",
+          "isPayoutEligible",
+          "responseTimeHours",
+          "closureRatePercent",
+          "internalReason",
+          "operatingDistricts"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "name",
+            "mobileNumber",
+            "operatingDistrict",
+            "status",
+            "dueLabel",
+            "assigneeId",
+            "rating",
+            "accountId",
+            "pincodes",
+            "languages",
+            "isVerified",
+            "isPayoutEligible",
+            "responseTimeHours",
+            "closureRatePercent",
+            "internalReason",
+            "operatingDistricts"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "broker",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "broker",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

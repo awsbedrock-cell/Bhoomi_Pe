@@ -1,0 +1,13 @@
+[
+  {
+    "name": "My deal",
+    "block": {
+      "component": "AgreedPrice",
+      "entity": "transactionMilestone",
+      "param": "id"
+    },
+    "params": {
+      "id": "mil-002"
+    }
+  }
+]

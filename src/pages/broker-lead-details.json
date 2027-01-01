@@ -1,0 +1,108 @@
+{
+  "id": "broker-lead-details",
+  "route": "/broker/leads/:id",
+  "layout": "DetailLayout",
+  "title": "A buyer",
+  "access": "broker",
+  "parent": "/broker/leads",
+  "record": {
+    "entity": "buyerLead",
+    "param": "id",
+    "mine": {
+      "field": "routedBrokerId",
+      "op": "eq",
+      "value": "ctx.user.brokerId"
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "buyerLead",
+        "param": "id",
+        "props": {
+          "title": "{name}",
+          "text": "{listingId}"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "buyerLead",
+        "param": "id",
+        "props": {
+          "title": "Why you got this buyer",
+          "text": "The land is in your area, and you answer fast. Call them today. If you miss the time, the next broker gets them."
+        }
+      },
+      {
+        "component": "StatusSteps",
+        "entity": "buyerLead",
+        "param": "id",
+        "props": {
+          "steps": [
+            "ROUTED",
+            "CLOSED"
+          ],
+          "labels": [
+            "Call the buyer",
+            "Done"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "buyerLead",
+        "fields": [
+          "actionType",
+          "listingId",
+          "mobile",
+          "question",
+          "visitSlotAt",
+          "timeline"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "buyerLeadRoutingEvent",
+        "fields": [
+          "publishedAt",
+          "acknowledgedAt"
+        ],
+        "where": {
+          "field": "leadId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "When it reached you"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "buyerLead",
+        "param": "id",
+        "props": {
+          "steps": false,
+          "actions": [
+            {
+              "label": "I called the buyer",
+              "tone": "primary",
+              "icon": "phone",
+              "do": "leadContacted",
+              "show": {
+                "field": "brokerRespondedAt",
+                "op": "empty"
+              }
+            }
+          ],
+          "none": "You called this buyer."
+        }
+      }
+    ]
+  }
+}

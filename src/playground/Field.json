@@ -1,0 +1,98 @@
+[
+  {
+    "name": "Text",
+    "block": {
+      "component": "Field",
+      "props": {
+        "field": {
+          "key": "name",
+          "label": "Your name",
+          "input": "text",
+          "required": true
+        },
+        "value": "Priya Mohanty"
+      }
+    }
+  },
+  {
+    "name": "Phone",
+    "block": {
+      "component": "Field",
+      "props": {
+        "field": {
+          "key": "mobile",
+          "label": "Your mobile number",
+          "input": "phone",
+          "required": true,
+          "help": "We send you a code."
+        }
+      }
+    }
+  },
+  {
+    "name": "With a mistake",
+    "block": {
+      "component": "Field",
+      "props": {
+        "field": {
+          "key": "pin",
+          "label": "PIN code",
+          "input": "number"
+        },
+        "value": "12",
+        "error": "A PIN code has 6 digits."
+      }
+    }
+  },
+  {
+    "name": "Long text",
+    "block": {
+      "component": "Field",
+      "props": {
+        "field": {
+          "key": "note",
+          "label": "What is it about?",
+          "input": "textarea"
+        }
+      }
+    }
+  },
+  {
+    "name": "List",
+    "block": {
+      "component": "Field",
+      "props": {
+        "field": {
+          "key": "kind",
+          "label": "Land type",
+          "input": "select",
+          "options": [
+            {
+              "value": "A",
+              "label": "Farm land"
+            },
+            {
+              "value": "B",
+              "label": "House plot"
+            }
+          ]
+        },
+        "value": "A"
+      }
+    }
+  },
+  {
+    "name": "Tick",
+    "block": {
+      "component": "Field",
+      "props": {
+        "field": {
+          "key": "ok",
+          "label": "I agree",
+          "input": "checkbox"
+        },
+        "value": true
+      }
+    }
+  }
+]

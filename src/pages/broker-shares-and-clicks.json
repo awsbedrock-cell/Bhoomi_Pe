@@ -1,0 +1,146 @@
+{
+  "id": "broker-shares-and-clicks",
+  "route": "/admin/brokers/shares",
+  "layout": "DeskLayout",
+  "title": "Broker shares and clicks",
+  "access": "brokers",
+  "parent": "/admin/brokers",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "brokerShareEvent",
+        "props": {
+          "cards": [
+            {
+              "label": " n o n e",
+              "where": {
+                "field": "messageStatus",
+                "op": "eq",
+                "value": "NONE"
+              }
+            },
+            {
+              "label": " s e n t",
+              "where": {
+                "field": "messageStatus",
+                "op": "eq",
+                "value": "SENT"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Overview",
+              "to": "/admin/brokers"
+            },
+            {
+              "label": "Claims",
+              "to": "/admin/brokers/claims"
+            },
+            {
+              "label": "Disputes",
+              "to": "/admin/brokers/disputes"
+            },
+            {
+              "label": "Deals",
+              "to": "/admin/brokers/deals"
+            },
+            {
+              "label": "Payouts",
+              "to": "/admin/brokers/payouts"
+            },
+            {
+              "label": "Rules",
+              "to": "/admin/brokers/commission-rules"
+            },
+            {
+              "label": "Leads",
+              "to": "/admin/brokers/routing"
+            },
+            {
+              "label": "Shares",
+              "to": "/admin/brokers/shares"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/brokers/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "brokerShareEvent",
+        "fields": [
+          "listingId",
+          "brokerId",
+          "channel",
+          "cardLanguage",
+          "messageStatus",
+          "contactName",
+          "clicks"
+        ],
+        "props": {
+          "to": "/admin/brokers/shares/{id}",
+          "flags": [
+            {
+              "label": "Message to check",
+              "where": {
+                "field": "messageStatus",
+                "op": "in",
+                "value": [
+                  "HELD_FOR_REVIEW",
+                  "REPORTED"
+                ]
+              }
+            }
+          ],
+          "rowActions": [
+            {
+              "label": "Check the message",
+              "to": "/admin/brokers/messages/{id}",
+              "show": {
+                "field": "messageStatus",
+                "op": "in",
+                "value": [
+                  "HELD_FOR_REVIEW",
+                  "REPORTED"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "brokerShareClickEvent",
+        "fields": [
+          "listingId",
+          "resolvedBrokerId",
+          "clickedAt"
+        ],
+        "props": {
+          "title": "Broker share click events"
+        }
+      }
+    ]
+  }
+}

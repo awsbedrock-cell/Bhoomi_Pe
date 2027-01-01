@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Interest in my land",
+    "block": {
+      "component": "DemandTrend",
+      "entity": "demandSnapshot",
+      "where": {
+        "field": "listingId.sellerId",
+        "op": "eq",
+        "value": "ctx.user.sellerId"
+      }
+    }
+  }
+]

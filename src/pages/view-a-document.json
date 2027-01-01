@@ -1,0 +1,57 @@
+{
+  "id": "view-a-document",
+  "route": "/buyer/documents/view/:requestId",
+  "layout": "DetailLayout",
+  "title": "Read a paper",
+  "access": "buyer",
+  "parent": "/buyer/document-requests",
+  "record": {
+    "entity": "documentAccessRequest",
+    "param": "requestId",
+    "mine": {
+      "field": "buyerId",
+      "op": "eq",
+      "value": "ctx.user.id"
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "documentDeliveryEvent",
+        "props": {
+          "title": "Read the paper",
+          "log": {
+            "requestId": "{ctx.params.requestId}",
+            "documentId": "{ctx.params.requestId.docId}",
+            "buyerId": "{ctx.user.id}",
+            "deliveredAt": "now"
+          }
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "documentAccessAuditLog",
+        "props": {
+          "text": "Only for you. Your name, the last 4 digits of your number and the time are on every page."
+        }
+      },
+      {
+        "component": "DocumentViewer",
+        "entity": "documentAccessRequest",
+        "param": "requestId"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "DocumentViewer",
+        "entity": "listingDocument",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

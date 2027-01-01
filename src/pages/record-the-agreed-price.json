@@ -1,0 +1,63 @@
+{
+  "id": "record-the-agreed-price",
+  "route": "/deals/:id/agreed-price",
+  "layout": "DetailLayout",
+  "title": "The agreed price",
+  "access": "account",
+  "parent": "/dashboard",
+  "record": {
+    "entity": "transactionMilestone",
+    "param": "id",
+    "mine": {
+      "any": [
+        {
+          "field": "buyerId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        {
+          "field": "listingId.sellerId",
+          "op": "eq",
+          "value": "ctx.user.sellerId"
+        },
+        {
+          "field": "listingId.brokerId",
+          "op": "eq",
+          "value": "ctx.user.brokerId"
+        },
+        {
+          "field": "ctx.user.isStaff",
+          "op": "eq",
+          "value": true
+        }
+      ]
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "listing",
+        "props": {
+          "title": "The price you agreed on",
+          "text": "{ctx.params.id.listingId.title}"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "transactionMilestone",
+        "param": "id",
+        "props": {
+          "text": "The buyer sees this price and can say if it is wrong. BhoomiPe does not collect it."
+        }
+      },
+      {
+        "component": "AgreedPrice",
+        "entity": "transactionMilestone",
+        "param": "id"
+      }
+    ]
+  }
+}

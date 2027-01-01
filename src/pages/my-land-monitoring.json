@@ -1,0 +1,263 @@
+{
+  "id": "my-land-monitoring",
+  "route": "/buyer/monitoring",
+  "layout": "DeskLayout",
+  "title": "Watch my land",
+  "access": "buyer",
+  "parent": "/account",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "We visit your land and send you photos and a short report."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "encroachmentAlert",
+        "where": {
+          "all": [
+            {
+              "field": "reviewStatus",
+              "op": "eq",
+              "value": "CONFIRMED"
+            },
+            {
+              "field": "subscriptionId.ownerUserId",
+              "op": "eq",
+              "value": "ctx.user.id"
+            }
+          ]
+        },
+        "props": {
+          "tone": "danger",
+          "title": "We confirmed a problem on your land",
+          "text": "Somebody may use a part of your land. Our team calls you. Talk to your lawyer or the Tahsildar about the next step.",
+          "when": "some",
+          "action": {
+            "label": "Talk to us",
+            "to": "/contact"
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "monitoringSubscription",
+        "props": {
+          "title": "What this is, and what it is not",
+          "text": "We look and tell you. We do not guard the land and we give no legal protection."
+        }
+      },
+      {
+        "component": "StatusSteps",
+        "entity": "monitoringSubscription",
+        "where": {
+          "field": "ownerUserId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "steps": [
+            "PENDING_SETUP",
+            [
+              "AUTHORITY_PENDING",
+              "PAYMENT_PENDING"
+            ],
+            "ACTIVE",
+            "ENDED"
+          ],
+          "labels": [
+            "Asked for",
+            "Proof and payment",
+            "Active",
+            "Ended"
+          ],
+          "note": "nextStep"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "monitoringSubscription",
+        "fields": [
+          "listingId",
+          "planName",
+          "visitFrequency",
+          "startDate",
+          "status"
+        ],
+        "where": {
+          "field": "ownerUserId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "title": "My plans",
+          "rowActions": [
+            {
+              "label": "Ask for a new check",
+              "do": "recheck",
+              "show": {
+                "field": "status",
+                "op": "eq",
+                "value": "ACTIVE"
+              },
+              "ask": [
+                {
+                  "key": "note",
+                  "label": "What should we look at?",
+                  "input": "textarea",
+                  "required": true,
+                  "max": 500
+                }
+              ]
+            },
+            {
+              "label": "Add a paper that shows it is yours",
+              "do": "addOwnershipProof",
+              "show": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "PENDING_SETUP",
+                  "AUTHORITY_PENDING"
+                ]
+              },
+              "ask": [
+                {
+                  "key": "docType",
+                  "label": "Which paper?",
+                  "input": "choice",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "ROR",
+                      "label": "ROR"
+                    },
+                    {
+                      "value": "SALE_DEED",
+                      "label": "Sale deed"
+                    },
+                    {
+                      "value": "TAX_RECEIPT",
+                      "label": "Tax receipt"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Pay",
+              "to": "/buyer/payments/{paidServiceOrderId}",
+              "show": {
+                "field": "status",
+                "op": "eq",
+                "value": "PAYMENT_PENDING"
+              }
+            }
+          ],
+          "empty": {
+            "title": "No land is watched yet",
+            "text": "Ask below. If your land is not in the list, talk to us."
+          },
+          "columns": [
+            "listingId",
+            "planName",
+            "visitFrequency",
+            "startDate",
+            "nextStep",
+            "status"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "fieldReport",
+        "fields": [
+          "listingId",
+          "reportKind",
+          "visitDate",
+          "summary"
+        ],
+        "where": {
+          "all": [
+            {
+              "field": "adminStatus",
+              "op": "eq",
+              "value": "APPROVED"
+            },
+            {
+              "field": "subscriptionId.ownerUserId",
+              "op": "eq",
+              "value": "ctx.user.id"
+            }
+          ]
+        },
+        "props": {
+          "title": "Reports",
+          "to": "/buyer/monitoring/reports/{id}",
+          "sort": "-visitDate",
+          "empty": {
+            "title": "No report yet",
+            "text": "The first one comes after the first visit."
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "recheckRequest",
+        "fields": [
+          "listingId",
+          "note",
+          "status",
+          "createdAt"
+        ],
+        "where": {
+          "field": "ownerId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "title": "Checks you asked for",
+          "empty": {
+            "title": "None yet"
+          }
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "monitoringSubscription",
+        "props": {
+          "title": "Watch another land",
+          "do": "requestMonitoring",
+          "label": "Ask for it",
+          "ask": [
+            {
+              "key": "listingId",
+              "label": "Which land?",
+              "input": "select",
+              "required": true,
+              "options": "@ownLand",
+              "help": "Not in the list? Use “Talk to us” and we set it up."
+            },
+            {
+              "key": "planId",
+              "label": "Which plan?",
+              "input": "select",
+              "required": true,
+              "options": "@plans"
+            },
+            {
+              "key": "scopeAccepted",
+              "label": "I understand: you look and report, you do not guard the land",
+              "input": "checkbox",
+              "required": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

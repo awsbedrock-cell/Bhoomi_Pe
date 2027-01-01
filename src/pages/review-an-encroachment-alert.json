@@ -1,0 +1,130 @@
+{
+  "id": "review-an-encroachment-alert",
+  "route": "/admin/monitoring/alerts/:id",
+  "layout": "DetailLayout",
+  "title": "Review an encroachment alert",
+  "access": "monitoring",
+  "parent": "/admin/monitoring/alerts",
+  "record": {
+    "entity": "encroachmentAlert",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "encroachmentAlert",
+        "param": "id",
+        "props": {
+          "title": "Review an encroachment alert",
+          "eyebrow": "Review an encroachment alert",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "encroachmentAlert",
+        "param": "id",
+        "props": {
+          "steps": [
+            "PENDING",
+            "SUSPECTED",
+            "CONFIRMED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "encroachmentAlert",
+        "fields": [
+          "listingId",
+          "urgent",
+          "reviewStatus",
+          "sourceReportId",
+          "createdAt",
+          "subscriptionId",
+          "siteCheckReportId",
+          "reviewNote",
+          "reviewedBy",
+          "confirmedBy",
+          "confirmedAt"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "monitoringFieldTask",
+        "fields": [
+          "listingId",
+          "kind",
+          "dueDate",
+          "assignedTo",
+          "status",
+          "requestedByOwner",
+          "outcome"
+        ],
+        "where": {
+          "field": "subscriptionId",
+          "op": "eq",
+          "value": "ctx.params.id.subscriptionId"
+        },
+        "props": {
+          "title": "Visits",
+          "to": "/admin/monitoring/tasks/{id}",
+          "columns": [
+            "listingId",
+            "kind",
+            "dueDate",
+            "assignedTo",
+            "status",
+            "timeliness",
+            "requestedByOwner",
+            "outcome"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "fieldReport",
+        "fields": [
+          "listingId",
+          "reportKind",
+          "visitDate",
+          "reportedBy",
+          "statusFlags",
+          "geoCheck",
+          "adminStatus"
+        ],
+        "where": {
+          "field": "subscriptionId",
+          "op": "eq",
+          "value": "ctx.params.id.subscriptionId"
+        },
+        "props": {
+          "title": "Reports",
+          "to": "/admin/monitoring/reports/{id}"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "encroachmentAlert",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "monitoringAuditLog",
+        "where": {
+          "field": "targetId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

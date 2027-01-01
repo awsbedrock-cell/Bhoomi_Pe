@@ -1,0 +1,53 @@
+{
+  "id": "buy-or-sell",
+  "route": "/signup/intent",
+  "layout": "StepLayout",
+  "title": "Buy or sell?",
+  "access": "buyer",
+  "parent": "/",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "language": true,
+          "progress": [
+            "phone",
+            "code",
+            "name",
+            "intent"
+          ],
+          "at": "intent",
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "What do you want to do?",
+          "help": "You can do both later with the same number.",
+          "key_": "intent",
+          "choices": [
+            {
+              "value": "BUY",
+              "label": "Buy land",
+              "text": "Search verified land and ask about it",
+              "icon": "search"
+            },
+            {
+              "value": "SELL",
+              "label": "Sell land",
+              "text": "List your land, or land of an owner you know",
+              "icon": "sell"
+            }
+          ],
+          "do": "intent",
+          "cards": true
+        }
+      }
+    ]
+  }
+}

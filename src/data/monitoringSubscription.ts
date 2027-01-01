@@ -119,6 +119,13 @@ export const monitoringSubscriptionMeta: EntityMeta = {
     { action: 'end', label: 'End monitoring', from: ['ACTIVE'], to: 'ENDED', actors: ['ADMIN'], inputs: ['endedReason'], guards: [{ field: 'endedReason', op: 'minLength', value: 5, message: 'Give an end reason' }], tone: 'danger', prdRef: 'Remote Monitoring §17', effects: [{ kind: 'create', entity: 'notification', values: { recipientAccountId: { field: 'ownerUserId' }, title: { literal: 'Monitoring of your land has ended' }, body: { template: '{endedReason}' }, link: { literal: '/buyer/monitoring' }, read: { literal: false } } }], set: { endedAt: { now: true } } },
   ],
   rules: [
+    { kind: 'compute', id: 'mon-next', field: 'nextStep', label: 'What happens next', cases: [
+      { when: [{ field: 'status', op: 'eq', value: 'PENDING_SETUP' }], value: { literal: "We check the area, the ownership and a free field person." } },
+      { when: [{ field: 'status', op: 'eq', value: 'AUTHORITY_PENDING' }], value: { literal: "Please add a paper that shows the land is yours." } },
+      { when: [{ field: 'status', op: 'eq', value: 'PAYMENT_PENDING' }], value: { literal: "Pay the fee to start the visits." } },
+      { when: [{ field: 'status', op: 'eq', value: 'ACTIVE' }], value: { literal: "The next visit report comes here after our team has checked it." } },
+      { when: [{ field: 'status', op: 'eq', value: 'NOT_SERVICEABLE' }], value: { literal: "We do not serve this area yet. We saved your interest." } },
+    ], otherwise: { literal: "Monitoring has ended. You can ask for it again." }, prdRef: 'Monitoring TR-017' },
   ],
   prd: ['admin-remote-monitoring-ops', 'buyer-monitoring-reports'],
   idPrefix: 'mon',

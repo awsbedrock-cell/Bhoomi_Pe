@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Phone and computer",
+    "block": {
+      "component": "DevicePreview",
+      "entity": "siteVisit",
+      "where": {
+        "field": "status",
+        "op": "in",
+        "value": [
+          "REQUESTED",
+          "PENDING_READINESS",
+          "SCHEDULED"
+        ]
+      }
+    }
+  }
+]

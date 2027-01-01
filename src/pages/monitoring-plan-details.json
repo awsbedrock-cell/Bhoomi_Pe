@@ -1,0 +1,224 @@
+{
+  "id": "monitoring-plan-details",
+  "route": "/admin/monitoring/plans/:id",
+  "layout": "DetailLayout",
+  "title": "Monitoring plan details",
+  "access": "monitoring",
+  "parent": "/admin/monitoring",
+  "record": {
+    "entity": "monitoringSubscription",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "monitoringSubscription",
+        "param": "id",
+        "props": {
+          "title": "{listingId}",
+          "eyebrow": "Monitoring plan details",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "monitoringSubscription",
+        "param": "id",
+        "props": {
+          "steps": [
+            "PENDING_SETUP",
+            [
+              "AUTHORITY_PENDING",
+              "PAYMENT_PENDING"
+            ],
+            "ACTIVE",
+            "ENDED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "monitoringSubscription",
+        "fields": [
+          "listingId",
+          "ownerUserId",
+          "planName",
+          "visitFrequency",
+          "ownershipStatus",
+          "status",
+          "source",
+          "serviceable",
+          "limited",
+          "limitationNote",
+          "opsOwnerId",
+          "paidServiceOrderId",
+          "startDate",
+          "endedReason",
+          "requestedBy",
+          "planId"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "monitoringFieldTask",
+        "fields": [
+          "listingId",
+          "kind",
+          "dueDate",
+          "assignedTo",
+          "status",
+          "requestedByOwner",
+          "outcome"
+        ],
+        "where": {
+          "field": "subscriptionId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Visits",
+          "to": "/admin/monitoring/tasks/{id}",
+          "columns": [
+            "listingId",
+            "kind",
+            "dueDate",
+            "assignedTo",
+            "status",
+            "timeliness",
+            "requestedByOwner",
+            "outcome"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "ownershipProofDocument",
+        "fields": [
+          "docType",
+          "uploadedBy",
+          "uploadedAt"
+        ],
+        "where": {
+          "field": "subscriptionId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Papers that show who owns it"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "monitoringInterest",
+        "fields": [
+          "userId",
+          "listingId",
+          "districtId",
+          "createdAt"
+        ],
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id.listingId"
+        },
+        "props": {
+          "title": "Asked for before"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "monitoringPlan",
+        "fields": [
+          "name",
+          "version",
+          "visitIntervalDays",
+          "termDays",
+          "routineMinPhotos",
+          "status"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.planId"
+        },
+        "props": {
+          "title": "The plan"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "monitoringServiceArea",
+        "fields": [
+          "districtId",
+          "talukaId",
+          "serviceable",
+          "effectiveFrom"
+        ],
+        "where": {
+          "field": "districtId",
+          "op": "eq",
+          "value": "ctx.params.id.listingId.district"
+        },
+        "props": {
+          "title": "Do we work there?"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "paidServiceOrder",
+        "fields": [
+          "packageName",
+          "buyerId",
+          "listingId",
+          "paymentBasis",
+          "status"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.paidServiceOrderId"
+        },
+        "props": {
+          "title": "The payment",
+          "to": "/admin/payments/orders/{id}",
+          "columns": [
+            "packageName",
+            "buyerId",
+            "listingId",
+            "amountDisplay",
+            "paymentBasis",
+            "status"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "monitoringSubscription",
+        "param": "id",
+        "props": {
+          "edit": [
+            "opsOwnerId",
+            "visitFrequency"
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "monitoringAuditLog",
+        "where": {
+          "field": "subscriptionId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

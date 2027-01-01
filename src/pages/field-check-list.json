@@ -1,0 +1,81 @@
+{
+  "id": "field-check-list",
+  "route": "/field/checks",
+  "layout": "DeskLayout",
+  "title": "Field checks",
+  "access": "fieldChecks",
+  "parent": "/staff",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "fieldCheckTask",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "OPEN",
+                  "ASSIGNED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Boundaries",
+              "to": "/admin/boundary"
+            },
+            {
+              "label": "Photos",
+              "to": "/admin/boundary/media"
+            },
+            {
+              "label": "Field checks",
+              "to": "/field/checks"
+            },
+            {
+              "label": "To check",
+              "to": "/admin/verification"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "fieldCheckTask",
+        "fields": [
+          "listingId",
+          "reason",
+          "assignedTo",
+          "status",
+          "outcome"
+        ],
+        "props": {
+          "to": "/field/checks/{id}"
+        }
+      }
+    ]
+  }
+}

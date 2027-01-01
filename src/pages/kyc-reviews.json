@@ -1,0 +1,158 @@
+{
+  "id": "kyc-reviews",
+  "route": "/admin/kyc",
+  "layout": "DeskLayout",
+  "title": "KYC reviews",
+  "access": "kyc",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "seller",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "kycStatus",
+                "op": "in",
+                "value": [
+                  "KYC_SUBMITTED",
+                  "KYC_HOLD"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": "ID approved",
+              "where": {
+                "field": "kycStatus",
+                "op": "eq",
+                "value": "KYC_APPROVED"
+              }
+            },
+            {
+              "label": " o w n e r  c o n f i r m a t i o n  p e n d i n g",
+              "where": {
+                "field": "kycStatus",
+                "op": "eq",
+                "value": "OWNER_CONFIRMATION_PENDING"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Sellers",
+              "to": "/admin/kyc"
+            },
+            {
+              "label": "Brokers",
+              "to": "/admin/kyc/brokers"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "seller",
+        "fields": [
+          "accountId",
+          "role",
+          "district",
+          "kycStatus",
+          "rejectionCount"
+        ],
+        "props": {
+          "to": "/admin/kyc/{id}",
+          "filters": [
+            "kycStatus",
+            "role"
+          ],
+          "flags": [
+            {
+              "label": "Waiting long",
+              "where": {
+                "field": "kycWaiting",
+                "op": "notEmpty"
+              }
+            }
+          ],
+          "columns": [
+            "accountId",
+            "role",
+            "district",
+            "kycStatus",
+            "kycWaiting",
+            "rejectionCount"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "kycReview",
+        "fields": [
+          "sellerId",
+          "decision",
+          "reviewerId",
+          "sellerReasonCategory",
+          "decidedAt"
+        ],
+        "props": {
+          "title": "Decisions"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "broker",
+        "fields": [
+          "name",
+          "mobileNumber",
+          "operatingDistrict",
+          "status",
+          "assigneeId",
+          "rating"
+        ],
+        "where": {
+          "field": "status",
+          "op": "in",
+          "value": [
+            "KYC_SUBMITTED",
+            "KYC_MORE_INFO",
+            "DUPLICATE_REVIEW"
+          ]
+        },
+        "props": {
+          "title": "Brokers to check",
+          "to": "/admin/kyc/brokers/{id}",
+          "columns": [
+            "name",
+            "mobileNumber",
+            "operatingDistrict",
+            "status",
+            "dueLabel",
+            "assigneeId",
+            "rating"
+          ]
+        }
+      }
+    ]
+  }
+}

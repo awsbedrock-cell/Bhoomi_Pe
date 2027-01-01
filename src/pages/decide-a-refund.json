@@ -1,0 +1,132 @@
+{
+  "id": "decide-a-refund",
+  "route": "/admin/payments/refunds/:id",
+  "layout": "DetailLayout",
+  "title": "Decide a refund",
+  "access": "payments",
+  "parent": "/admin/payments/refunds",
+  "record": {
+    "entity": "refundCase",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "refundCase",
+        "param": "id",
+        "props": {
+          "title": "{orderId}",
+          "eyebrow": "Decide a refund",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "refundCase",
+        "param": "id",
+        "props": {
+          "steps": [
+            "REQUESTED",
+            "UNDER_REVIEW",
+            "APPROVED",
+            "PROCESSING",
+            "REFUNDED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "refundCase",
+        "fields": [
+          "orderId",
+          "reason",
+          "amountInr",
+          "status",
+          "decidedBy",
+          "executedBy",
+          "complaintRef",
+          "accessStatus",
+          "decisionReason",
+          "failureCode",
+          "transactionId",
+          "source",
+          "requestedBy",
+          "decidedAt",
+          "executedAt",
+          "gatewayRefundId"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "paidServiceOrder",
+        "fields": [
+          "packageName",
+          "buyerId",
+          "listingId",
+          "paymentBasis",
+          "status"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.orderId"
+        },
+        "props": {
+          "title": "The order",
+          "to": "/admin/payments/orders/{id}",
+          "columns": [
+            "packageName",
+            "buyerId",
+            "listingId",
+            "amountDisplay",
+            "paymentBasis",
+            "status"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "paymentTransaction",
+        "fields": [
+          "orderId",
+          "gatewayRef",
+          "amountInr",
+          "status",
+          "duplicateOf",
+          "initiatedAt",
+          "completedAt"
+        ],
+        "where": {
+          "field": "orderId",
+          "op": "eq",
+          "value": "ctx.params.id.orderId"
+        },
+        "props": {
+          "title": "The payment"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "refundCase",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "paymentAuditLog",
+        "where": {
+          "field": "targetId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

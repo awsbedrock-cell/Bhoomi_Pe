@@ -76,9 +76,9 @@ export const monitoringPlanMeta: EntityMeta = {
 }
 
 export const monitoringPlans: MonitoringPlan[] = [
-  { id: "mpo-001", planKey: "monitoringplan_1", version: 1, name: "Bhubaneswar team", visitIntervalDays: 1, termDays: 1, scopeAndLimitations: "Monitoring plan scope and limitations 1", routineMinPhotos: 1, packageKey: "monitoringplan_1", status: "DRAFT", createdBy: "acc-001", approvedBy: "acc-001", approvedAt: "2026-11-28T05:30:00.000Z", draftedBy: 'emp-001' },
-  { id: "mpo-002", planKey: "monitoringplan_2", version: 1, name: "Mysuru field desk", visitIntervalDays: 2, termDays: 2, scopeAndLimitations: "Monitoring plan scope and limitations 2", routineMinPhotos: 2, packageKey: "monitoringplan_2", status: "APPROVED", createdBy: "acc-002", approvedBy: "acc-002", approvedAt: "2026-12-04T09:15:00.000Z", draftedBy: 'emp-001' },
-  { id: "mpo-003", planKey: "monitoringplan_3", version: 1, name: "Guntur support", visitIntervalDays: 0, termDays: 0, scopeAndLimitations: "Monitoring plan scope and limitations 3", routineMinPhotos: 0, packageKey: "monitoringplan_3", status: "RETIRED", createdBy: "acc-003", approvedBy: "acc-003", approvedAt: "", draftedBy: 'emp-001' },
+  { id: "mpo-001", planKey: "monthly_field", version: 1, name: "Monthly field monitoring", visitIntervalDays: 30, termDays: 365, scopeAndLimitations: "One visit a month with photos and a boundary walk. It is not a legal opinion, a survey or a guard service.", routineMinPhotos: 6, packageKey: "servicepackage_2", status: "DRAFT", createdBy: "acc-001", approvedBy: "acc-001", approvedAt: "2026-11-28T05:30:00.000Z", draftedBy: 'emp-001' },
+  { id: "mpo-002", planKey: "quarterly_field", version: 1, name: "Quarterly field monitoring", visitIntervalDays: 90, termDays: 365, scopeAndLimitations: "A visit every three months with photos and a boundary walk. It is not a legal opinion, a survey or a guard service.", routineMinPhotos: 4, packageKey: "servicepackage_2", status: "APPROVED", createdBy: "acc-002", approvedBy: "acc-002", approvedAt: "2026-12-04T09:15:00.000Z", draftedBy: 'emp-001' },
+  { id: "mpo-003", planKey: "half_yearly_field", version: 1, name: "Half-yearly field monitoring (old)", visitIntervalDays: 180, termDays: 365, scopeAndLimitations: "A visit every six months with photos. No longer offered.", routineMinPhotos: 4, packageKey: "servicepackage_2", status: "RETIRED", createdBy: "acc-003", approvedBy: "acc-003", approvedAt: "", draftedBy: 'emp-001' },
 ]
 
 export const entity: Entity<MonitoringPlan> = {

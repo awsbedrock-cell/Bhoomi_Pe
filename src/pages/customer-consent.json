@@ -1,0 +1,52 @@
+{
+  "id": "customer-consent",
+  "route": "/consent/:referralId",
+  "layout": "StepLayout",
+  "title": "May we share your details?",
+  "access": "buyer",
+  "parent": "/notifications",
+  "record": {
+    "entity": "partnerReferral",
+    "param": "referralId",
+    "mine": {
+      "field": "customerUserId",
+      "op": "eq",
+      "value": "ctx.user.id"
+    }
+  },
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "entity": "partnerReferral",
+        "param": "referralId",
+        "props": {
+          "text": "You decide. We share no papers, and never more than you see here."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ConsentDetails",
+        "entity": "partner",
+        "props": {
+          "part": "who"
+        }
+      },
+      {
+        "component": "ConsentDetails",
+        "entity": "documentSharingRule",
+        "props": {
+          "part": "what"
+        }
+      },
+      {
+        "component": "ConsentDetails",
+        "entity": "referralConsent",
+        "props": {
+          "part": "answer"
+        }
+      }
+    ]
+  }
+}

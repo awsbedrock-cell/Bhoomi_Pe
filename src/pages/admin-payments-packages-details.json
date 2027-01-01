@@ -1,0 +1,108 @@
+{
+  "id": "admin-payments-packages-details",
+  "route": "/admin/payments/packages/:id",
+  "layout": "DetailLayout",
+  "title": "A package",
+  "access": "finance",
+  "parent": "/admin/payments/packages",
+  "record": {
+    "entity": "servicePackage",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "servicePackage",
+        "param": "id",
+        "props": {
+          "title": "{name}",
+          "eyebrow": "A package",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "servicePackage",
+        "param": "id",
+        "props": {
+          "steps": [
+            "DRAFT",
+            "ACTIVE",
+            "RETIRED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "servicePackage",
+        "fields": [
+          "name",
+          "serviceType",
+          "version",
+          "status",
+          "amountInr",
+          "inclusions",
+          "packageKey",
+          "priceMinor",
+          "accessPeriodDays",
+          "onSaleFrom",
+          "onSaleTo",
+          "createdBy",
+          "approvedBy",
+          "approvedAt"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "name",
+            "serviceType",
+            "priceDisplay",
+            "version",
+            "status",
+            "amountInr",
+            "inclusions",
+            "packageKey",
+            "priceMinor",
+            "accessPeriodDays",
+            "onSaleFrom",
+            "onSaleTo",
+            "createdBy",
+            "approvedBy",
+            "approvedAt"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "servicePackage",
+        "param": "id",
+        "props": {
+          "edit": [
+            "name",
+            "inclusions",
+            "accessPeriodDays"
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "servicePackage",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

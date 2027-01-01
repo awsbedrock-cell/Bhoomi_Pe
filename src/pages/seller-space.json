@@ -1,0 +1,247 @@
+{
+  "id": "seller-space",
+  "route": "/seller",
+  "layout": "DeskLayout",
+  "title": "My land",
+  "access": "seller",
+  "parent": "/",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "actions": [
+            {
+              "label": "List my land",
+              "to": "/seller/listings/new/own",
+              "tone": "primary",
+              "icon": "sell"
+            }
+          ]
+        }
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "listing",
+        "where": {
+          "any": [
+            {
+              "all": [
+                {
+                  "field": "sellerId",
+                  "op": "notEmpty"
+                },
+                {
+                  "field": "sellerId",
+                  "op": "eq",
+                  "value": "ctx.user.sellerId"
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "field": "brokerId",
+                  "op": "notEmpty"
+                },
+                {
+                  "field": "brokerId",
+                  "op": "eq",
+                  "value": "ctx.user.brokerId"
+                }
+              ]
+            }
+          ]
+        },
+        "props": {
+          "cards": [
+            {
+              "label": "Live",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "VERIFIED"
+              },
+              "to": "/seller/listings",
+              "tone": "success"
+            },
+            {
+              "label": "Being checked",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "SUBMITTED",
+                  "UNDER_REVIEW",
+                  "HOLD",
+                  "INTERNAL_APPROVED"
+                ]
+              },
+              "to": "/seller/listings"
+            },
+            {
+              "label": "You need to answer",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "PENDING_INFO"
+              },
+              "to": "/seller/listings",
+              "tone": "warning"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "seller",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.user.sellerId"
+        },
+        "props": {
+          "tone": "warning",
+          "title": "Your identity is not checked yet",
+          "text": "You can list land now. It goes live after the Aadhaar check.",
+          "show": {
+            "field": "kycStatus",
+            "op": "in",
+            "value": [
+              "KYC_PENDING",
+              "OWNER_CONFIRMATION_PENDING"
+            ]
+          },
+          "action": {
+            "label": "Do the Aadhaar check",
+            "to": "/seller/id-check",
+            "tone": "primary"
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "seller",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.user.sellerId"
+        },
+        "props": {
+          "tone": "danger",
+          "title": "Your identity was not approved",
+          "text": "Reason: {sellerReasonCategory}. You can do the check again.",
+          "show": {
+            "field": "kycStatus",
+            "op": "eq",
+            "value": "KYC_REJECTED"
+          },
+          "action": {
+            "label": "Do it again",
+            "to": "/seller/id-check",
+            "tone": "primary"
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "seller",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.user.sellerId"
+        },
+        "props": {
+          "tone": "warning",
+          "title": "We need something from you",
+          "text": "Reason: {sellerReasonCategory}.",
+          "show": {
+            "field": "kycStatus",
+            "op": "eq",
+            "value": "KYC_HOLD"
+          },
+          "action": {
+            "label": "Do the Aadhaar check again",
+            "to": "/seller/id-check"
+          }
+        }
+      },
+      {
+        "component": "StatusSteps",
+        "entity": "seller",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.user.sellerId"
+        },
+        "props": {
+          "steps": [
+            "KYC_PENDING",
+            [
+              "KYC_SUBMITTED",
+              "KYC_HOLD"
+            ],
+            "KYC_APPROVED"
+          ],
+          "labels": [
+            "Aadhaar check",
+            "A person looks at it",
+            "Approved"
+          ]
+        }
+      },
+      {
+        "component": "StatusSteps",
+        "entity": "kycReview",
+        "where": {
+          "field": "sellerId",
+          "op": "eq",
+          "value": "ctx.user.sellerId"
+        },
+        "props": {
+          "field": "decision",
+          "steps": [],
+          "text": "Decided on {decidedAt}"
+        }
+      },
+      {
+        "component": "RecordActions",
+        "entity": "seller",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.user.sellerId"
+        },
+        "props": {
+          "only": [
+            "owner_confirms"
+          ],
+          "none": " ",
+          "title": "What you can do",
+          "actions": [
+            {
+              "label": "My listings",
+              "to": "/seller/listings"
+            },
+            {
+              "label": "My papers",
+              "to": "/seller/documents"
+            },
+            {
+              "label": "Interest in my land",
+              "to": "/seller/demand"
+            },
+            {
+              "label": "Watch my land",
+              "to": "/buyer/monitoring"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

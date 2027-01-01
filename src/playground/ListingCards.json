@@ -1,0 +1,50 @@
+[
+  {
+    "name": "Share land",
+    "block": {
+      "component": "ListingCards",
+      "entity": "listing",
+      "where": {
+        "field": "status",
+        "op": "eq",
+        "value": "VERIFIED"
+      },
+      "props": {
+        "max": 6,
+        "title": "Land you can share",
+        "save": false
+      }
+    }
+  },
+  {
+    "name": "Land on the map",
+    "block": {
+      "component": "ListingCards",
+      "entity": "listing",
+      "where": {
+        "field": "status",
+        "op": "eq",
+        "value": "VERIFIED"
+      },
+      "props": {
+        "filtered": true,
+        "max": 8
+      }
+    }
+  },
+  {
+    "name": "Saved land",
+    "block": {
+      "component": "ListingCards",
+      "entity": "savedListing",
+      "props": {
+        "via": "listingId",
+        "mine": true,
+        "empty": {
+          "title": "Nothing saved yet",
+          "text": "Tap the heart on a land to keep it here."
+        }
+      }
+    }
+  }
+]

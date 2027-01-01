@@ -1,0 +1,64 @@
+[
+  {
+    "name": "What the buyer sees",
+    "block": {
+      "component": "DocumentList",
+      "entity": "documentSummary",
+      "props": {
+        "mode": "read",
+        "of": "buyer"
+      }
+    },
+    "params": {
+      "id": "acc-001"
+    }
+  },
+  {
+    "name": "Papers of this land",
+    "block": {
+      "component": "DocumentList",
+      "entity": "documentSummary",
+      "props": {
+        "mode": "ask",
+        "title": "Pick a paper"
+      }
+    },
+    "params": {
+      "listingId": "lst-001"
+    }
+  },
+  {
+    "name": "List your land",
+    "block": {
+      "component": "DocumentList",
+      "entity": "listingDocument",
+      "props": {
+        "step": "papers",
+        "mode": "pick",
+        "title": "Which papers do you have?"
+      }
+    },
+    "params": {
+      "step": "papers"
+    }
+  },
+  {
+    "name": "My papers",
+    "block": {
+      "component": "DocumentList",
+      "entity": "listingDocument",
+      "where": {
+        "any": [
+          {
+            "field": "listingId.sellerId",
+            "op": "eq",
+            "value": "ctx.user.sellerId"
+          }
+        ]
+      },
+      "props": {
+        "mode": "own"
+      }
+    }
+  }
+]

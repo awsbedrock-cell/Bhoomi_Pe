@@ -1,0 +1,35 @@
+{
+  "id": "staff-session-ended",
+  "route": "/staff/session-ended",
+  "layout": "StepLayout",
+  "title": "Please sign in again",
+  "access": "public",
+  "parent": "/staff",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "account",
+        "props": {
+          "tone": "info",
+          "title": "Your work session has ended",
+          "text": "Staff sign in again after 12 hours. Nothing you saved is lost.",
+          "actions": [
+            {
+              "label": "Sign in again",
+              "to": "/staff/sign-in"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

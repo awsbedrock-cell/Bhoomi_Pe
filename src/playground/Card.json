@@ -1,0 +1,12 @@
+[
+  {
+    "name": "Plain",
+    "block": {
+      "component": "Card",
+      "props": {
+        "title": "What we checked",
+        "text": "Owner, papers, place and photos."
+      }
+    }
+  }
+]

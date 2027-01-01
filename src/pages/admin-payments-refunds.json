@@ -1,0 +1,125 @@
+{
+  "id": "admin-payments-refunds",
+  "route": "/admin/payments/refunds",
+  "layout": "DeskLayout",
+  "title": "Refunds",
+  "access": "payments",
+  "parent": "/admin/payments",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "refundCase",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "REQUESTED",
+                  "UNDER_REVIEW",
+                  "APPROVED",
+                  "PROCESSING",
+                  "FAILED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " r e f u n d e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "REFUNDED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Orders",
+              "to": "/admin/payments"
+            },
+            {
+              "label": "Refunds",
+              "to": "/admin/payments/refunds"
+            },
+            {
+              "label": "Packages",
+              "to": "/admin/payments/packages"
+            },
+            {
+              "label": "Payments",
+              "to": "/admin/payments/transactions"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "refundCase",
+        "fields": [
+          "orderId",
+          "reason",
+          "amountInr",
+          "status",
+          "decidedBy",
+          "executedBy"
+        ],
+        "props": {
+          "to": "/admin/payments/refunds/{id}",
+          "create": {
+            "label": "Open a refund",
+            "do": "create",
+            "set": {
+              "status": "REQUESTED",
+              "decidedBy": "",
+              "executedBy": "",
+              "decisionReason": "",
+              "requestedBy": "{ctx.user.employeeId}"
+            },
+            "ask": [
+              {
+                "key": "orderId",
+                "required": true
+              },
+              {
+                "key": "reason",
+                "required": true
+              },
+              {
+                "key": "complaintRef"
+              },
+              {
+                "key": "amountInr",
+                "required": true
+              },
+              {
+                "key": "accessStatus",
+                "required": true
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

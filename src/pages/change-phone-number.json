@@ -1,0 +1,47 @@
+{
+  "id": "change-phone-number",
+  "route": "/account/phone",
+  "layout": "StepLayout",
+  "title": "Change your number",
+  "access": "buyer",
+  "parent": "/account",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "Your saved land, listings and approvals stay with you."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "What is your new number?",
+          "ask": [
+            {
+              "key": "newMobile",
+              "label": "New mobile number",
+              "input": "phone",
+              "required": true
+            }
+          ],
+          "do": "askNewPhone",
+          "submit": "Send a code to the new number",
+          "keep": false
+        }
+      },
+      {
+        "component": "OtpCheck",
+        "entity": "account",
+        "props": {
+          "from": "phone",
+          "do": "phoneConfirmed",
+          "title": "Enter the code from your new phone"
+        }
+      }
+    ]
+  }
+}

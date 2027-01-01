@@ -1,0 +1,48 @@
+[
+  {
+    "name": "AI hints to read",
+    "block": {
+      "component": "AiSuggestions",
+      "entity": "aiSuggestion",
+      "where": {
+        "all": [
+          {
+            "field": "reviewerAction",
+            "op": "empty"
+          },
+          {
+            "field": "state",
+            "op": "in",
+            "value": [
+              "READY",
+              "CONFLICTING",
+              "NO_RECOMMENDATION"
+            ]
+          }
+        ]
+      },
+      "props": {
+        "to": "/admin/ai/suggestions/{id}"
+      }
+    }
+  },
+  {
+    "name": "AI suggestions for a review",
+    "block": {
+      "component": "AiSuggestions",
+      "entity": "aiSuggestion",
+      "where": {
+        "field": "listingId",
+        "op": "eq",
+        "value": "ctx.params.id"
+      },
+      "props": {
+        "to": "/admin/ai/suggestions/{id}",
+        "seen": true
+      }
+    },
+    "params": {
+      "id": "lst-001"
+    }
+  }
+]

@@ -1,0 +1,94 @@
+{
+  "id": "add-a-lead-by-hand",
+  "route": "/admin/buyer-requests/new",
+  "layout": "DetailLayout",
+  "title": "Add a lead by hand",
+  "access": "crm",
+  "parent": "/admin/buyer-requests",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "buyerLeadRoutingEvent",
+        "props": {
+          "text": "For requests by phone call or WhatsApp. It goes the same way as a request from the app."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "listing",
+        "props": {
+          "text": "Ask the buyer if we may call them, before you save."
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "buyerLead",
+        "props": {
+          "do": "addLeadByHand",
+          "label": "Save the request",
+          "start": {
+            "source": "ADMIN_MANUAL",
+            "actionType": "CALLBACK"
+          },
+          "ask": [
+            {
+              "key": "name",
+              "label": "Name of the buyer",
+              "input": "text",
+              "required": true,
+              "max": 80
+            },
+            {
+              "key": "mobile",
+              "label": "Mobile number",
+              "input": "phone",
+              "required": true
+            },
+            {
+              "key": "actionType",
+              "label": "What do they want?",
+              "input": "choice",
+              "required": true
+            },
+            {
+              "key": "listingId",
+              "label": "Which land? (optional)",
+              "input": "select"
+            },
+            {
+              "key": "source",
+              "label": "How did it come?",
+              "input": "choice",
+              "required": true,
+              "options": [
+                {
+                  "value": "ADMIN_MANUAL",
+                  "label": "Phone call"
+                },
+                {
+                  "value": "WHATSAPP_OFFLINE",
+                  "label": "WhatsApp"
+                }
+              ]
+            },
+            {
+              "key": "question",
+              "label": "What did they say?",
+              "input": "textarea",
+              "max": 500
+            },
+            {
+              "key": "adminNote",
+              "label": "Note for the team",
+              "input": "textarea",
+              "max": 500
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

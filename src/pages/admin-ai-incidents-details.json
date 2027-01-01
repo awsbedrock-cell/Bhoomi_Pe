@@ -1,0 +1,79 @@
+{
+  "id": "admin-ai-incidents-details",
+  "route": "/admin/ai/incidents/:id",
+  "layout": "DetailLayout",
+  "title": "An AI problem",
+  "access": "ai",
+  "parent": "/admin/ai/incidents",
+  "record": {
+    "entity": "aiIncident",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "aiIncident",
+        "param": "id",
+        "props": {
+          "title": "{type}",
+          "eyebrow": "An AI problem",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "aiIncident",
+        "param": "id",
+        "props": {
+          "steps": [
+            "OPEN",
+            "REVIEWED",
+            "CLOSED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "aiIncident",
+        "fields": [
+          "type",
+          "source",
+          "description",
+          "status",
+          "createdAt",
+          "suggestionId",
+          "decisionType",
+          "decisionId",
+          "reportedBy",
+          "reviewedBy",
+          "resolutionNote"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "aiIncident",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "aiIncident",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

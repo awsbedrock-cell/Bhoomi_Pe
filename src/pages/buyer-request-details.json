@@ -1,0 +1,256 @@
+{
+  "id": "buyer-request-details",
+  "route": "/admin/buyer-requests/:id",
+  "layout": "DetailLayout",
+  "title": "Buyer request details",
+  "access": "crm",
+  "parent": "/admin/buyer-requests",
+  "record": {
+    "entity": "buyerLead",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "buyerLead",
+        "param": "id",
+        "props": {
+          "title": "{name}",
+          "eyebrow": "Buyer request details",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "buyerLead",
+        "param": "id",
+        "props": {
+          "steps": [
+            "ROUTED",
+            "CLOSED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "buyerLead",
+        "fields": [
+          "name",
+          "mobile",
+          "actionType",
+          "listingId",
+          "question",
+          "budget",
+          "timeline",
+          "visitSlotAt",
+          "source",
+          "mobileConfirmed",
+          "intentLevel",
+          "intentReason",
+          "outOfArea",
+          "repeatCount",
+          "adminNote",
+          "blockReason"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "buyerLeadRoutingEvent",
+        "fields": [
+          "actionType",
+          "routingTarget",
+          "publishedAt",
+          "acknowledgedAt"
+        ],
+        "where": {
+          "field": "leadId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Where it went"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "listing",
+        "fields": [
+          "title",
+          "district",
+          "status"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.listingId"
+        },
+        "props": {
+          "title": "The land",
+          "columns": [
+            "title",
+            "district",
+            "priceDisplay",
+            "status"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "siteVisit",
+        "fields": [
+          "listingId",
+          "buyerId",
+          "requestedSlotAt",
+          "scheduledAt",
+          "coordinatorUserId",
+          "status"
+        ],
+        "where": {
+          "field": "leadId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Visits",
+          "to": "/admin/site-visits/{id}",
+          "columns": [
+            "listingId",
+            "buyerId",
+            "requestedSlotAt",
+            "scheduledAt",
+            "coordinatorUserId",
+            "readiness",
+            "status"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "buyerLead",
+        "param": "id",
+        "props": {
+          "actions": [
+            {
+              "label": "Plan a call",
+              "do": "addFollowUp",
+              "of": "leadFollowUp",
+              "ask": [
+                {
+                  "key": "note",
+                  "label": "What about?",
+                  "input": "textarea",
+                  "required": true,
+                  "max": 500
+                },
+                {
+                  "key": "nextContactAt",
+                  "label": "When?",
+                  "input": "datetime",
+                  "required": true
+                }
+              ]
+            },
+            {
+              "label": "Write down what they want",
+              "do": "addRequirement",
+              "of": "buyerRequirement",
+              "ask": [
+                {
+                  "key": "preferredDistrict",
+                  "label": "District",
+                  "input": "select",
+                  "required": true
+                },
+                {
+                  "key": "budgetMin",
+                  "label": "Budget from",
+                  "input": "money"
+                },
+                {
+                  "key": "budgetMax",
+                  "label": "Budget up to",
+                  "input": "money",
+                  "required": true
+                },
+                {
+                  "key": "landPurpose",
+                  "label": "What for?",
+                  "input": "choice",
+                  "options": [
+                    {
+                      "value": "RESIDENTIAL",
+                      "label": "A house"
+                    },
+                    {
+                      "value": "AGRICULTURAL",
+                      "label": "Farming"
+                    },
+                    {
+                      "value": "COMMERCIAL",
+                      "label": "Business"
+                    },
+                    {
+                      "value": "INVESTMENT",
+                      "label": "To keep or sell later"
+                    }
+                  ]
+                },
+                {
+                  "key": "timeline",
+                  "label": "When?",
+                  "input": "choice",
+                  "options": [
+                    {
+                      "value": "IMMEDIATE",
+                      "label": "Now"
+                    },
+                    {
+                      "value": "THREE_MONTHS",
+                      "label": "3 months"
+                    },
+                    {
+                      "value": "SIX_MONTHS",
+                      "label": "6 months"
+                    },
+                    {
+                      "value": "ONE_YEAR",
+                      "label": "A year"
+                    },
+                    {
+                      "value": "FLEXIBLE",
+                      "label": "No hurry"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Find land that fits",
+              "to": "/admin/crm/matches"
+            }
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "buyerLead",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

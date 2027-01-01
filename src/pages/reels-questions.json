@@ -1,0 +1,60 @@
+{
+  "id": "reels-questions",
+  "route": "/reels/questions",
+  "layout": "StepLayout",
+  "title": "One more question",
+  "access": "public",
+  "parent": "/reels/start",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "entity": "searchEvent"
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "geography",
+        "props": {
+          "question": "Which district?",
+          "draft": "reels",
+          "key_": "district",
+          "choicesFrom": {
+            "entity": "geography",
+            "where": {
+              "all": [
+                {
+                  "field": "type",
+                  "op": "eq",
+                  "value": "DISTRICT"
+                },
+                {
+                  "field": "id",
+                  "op": "in",
+                  "value": {
+                    "list": "listing",
+                    "field": "district",
+                    "where": {
+                      "field": "status",
+                      "op": "eq",
+                      "value": "VERIFIED"
+                    }
+                  }
+                }
+              ]
+            },
+            "label": "{name}"
+          },
+          "to": "/reels",
+          "actions": [
+            {
+              "label": "Any district",
+              "to": "/reels"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

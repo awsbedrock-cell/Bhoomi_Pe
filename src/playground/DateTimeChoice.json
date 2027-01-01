@@ -1,0 +1,11 @@
+[
+  {
+    "name": "Pick a visit time",
+    "block": {
+      "component": "DateTimeChoice",
+      "props": {
+        "label": "When?"
+      }
+    }
+  }
+]

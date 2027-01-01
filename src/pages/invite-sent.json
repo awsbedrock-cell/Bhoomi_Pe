@@ -1,0 +1,44 @@
+{
+  "id": "invite-sent",
+  "route": "/invite/:inviteId/sent",
+  "layout": "StepLayout",
+  "title": "Invitation sent",
+  "access": "invite",
+  "parent": "/invite/new",
+  "record": {
+    "entity": "invite",
+    "param": "inviteId"
+  },
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "account",
+        "props": {
+          "title": "Invitation sent to {ctx.params.inviteId.name}",
+          "text": "You are noted as the person who helped. This cannot be changed later.",
+          "points": [
+            "They open the link on their own phone.",
+            "They type the code themselves. Never ask them for it.",
+            "The link works for 7 days."
+          ],
+          "actions": [
+            {
+              "label": "Invite another person",
+              "to": "/invite/new"
+            },
+            {
+              "label": "Staff home",
+              "to": "/staff"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

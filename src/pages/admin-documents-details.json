@@ -1,0 +1,96 @@
+{
+  "id": "admin-documents-details",
+  "route": "/admin/documents/:id",
+  "layout": "DetailLayout",
+  "title": "A paper",
+  "access": "documents",
+  "parent": "/admin/documents",
+  "record": {
+    "entity": "listingDocument",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "listingDocument",
+        "param": "id",
+        "props": {
+          "title": "{documentType}",
+          "eyebrow": "A paper",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "listingDocument",
+        "param": "id",
+        "props": {
+          "steps": [
+            "UNDER_REVIEW",
+            "APPROVED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "listingDocument",
+        "fields": [
+          "documentType",
+          "listingId",
+          "reviewStatus",
+          "permission",
+          "fileName",
+          "accessControl",
+          "uploadedByUserId",
+          "changeReason"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "documentType",
+            "listingId",
+            "reviewStatus",
+            "permission",
+            "availabilityLabel",
+            "fileName",
+            "accessControl",
+            "uploadedByUserId",
+            "changeReason"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "listingDocument",
+        "param": "id",
+        "props": {
+          "edit": [
+            "permission",
+            "accessControl",
+            "changeReason"
+          ],
+          "editLabel": "Who may see it"
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "listingDocument",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

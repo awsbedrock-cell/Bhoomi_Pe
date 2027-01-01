@@ -1,0 +1,9 @@
+[
+  {
+    "name": "Guest",
+    "block": {
+      "component": "BottomBar",
+      "props": {}
+    }
+  }
+]

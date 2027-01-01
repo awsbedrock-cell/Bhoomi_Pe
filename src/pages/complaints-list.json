@@ -1,0 +1,182 @@
+{
+  "id": "complaints-list",
+  "route": "/admin/complaints",
+  "layout": "DeskLayout",
+  "title": "Complaints list",
+  "access": "complaints",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "complaint",
+        "where": {
+          "field": "mergedIntoId",
+          "op": "empty"
+        },
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "OPEN",
+                  "PENDING_ACTION",
+                  "ESCALATED",
+                  "REOPENED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " c l o s e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "CLOSED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Complaints",
+              "to": "/admin/complaints"
+            },
+            {
+              "label": "Articles",
+              "to": "/admin/complaints/knowledge"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "complaint",
+        "fields": [
+          "ticketNo",
+          "complaintType",
+          "priority",
+          "listingId",
+          "ownerId",
+          "status",
+          "reportCount"
+        ],
+        "where": {
+          "field": "mergedIntoId",
+          "op": "empty"
+        },
+        "props": {
+          "to": "/admin/complaints/{id}",
+          "filters": [
+            "status",
+            "priority"
+          ],
+          "flags": [
+            {
+              "label": "Urgent",
+              "where": {
+                "field": "priority",
+                "op": "eq",
+                "value": "CRITICAL"
+              }
+            },
+            {
+              "label": "With Leadership",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "ESCALATED"
+              }
+            },
+            {
+              "label": "Nobody has it",
+              "where": {
+                "field": "ownerId",
+                "op": "empty"
+              }
+            },
+            {
+              "label": "Hold to decide",
+              "where": {
+                "field": "holdReviewPending",
+                "op": "eq",
+                "value": true
+              }
+            }
+          ],
+          "create": {
+            "label": "Write down a complaint",
+            "do": "create",
+            "set": {
+              "status": "OPEN",
+              "source": "STAFF_LOGGED"
+            },
+            "ask": [
+              {
+                "key": "complaintType",
+                "required": true
+              },
+              {
+                "key": "priority",
+                "required": true
+              },
+              "listingId",
+              "linkedVisitId",
+              "linkedOrderId",
+              "linkedClaimId",
+              "complainantAccountId",
+              {
+                "key": "description",
+                "input": "textarea",
+                "required": true,
+                "max": 1000
+              }
+            ]
+          },
+          "columns": [
+            "ticketNo",
+            "complaintType",
+            "priority",
+            "listingId",
+            "ownerId",
+            "status",
+            "slaStatus",
+            "reportCount"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "complaintLink",
+        "fields": [
+          "recordType",
+          "recordId",
+          "linkedBy",
+          "linkedAt"
+        ],
+        "props": {
+          "title": "Linked records"
+        }
+      }
+    ]
+  }
+}

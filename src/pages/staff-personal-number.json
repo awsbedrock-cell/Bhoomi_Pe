@@ -1,0 +1,46 @@
+{
+  "id": "staff-personal-number",
+  "route": "/staff/personal-number",
+  "layout": "StepLayout",
+  "title": "Your personal number",
+  "access": "adminOverview",
+  "parent": "/staff",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "Records that belong to your own phone count as yours, so you cannot decide about them."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "What is your personal number?",
+          "draft": "personal",
+          "ask": [
+            {
+              "key": "mobile",
+              "label": "Personal mobile number",
+              "input": "phone",
+              "required": true
+            }
+          ],
+          "do": "personalNumber",
+          "submit": "Send the code"
+        }
+      },
+      {
+        "component": "OtpCheck",
+        "entity": "account",
+        "props": {
+          "from": "personal",
+          "do": "personalConfirmed"
+        }
+      }
+    ]
+  }
+}

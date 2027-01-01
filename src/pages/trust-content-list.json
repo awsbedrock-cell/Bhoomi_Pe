@@ -1,0 +1,52 @@
+{
+  "id": "trust-content-list",
+  "route": "/admin/trust-content",
+  "layout": "DeskLayout",
+  "title": "Trust content list",
+  "access": "trust",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "actions": [
+            {
+              "label": "Add a clip",
+              "to": "/admin/trust-content/new",
+              "tone": "primary"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "trustContent",
+        "props": {
+          "text": "Every clip goes: draft, check, approved, published. Two people look at it."
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "trustContent",
+        "fields": [
+          "title",
+          "listingId",
+          "geographyId",
+          "contentType",
+          "language",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/trust-content/{id}",
+          "filters": [
+            "status",
+            "contentType"
+          ]
+        }
+      }
+    ]
+  }
+}

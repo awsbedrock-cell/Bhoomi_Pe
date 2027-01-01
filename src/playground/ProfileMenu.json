@@ -1,0 +1,9 @@
+[
+  {
+    "name": "My profile",
+    "block": {
+      "component": "ProfileMenu",
+      "entity": "account"
+    }
+  }
+]

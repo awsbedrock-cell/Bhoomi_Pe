@@ -1,0 +1,113 @@
+{
+  "id": "second-admin-approvals",
+  "route": "/admin/approvals",
+  "layout": "DeskLayout",
+  "title": "Second Admin approvals",
+  "access": "access",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "account",
+        "props": {
+          "text": "You cannot approve what you asked for yourself."
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Employees",
+              "to": "/admin/employees"
+            },
+            {
+              "label": "Approvals",
+              "to": "/admin/approvals"
+            },
+            {
+              "label": "Field agents",
+              "to": "/admin/field-agents"
+            },
+            {
+              "label": "Customers",
+              "to": "/admin/accounts"
+            },
+            {
+              "label": "Lost numbers",
+              "to": "/admin/recoveries"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "permissionChangeRequest",
+        "fields": [
+          "employeeId",
+          "fromRole",
+          "toRole",
+          "requestedBy",
+          "reason",
+          "status"
+        ],
+        "where": {
+          "field": "status",
+          "op": "eq",
+          "value": "PENDING"
+        },
+        "props": {
+          "title": "Changes of access",
+          "to": "/admin/access/requests/{id}",
+          "steps": true,
+          "empty": {
+            "title": "Nothing to approve"
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "auditLog",
+        "fields": [
+          "action",
+          "actorLabel",
+          "targetId",
+          "result",
+          "createdAt"
+        ],
+        "where": {
+          "field": "action",
+          "op": "in",
+          "value": [
+            "permissionChangeRequest.apply",
+            "permissionChangeRequest.reject",
+            "employee.approve_admin",
+            "employee.reject_admin"
+          ]
+        },
+        "props": {
+          "title": "Decided before"
+        }
+      },
+      {
+        "component": "RecordActions",
+        "entity": "account",
+        "props": {
+          "steps": false,
+          "none": "New Admins wait in the list of employees.",
+          "actions": [
+            {
+              "label": "See the employees",
+              "to": "/admin/employees"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

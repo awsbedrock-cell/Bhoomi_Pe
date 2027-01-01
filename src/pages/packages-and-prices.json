@@ -1,0 +1,122 @@
+{
+  "id": "packages-and-prices",
+  "route": "/admin/payments/packages",
+  "layout": "DeskLayout",
+  "title": "Packages and prices",
+  "access": "payments",
+  "parent": "/admin/payments",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "servicePackage",
+        "props": {
+          "cards": [
+            {
+              "label": " a c t i v e",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "ACTIVE"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Orders",
+              "to": "/admin/payments"
+            },
+            {
+              "label": "Refunds",
+              "to": "/admin/payments/refunds"
+            },
+            {
+              "label": "Packages",
+              "to": "/admin/payments/packages"
+            },
+            {
+              "label": "Payments",
+              "to": "/admin/payments/transactions"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "servicePackage",
+        "fields": [
+          "name",
+          "serviceType",
+          "version",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/payments/packages/{id}",
+          "create": {
+            "label": "Add a package",
+            "do": "create",
+            "show": {
+              "field": "ctx.user.role",
+              "op": "in",
+              "value": [
+                "ADMIN",
+                "FINANCE"
+              ]
+            },
+            "set": {
+              "status": "DRAFT",
+              "version": 1
+            },
+            "ask": [
+              {
+                "key": "name",
+                "required": true
+              },
+              {
+                "key": "serviceType",
+                "required": true
+              },
+              {
+                "key": "amountInr",
+                "required": true
+              },
+              {
+                "key": "inclusions",
+                "required": true
+              },
+              {
+                "key": "accessPeriodDays",
+                "label": "Days to read",
+                "input": "number"
+              }
+            ]
+          },
+          "columns": [
+            "name",
+            "serviceType",
+            "priceDisplay",
+            "version",
+            "status"
+          ]
+        }
+      }
+    ]
+  }
+}

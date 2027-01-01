@@ -1,0 +1,102 @@
+{
+  "id": "admin-documents-more-info",
+  "route": "/admin/documents/more-info",
+  "layout": "DeskLayout",
+  "title": "Questions to sellers",
+  "access": "documents",
+  "parent": "/admin/documents",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "moreInfoRequest",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "OPEN"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Requests",
+              "to": "/admin/document-requests"
+            },
+            {
+              "label": "Papers",
+              "to": "/admin/documents"
+            },
+            {
+              "label": "Questions",
+              "to": "/admin/documents/more-info"
+            },
+            {
+              "label": "Waiting list",
+              "to": "/admin/documents/notify"
+            },
+            {
+              "label": "Sharing rules",
+              "to": "/admin/sharing-rules"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "moreInfoRequest",
+        "fields": [
+          "listingId",
+          "category",
+          "sellerDescription",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/documents/more-info/{id}",
+          "columns": [
+            "listingId",
+            "category",
+            "sellerDescription",
+            "status",
+            "sellerView"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "moreInfoResponse",
+        "fields": [
+          "requestId",
+          "sellerId",
+          "submittedAt"
+        ],
+        "props": {
+          "title": "Answers from sellers"
+        }
+      }
+    ]
+  }
+}

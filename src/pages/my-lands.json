@@ -1,0 +1,147 @@
+{
+  "id": "my-lands",
+  "route": "/seller/listings",
+  "layout": "DeskLayout",
+  "title": "My listings",
+  "access": "lister",
+  "parent": "/seller",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "actions": [
+            {
+              "label": "List my land",
+              "to": "/seller/listings/new/own",
+              "tone": "primary",
+              "icon": "sell"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "entity": "transactionMilestone",
+        "props": {
+          "tabs": [
+            {
+              "label": "My listings",
+              "to": "/seller/listings"
+            },
+            {
+              "label": "Papers",
+              "to": "/seller/documents"
+            },
+            {
+              "label": "Interest",
+              "to": "/seller/demand"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "listing",
+        "fields": [
+          "title",
+          "district",
+          "updatedAt"
+        ],
+        "where": {
+          "any": [
+            {
+              "all": [
+                {
+                  "field": "sellerId",
+                  "op": "notEmpty"
+                },
+                {
+                  "field": "sellerId",
+                  "op": "eq",
+                  "value": "ctx.user.sellerId"
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "field": "brokerId",
+                  "op": "notEmpty"
+                },
+                {
+                  "field": "brokerId",
+                  "op": "eq",
+                  "value": "ctx.user.brokerId"
+                }
+              ]
+            }
+          ]
+        },
+        "props": {
+          "to": "/seller/listings/{id}",
+          "flags": [
+            {
+              "label": "Live",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "VERIFIED"
+              }
+            },
+            {
+              "label": "Not live",
+              "where": {
+                "field": "status",
+                "op": "nin",
+                "value": [
+                  "VERIFIED",
+                  "ARCHIVED"
+                ]
+              }
+            },
+            {
+              "label": "Sold",
+              "where": {
+                "field": "id",
+                "op": "in",
+                "value": {
+                  "list": "transactionMilestone",
+                  "field": "listingId",
+                  "where": {
+                    "field": "stage",
+                    "op": "in",
+                    "value": [
+                      "REGISTERED",
+                      "CLOSED"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "empty": {
+            "title": "No listings yet",
+            "text": "List your land. It is free.",
+            "action": {
+              "label": "List my land",
+              "to": "/seller/listings/new/own"
+            }
+          },
+          "columns": [
+            "title",
+            "sellerStatusLabel",
+            "priceDisplay",
+            "district",
+            "completeness",
+            "updatedAt"
+          ]
+        }
+      }
+    ]
+  }
+}

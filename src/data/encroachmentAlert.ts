@@ -72,9 +72,9 @@ export const encroachmentAlertMeta: EntityMeta = {
 }
 
 export const encroachmentAlerts: EncroachmentAlert[] = [
-  { id: "ean-001", listingId: "lst-001", reviewStatus: "PENDING", createdAt: "2026-11-28T05:30:00.000Z", subscriptionId: "mon-001", sourceReportId: "frp-001", urgent: false, siteCheckReportId: "frp-001", reviewNote: "Called the buyer; will visit on Saturday.", reviewedBy: "acc-001", confirmedBy: "acc-001", confirmedAt: "2026-11-28T05:30:00.000Z" },
-  { id: "ean-002", listingId: "lst-002", reviewStatus: "SUSPECTED", createdAt: "2026-12-04T09:15:00.000Z", subscriptionId: "mon-002", sourceReportId: "frp-002", urgent: false, siteCheckReportId: "frp-002", reviewNote: "Owner confirmed boundary stones on the north side.", reviewedBy: "acc-002", confirmedBy: "acc-002", confirmedAt: "2026-12-04T09:15:00.000Z" },
-  { id: "ean-003", listingId: "lst-003", reviewStatus: "CONFIRMED", createdAt: "2026-12-11T11:40:00.000Z", subscriptionId: "mon-003", sourceReportId: "frp-003", urgent: false, siteCheckReportId: "frp-003", reviewNote: "Waiting for the clear scan from the seller.", reviewedBy: "acc-003", confirmedBy: "acc-003", confirmedAt: "" },
+  { id: "ean-001", listingId: "lst-001", reviewStatus: "PENDING", createdAt: "2026-11-28T05:30:00.000Z", subscriptionId: "mon-001", sourceReportId: "frp-001", urgent: false, siteCheckReportId: "frp-001", reviewNote: "", reviewedBy: "acc-001", confirmedBy: "", confirmedAt: "" },
+  { id: "ean-002", listingId: "lst-002", reviewStatus: "SUSPECTED", createdAt: "2026-12-04T09:15:00.000Z", subscriptionId: "mon-002", sourceReportId: "frp-002", urgent: false, siteCheckReportId: "frp-002", reviewNote: "Owner confirmed boundary stones on the north side.", reviewedBy: "acc-002", confirmedBy: "", confirmedAt: "" },
+  { id: "ean-003", listingId: "lst-003", reviewStatus: "CONFIRMED", createdAt: "2026-12-11T11:40:00.000Z", subscriptionId: "mon-003", sourceReportId: "frp-003", urgent: false, siteCheckReportId: "frp-003", reviewNote: "Waiting for the clear scan from the seller.", reviewedBy: "acc-003", confirmedBy: "acc-003", confirmedAt: "2026-12-12T06:00:00.000Z" },
 ]
 
 export const entity: Entity<EncroachmentAlert> = {

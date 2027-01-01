@@ -1,0 +1,37 @@
+{
+  "id": "buyer-demand",
+  "route": "/seller/demand",
+  "layout": "DeskLayout",
+  "title": "Interest in my land",
+  "access": "seller",
+  "parent": "/seller",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "You see numbers, never names."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "DemandTrend",
+        "entity": "demandSnapshot",
+        "where": {
+          "field": "listingId.sellerId",
+          "op": "eq",
+          "value": "ctx.user.sellerId"
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "demandSnapshot",
+        "props": {
+          "text": "People who look do not always buy. Price, photos and papers help most.",
+          "when": "always"
+        }
+      }
+    ]
+  }
+}

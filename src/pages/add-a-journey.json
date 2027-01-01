@@ -1,0 +1,40 @@
+{
+  "id": "add-a-journey",
+  "route": "/account/journeys",
+  "layout": "StepLayout",
+  "title": "Do more with BhoomiPe",
+  "access": "buyer",
+  "parent": "/account",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "What else do you want to do?",
+          "help": "You keep the same number and the same account.",
+          "key_": "journey",
+          "choices": [
+            {
+              "value": "SELLER",
+              "label": "Sell my land",
+              "icon": "sell"
+            },
+            {
+              "value": "BROKER",
+              "label": "Work as a broker",
+              "icon": "grid"
+            }
+          ],
+          "do": "addJourney",
+          "cards": true
+        }
+      }
+    ]
+  }
+}

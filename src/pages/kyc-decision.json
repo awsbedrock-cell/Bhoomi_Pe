@@ -1,0 +1,169 @@
+{
+  "id": "kyc-decision",
+  "route": "/admin/kyc/:id",
+  "layout": "DetailLayout",
+  "title": "KYC decision",
+  "access": "kyc",
+  "parent": "/admin/kyc",
+  "record": {
+    "entity": "seller",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "seller",
+        "param": "id",
+        "props": {
+          "title": "{accountId}",
+          "eyebrow": "KYC decision",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "seller",
+        "param": "id",
+        "props": {
+          "steps": [
+            "KYC_PENDING",
+            [
+              "KYC_SUBMITTED",
+              "KYC_HOLD"
+            ],
+            "KYC_APPROVED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "seller",
+        "fields": [
+          "accountId",
+          "role",
+          "district",
+          "kycStatus",
+          "rejectionCount",
+          "address",
+          "assistedOnboarding",
+          "agentId",
+          "aadhaarMaskedReference",
+          "sellerReasonCategory",
+          "internalReason"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "accountId",
+            "role",
+            "district",
+            "kycStatus",
+            "kycWaiting",
+            "rejectionCount",
+            "address",
+            "assistedOnboarding",
+            "agentId",
+            "aadhaarMaskedReference",
+            "sellerReasonCategory",
+            "internalReason",
+            "canSubmitListing"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "kycReview",
+        "fields": [
+          "sellerId",
+          "decision",
+          "reviewerId",
+          "sellerReasonCategory",
+          "decidedAt"
+        ],
+        "where": {
+          "field": "sellerId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Decisions before"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "broker",
+        "fields": [
+          "name",
+          "mobileNumber",
+          "operatingDistrict",
+          "status",
+          "assigneeId",
+          "rating"
+        ],
+        "where": {
+          "field": "accountId",
+          "op": "eq",
+          "value": "ctx.params.id.accountId"
+        },
+        "props": {
+          "title": "Also a broker",
+          "columns": [
+            "name",
+            "mobileNumber",
+            "operatingDistrict",
+            "status",
+            "dueLabel",
+            "assigneeId",
+            "rating"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "account",
+        "fields": [
+          "name",
+          "language",
+          "journeys",
+          "status"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.accountId"
+        },
+        "props": {
+          "title": "Account",
+          "columns": [
+            "name",
+            "mobileDisplay",
+            "language",
+            "journeys",
+            "status"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "seller",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "brokerKycAuditLog",
+        "where": {
+          "field": "brokerId.accountId",
+          "op": "eq",
+          "value": "ctx.params.id.accountId"
+        }
+      }
+    ]
+  }
+}

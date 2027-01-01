@@ -1,0 +1,52 @@
+{
+  "id": "internal-pipeline",
+  "route": "/admin/pipeline",
+  "layout": "DeskLayout",
+  "title": "Internal pipeline",
+  "access": "verification",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "verificationDecision",
+        "props": {
+          "text": "This land is fine for our own use. Buyers do not see it until somebody makes it public."
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "listing",
+        "fields": [
+          "title",
+          "district",
+          "status",
+          "updatedAt"
+        ],
+        "where": {
+          "field": "status",
+          "op": "eq",
+          "value": "INTERNAL_APPROVED"
+        },
+        "props": {
+          "to": "/admin/verification/{id}",
+          "empty": {
+            "title": "Nothing internal now"
+          },
+          "columns": [
+            "title",
+            "district",
+            "priceDisplay",
+            "status",
+            "updatedAt"
+          ]
+        }
+      }
+    ]
+  }
+}

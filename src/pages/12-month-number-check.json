@@ -1,0 +1,29 @@
+{
+  "id": "12-month-number-check",
+  "route": "/reverify",
+  "layout": "StepLayout",
+  "title": "Is this still your number?",
+  "access": "buyer",
+  "parent": "/",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "You were away for a long time. We make sure that this number is still yours.",
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "OtpCheck",
+        "entity": "account",
+        "props": {
+          "from": "own",
+          "do": "numberConfirmed"
+        }
+      }
+    ]
+  }
+}

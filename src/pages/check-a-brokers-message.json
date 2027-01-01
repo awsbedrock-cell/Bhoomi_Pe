@@ -1,0 +1,74 @@
+{
+  "id": "check-a-brokers-message",
+  "route": "/admin/brokers/messages/:id",
+  "layout": "DetailLayout",
+  "title": "Check a broker's message",
+  "access": "brokers",
+  "parent": "/admin/brokers/shares",
+  "record": {
+    "entity": "brokerShareEvent",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "brokerShareEvent",
+        "param": "id",
+        "props": {
+          "title": "“{personalMessage}”",
+          "eyebrow": "Check a broker's message",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "brokerShareEvent",
+        "param": "id",
+        "props": {
+          "steps": [
+            "HELD_FOR_REVIEW",
+            "APPROVED",
+            "SENT"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "brokerShareEvent",
+        "fields": [
+          "brokerId",
+          "listingId",
+          "personalMessage",
+          "cardLanguage",
+          "channel",
+          "contactName"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "brokerShareEvent",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "brokerShareEvent",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

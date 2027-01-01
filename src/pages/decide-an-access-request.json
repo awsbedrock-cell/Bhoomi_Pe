@@ -1,0 +1,150 @@
+{
+  "id": "decide-an-access-request",
+  "route": "/admin/access/requests/:id",
+  "layout": "DetailLayout",
+  "title": "Decide an access request",
+  "access": "access",
+  "parent": "/admin/access",
+  "record": {
+    "entity": "permissionChangeRequest",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "permissionChangeRequest",
+        "param": "id",
+        "props": {
+          "title": "{employeeId}",
+          "eyebrow": "Decide an access request",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "permissionChangeRequest",
+        "param": "id",
+        "props": {
+          "steps": [
+            "PENDING",
+            "APPLIED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "permissionChangeRequest",
+        "fields": [
+          "employeeId",
+          "fromRole",
+          "toRole",
+          "requestedBy",
+          "reason",
+          "status",
+          "approvedBy",
+          "changeType",
+          "subjectUserId",
+          "roleId",
+          "permissionId",
+          "tempEndAt",
+          "isAdminLevel",
+          "decidedBy",
+          "decisionReason",
+          "expiresAt"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "employee",
+        "fields": [
+          "name",
+          "role",
+          "employeeType",
+          "company",
+          "companyEmail",
+          "status",
+          "createdBy"
+        ],
+        "where": {
+          "field": "changeRequestId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "The person",
+          "to": "/admin/employees/{id}"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "userPermissionGrant",
+        "fields": [
+          "permissionId",
+          "effect",
+          "reason",
+          "grantedBy",
+          "grantedAt",
+          "expiresAt",
+          "revokedAt"
+        ],
+        "where": {
+          "any": [
+            {
+              "field": "userId",
+              "op": "eq",
+              "value": "ctx.params.id.employeeId"
+            },
+            {
+              "field": "userId",
+              "op": "eq",
+              "value": "ctx.params.id.employeeId.linkedAccountId"
+            }
+          ]
+        },
+        "props": {
+          "title": "Extra access now"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "permission",
+        "fields": [
+          "permissionKey",
+          "module",
+          "description",
+          "sensitivity"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.permissionId"
+        },
+        "props": {
+          "title": "The permission"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "permissionChangeRequest",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "auditLog",
+        "where": {
+          "field": "targetId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "id": "approve-or-switch-off-an-ai-feature",
+  "route": "/admin/ai/features/:id",
+  "layout": "DetailLayout",
+  "title": "Approve or switch off an AI feature",
+  "access": "aiAdmin",
+  "parent": "/admin/ai",
+  "record": {
+    "entity": "aiGuardrail",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "aiGuardrail",
+        "param": "id",
+        "props": {
+          "title": "{suggestionType}",
+          "eyebrow": "Approve or switch off an AI feature",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "aiGuardrail",
+        "param": "id",
+        "props": {
+          "steps": [
+            "DRAFT",
+            "APPROVED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "aiGuardrail",
+        "fields": [
+          "surface",
+          "suggestionType",
+          "version",
+          "requiresMultiSource",
+          "minSignals",
+          "status",
+          "approvedBy",
+          "inputAllowlist",
+          "draftedBy",
+          "disabledReason",
+          "requiredSourceFamilies",
+          "modelRef",
+          "rateLimits",
+          "approvedAt",
+          "disabledBy",
+          "disabledAt"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "aiGuardrail",
+        "param": "id",
+        "props": {
+          "edit": [
+            "requiresMultiSource",
+            "minSignals",
+            "inputAllowlist"
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "aiAssistAuditLog",
+        "where": {
+          "field": "targetId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

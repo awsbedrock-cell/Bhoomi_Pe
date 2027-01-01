@@ -1,0 +1,228 @@
+{
+  "id": "referral-details",
+  "route": "/admin/partners/referrals/:id",
+  "layout": "DetailLayout",
+  "title": "Referral details",
+  "access": "partners",
+  "parent": "/admin/partners",
+  "record": {
+    "entity": "partnerReferral",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "partnerReferral",
+        "param": "id",
+        "props": {
+          "title": "{referralNo}",
+          "eyebrow": "Referral details",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "partnerReferral",
+        "param": "id",
+        "props": {
+          "steps": [
+            "NEED_OPEN",
+            "PARTNER_SELECTED",
+            "CONSENT_REQUESTED",
+            "CONSENT_GRANTED",
+            "HANDED_OFF",
+            "IN_PROGRESS",
+            "CLOSED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "partnerReferral",
+        "fields": [
+          "referralType",
+          "customerUserId",
+          "listingId",
+          "reason",
+          "partnerId",
+          "consentGiven",
+          "handoffChannel",
+          "handedOffAt",
+          "partnerAcknowledgedAt",
+          "closureOutcome",
+          "closureNote",
+          "stoppedReason"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "handoffPacket",
+        "fields": [
+          "contactId",
+          "expiresAt",
+          "viewLimit",
+          "viewsUsed",
+          "accessCode"
+        ],
+        "where": {
+          "field": "referralId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "The link for the partner",
+          "to": "/partner/handoff/{id}"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "partner",
+        "fields": [
+          "legalName",
+          "categories",
+          "districts",
+          "status",
+          "agreementValidUntil"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.partnerId"
+        },
+        "props": {
+          "title": "The partner",
+          "to": "/admin/partners/{id}"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "partnerContact",
+        "fields": [
+          "name",
+          "isHandoffContact",
+          "active"
+        ],
+        "where": {
+          "field": "partnerId",
+          "op": "eq",
+          "value": "ctx.params.id.partnerId"
+        },
+        "props": {
+          "title": "People to contact"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "referralConsent",
+        "fields": [
+          "decision",
+          "decidedAt",
+          "expiresAt",
+          "withdrawnAt"
+        ],
+        "where": {
+          "field": "referralId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "What the customer said"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "documentSharingRule",
+        "fields": [
+          "referralType",
+          "allowedFields",
+          "version"
+        ],
+        "where": {
+          "field": "referralType",
+          "op": "eq",
+          "value": "ctx.params.id.referralType"
+        },
+        "props": {
+          "title": "What may be shared"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "partnerReferral",
+        "param": "id",
+        "props": {
+          "hide": [
+            "select_partner",
+            "hand_off"
+          ],
+          "actions": [
+            {
+              "label": "Choose a partner",
+              "tone": "primary",
+              "do": "choosePartner",
+              "show": {
+                "field": "status",
+                "op": "eq",
+                "value": "NEED_OPEN"
+              },
+              "ask": [
+                {
+                  "key": "partnerId",
+                  "label": "Which partner?",
+                  "input": "select",
+                  "required": true,
+                  "options": "@partners"
+                }
+              ]
+            },
+            {
+              "label": "Hand over",
+              "tone": "primary",
+              "do": "handOff",
+              "show": {
+                "field": "status",
+                "op": "eq",
+                "value": "CONSENT_GRANTED"
+              },
+              "ask": [
+                {
+                  "key": "handoffChannel",
+                  "label": "How?",
+                  "input": "choice",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "SECURE_LINK",
+                      "label": "A link with a code"
+                    },
+                    {
+                      "value": "ADMIN_MANUAL",
+                      "label": "By phone"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "referralAuditLog",
+        "where": {
+          "field": "targetId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

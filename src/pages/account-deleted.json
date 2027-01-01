@@ -1,0 +1,34 @@
+{
+  "id": "account-deleted",
+  "route": "/account/deleted",
+  "layout": "StepLayout",
+  "title": "Your account is deleted",
+  "access": "public",
+  "parent": "/account",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "account",
+        "props": {
+          "title": "Your details are removed",
+          "text": "You can sign up again with the same number any time.",
+          "actions": [
+            {
+              "label": "Look at land",
+              "to": "/"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

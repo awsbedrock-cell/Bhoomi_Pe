@@ -1,0 +1,38 @@
+{
+  "id": "new-employee-created",
+  "route": "/admin/employees/new/done",
+  "layout": "StepLayout",
+  "title": "Employee added",
+  "access": "access",
+  "parent": "/admin/employees",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "permissionChangeRequest",
+        "props": {
+          "title": "The person is added",
+          "text": "They get an email with the company login. A new Admin waits for a second Admin.",
+          "actions": [
+            {
+              "label": "See who waits for approval",
+              "to": "/admin/approvals"
+            },
+            {
+              "label": "All employees",
+              "to": "/admin/employees"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

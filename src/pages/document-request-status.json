@@ -1,0 +1,192 @@
+{
+  "id": "document-request-status",
+  "route": "/buyer/document-requests/:id",
+  "layout": "DetailLayout",
+  "title": "My paper request",
+  "access": "buyer",
+  "parent": "/buyer/document-requests",
+  "record": {
+    "entity": "documentAccessRequest",
+    "param": "id",
+    "mine": {
+      "field": "buyerId",
+      "op": "eq",
+      "value": "ctx.user.id"
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "documentAccessRequest",
+        "param": "id",
+        "props": {
+          "title": "{docId}",
+          "text": "{listingId}",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "documentAccessRequest",
+        "param": "id",
+        "props": {
+          "steps": [
+            "PENDING_PAYMENT",
+            "UNDER_REVIEW",
+            "APPROVED"
+          ],
+          "labels": [
+            "Pay the fee",
+            "We check your request",
+            "Ready to read"
+          ]
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "documentAccessRequest",
+        "param": "id",
+        "props": {
+          "title": "Waiting for your payment",
+          "text": "We start when the fee is paid.",
+          "show": {
+            "field": "status",
+            "op": "eq",
+            "value": "PENDING_PAYMENT"
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "documentAccessRequest",
+        "param": "id",
+        "props": {
+          "title": "A person checks it",
+          "text": "Usually within 2 working days. You get a message.",
+          "show": {
+            "field": "status",
+            "op": "eq",
+            "value": "UNDER_REVIEW"
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "documentAccessRequest",
+        "param": "id",
+        "props": {
+          "tone": "success",
+          "title": "You can read it until {expiresAt}",
+          "text": "View only, with your name on every page.",
+          "show": {
+            "field": "status",
+            "op": "eq",
+            "value": "APPROVED"
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "documentAccessRequest",
+        "param": "id",
+        "props": {
+          "tone": "danger",
+          "title": "Not approved",
+          "text": "Reason: {rejectionReasonCategory}. Your fee comes back in full.",
+          "show": {
+            "field": "status",
+            "op": "eq",
+            "value": "REJECTED"
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "documentAccessRequest",
+        "param": "id",
+        "props": {
+          "tone": "warning",
+          "title": "Your reading time has ended",
+          "text": "Ask again if you still need the paper.",
+          "show": {
+            "field": "status",
+            "op": "eq",
+            "value": "EXPIRED"
+          }
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "documentAccessRequest",
+        "param": "id",
+        "props": {
+          "steps": false,
+          "none": "Nothing to do now. We write to you.",
+          "actions": [
+            {
+              "label": "Read the paper",
+              "to": "/buyer/documents/view/{id}",
+              "tone": "primary",
+              "show": {
+                "field": "status",
+                "op": "eq",
+                "value": "APPROVED"
+              }
+            },
+            {
+              "label": "Ask again",
+              "to": "/buyer/documents/{listingId}",
+              "show": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "EXPIRED",
+                  "REJECTED"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "component": "RecordActions",
+        "entity": "paidServiceOrder",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.paidServiceOrderId"
+        },
+        "props": {
+          "steps": false,
+          "none": " ",
+          "actions": [
+            {
+              "label": "Go to the payment",
+              "to": "/buyer/payments/{id}",
+              "tone": "primary",
+              "show": {
+                "field": "status",
+                "op": "eq",
+                "value": "AWAITING_PAYMENT"
+              }
+            },
+            {
+              "label": "See the payment",
+              "to": "/buyer/payments/{id}",
+              "show": {
+                "field": "status",
+                "op": "neq",
+                "value": "AWAITING_PAYMENT"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

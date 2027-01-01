@@ -1,0 +1,59 @@
+{
+  "id": "profile",
+  "route": "/account",
+  "layout": "DetailLayout",
+  "title": "My profile",
+  "access": "account",
+  "parent": "/",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ProfileMenu",
+        "entity": "account"
+      }
+    ],
+    "side": [
+      {
+        "component": "EntityForm",
+        "entity": "account",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "title": "My details",
+          "edit": "first",
+          "ask": [
+            {
+              "key": "name",
+              "label": "Name",
+              "input": "text",
+              "required": true,
+              "max": 80
+            },
+            {
+              "key": "email",
+              "label": "Email (optional)",
+              "input": "email"
+            }
+          ],
+          "do": "saveProfile",
+          "show": {
+            "field": "ctx.user.isStaff",
+            "op": "eq",
+            "value": false
+          }
+        }
+      }
+    ]
+  }
+}

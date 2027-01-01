@@ -1,0 +1,88 @@
+{
+  "id": "admin-documents-more-info-details",
+  "route": "/admin/documents/more-info/:id",
+  "layout": "DetailLayout",
+  "title": "A question to a seller",
+  "access": "documents",
+  "parent": "/admin/documents/more-info",
+  "record": {
+    "entity": "moreInfoRequest",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "moreInfoRequest",
+        "param": "id",
+        "props": {
+          "title": "{category}",
+          "eyebrow": "A question to a seller",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "moreInfoRequest",
+        "param": "id",
+        "props": {
+          "steps": [
+            "OPEN",
+            "RESOLVED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "moreInfoRequest",
+        "fields": [
+          "listingId",
+          "category",
+          "sellerDescription",
+          "status",
+          "unlockedFields",
+          "internalNote",
+          "sellerResponse",
+          "raisedByUserId"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "listingId",
+            "category",
+            "sellerDescription",
+            "status",
+            "sellerView",
+            "unlockedFields",
+            "internalNote",
+            "sellerResponse",
+            "raisedByUserId"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "moreInfoRequest",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "moreInfoRequest",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

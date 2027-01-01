@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Listing verification decision",
+    "block": {
+      "component": "ReviewChecklist",
+      "entity": "listing",
+      "param": "id"
+    },
+    "params": {
+      "id": "lst-001"
+    }
+  },
+  {
+    "name": "Listing verification decision (2)",
+    "block": {
+      "component": "ReviewChecklist",
+      "entity": "listing",
+      "param": "id"
+    },
+    "params": {
+      "id": "lst-005"
+    }
+  }
+]

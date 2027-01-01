@@ -1,0 +1,35 @@
+{
+  "id": "staff-access-switched-off",
+  "route": "/staff/access-off",
+  "layout": "StepLayout",
+  "title": "Your access is switched off",
+  "access": "public",
+  "parent": "/staff",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "employee",
+        "props": {
+          "tone": "danger",
+          "title": "You are signed out",
+          "text": "An Admin has switched off your access. Ask your team lead if this is a mistake.",
+          "actions": [
+            {
+              "label": "Back to the start",
+              "to": "/"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

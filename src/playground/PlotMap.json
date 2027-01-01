@@ -1,0 +1,79 @@
+[
+  {
+    "name": "Field visit",
+    "block": {
+      "component": "PlotMap",
+      "entity": "monitoringFieldTask",
+      "where": {
+        "field": "id",
+        "op": "eq",
+        "value": "ctx.params.id"
+      },
+      "props": {
+        "of": true,
+        "link": false,
+        "title": "Where to go"
+      }
+    },
+    "params": {
+      "id": "mft-001"
+    }
+  },
+  {
+    "name": "Field check",
+    "block": {
+      "component": "PlotMap",
+      "entity": "boundaryGeometry",
+      "where": {
+        "field": "listingId",
+        "op": "eq",
+        "value": "ctx.params.id.listingId"
+      },
+      "props": {
+        "of": true,
+        "link": false,
+        "title": "The line we have now"
+      }
+    },
+    "params": {
+      "id": "fct-001"
+    }
+  },
+  {
+    "name": "Field check (2)",
+    "block": {
+      "component": "PlotMap",
+      "entity": "boundaryGeometry",
+      "where": {
+        "field": "listingId",
+        "op": "eq",
+        "value": "ctx.params.id.listingId"
+      },
+      "props": {
+        "of": true,
+        "link": false,
+        "title": "The line we have now"
+      }
+    },
+    "params": {
+      "id": "fct-002"
+    }
+  },
+  {
+    "name": "Visit report",
+    "block": {
+      "component": "PlotMap",
+      "entity": "fieldReport",
+      "where": {
+        "field": "id",
+        "op": "eq",
+        "value": "ctx.params.id"
+      },
+      "props": {
+        "of": true,
+        "link": false
+      }
+    },
+    "params": {}
+  }
+]

@@ -1,0 +1,108 @@
+{
+  "id": "plot-map",
+  "route": "/listings/:id/map",
+  "layout": "MapLayout",
+  "title": "Plot map",
+  "access": "public",
+  "parent": "/listings/:id",
+  "record": {
+    "entity": "listing",
+    "param": "id",
+    "mine": {
+      "any": [
+        {
+          "field": "status",
+          "op": "eq",
+          "value": "VERIFIED"
+        },
+        {
+          "field": "ctx.user.isStaff",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "any": [
+            {
+              "all": [
+                {
+                  "field": "sellerId",
+                  "op": "notEmpty"
+                },
+                {
+                  "field": "sellerId",
+                  "op": "eq",
+                  "value": "ctx.user.sellerId"
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "field": "brokerId",
+                  "op": "notEmpty"
+                },
+                {
+                  "field": "brokerId",
+                  "op": "eq",
+                  "value": "ctx.user.brokerId"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "mapInteractionEvent",
+        "props": {
+          "title": "Where the land is",
+          "log": {
+            "eventType": "MAP_OPENED",
+            "listingId": "{ctx.params.id}",
+            "sessionId": "{ctx.user.sessionId}",
+            "confidenceLabel": "MAP",
+            "zoomLevel": 14,
+            "timestamp": "now"
+          }
+        }
+      }
+    ],
+    "map": [
+      {
+        "component": "PlotMap",
+        "entity": "boundaryGeometry",
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "of": true,
+          "link": false,
+          "tall": true
+        }
+      }
+    ],
+    "panel": [
+      {
+        "component": "ListingFacts",
+        "entity": "listing",
+        "param": "id",
+        "props": {
+          "compact": true
+        }
+      },
+      {
+        "component": "PlotMap",
+        "entity": "landmarkCache",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

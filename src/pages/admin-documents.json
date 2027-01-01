@@ -1,0 +1,107 @@
+{
+  "id": "admin-documents",
+  "route": "/admin/documents",
+  "layout": "DeskLayout",
+  "title": "Papers to check",
+  "access": "documents",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "listingDocument",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "reviewStatus",
+                "op": "in",
+                "value": [
+                  "UNDER_REVIEW"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " a p p r o v e d",
+              "where": {
+                "field": "reviewStatus",
+                "op": "eq",
+                "value": "APPROVED"
+              }
+            },
+            {
+              "label": " r e j e c t e d",
+              "where": {
+                "field": "reviewStatus",
+                "op": "eq",
+                "value": "REJECTED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Requests",
+              "to": "/admin/document-requests"
+            },
+            {
+              "label": "Papers",
+              "to": "/admin/documents"
+            },
+            {
+              "label": "Questions",
+              "to": "/admin/documents/more-info"
+            },
+            {
+              "label": "Waiting list",
+              "to": "/admin/documents/notify"
+            },
+            {
+              "label": "Sharing rules",
+              "to": "/admin/sharing-rules"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "listingDocument",
+        "fields": [
+          "documentType",
+          "listingId",
+          "reviewStatus",
+          "permission"
+        ],
+        "props": {
+          "to": "/admin/documents/{id}",
+          "steps": true,
+          "columns": [
+            "documentType",
+            "listingId",
+            "reviewStatus",
+            "permission",
+            "availabilityLabel"
+          ]
+        }
+      }
+    ]
+  }
+}

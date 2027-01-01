@@ -1,0 +1,65 @@
+{
+  "id": "broker-my-claims",
+  "route": "/broker/claims",
+  "layout": "DeskLayout",
+  "title": "My claims",
+  "access": "broker",
+  "parent": "/broker/work",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "actions": [
+            {
+              "label": "Record a claim",
+              "to": "/broker/claims/new",
+              "tone": "primary"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "attributionClaim",
+        "props": {
+          "text": "A claim says: I brought this owner or this buyer. The time of recording counts."
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "attributionClaim",
+        "fields": [
+          "propertyIdentifier",
+          "type",
+          "submittedAt"
+        ],
+        "where": {
+          "field": "brokerId",
+          "op": "eq",
+          "value": "ctx.user.brokerId"
+        },
+        "props": {
+          "to": "/broker/claims/{id}",
+          "filters": [
+            "type"
+          ],
+          "sort": "-submittedAt",
+          "empty": {
+            "title": "No claims yet",
+            "text": "Record one right after you have talked with the owner or buyer."
+          },
+          "columns": [
+            "propertyIdentifier",
+            "type",
+            "brokerLabel",
+            "brokerNote",
+            "submittedAt"
+          ]
+        }
+      }
+    ]
+  }
+}

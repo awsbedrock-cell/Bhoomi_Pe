@@ -1,0 +1,116 @@
+{
+  "id": "partner-referrals-list",
+  "route": "/admin/partners",
+  "layout": "DeskLayout",
+  "title": "Partner referrals list",
+  "access": "partners",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "actions": [
+            {
+              "label": "New referral",
+              "to": "/admin/partners/referrals/new",
+              "tone": "primary"
+            }
+          ]
+        }
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "partnerReferral",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "NEED_OPEN",
+                  "PARTNER_SELECTED",
+                  "CONSENT_REQUESTED",
+                  "CONSENT_GRANTED",
+                  "HANDED_OFF",
+                  "IN_PROGRESS"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Referrals",
+              "to": "/admin/partners"
+            },
+            {
+              "label": "Partners",
+              "to": "/admin/partners/all"
+            },
+            {
+              "label": "Incidents",
+              "to": "/admin/partners/incidents"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "partnerReferral",
+        "fields": [
+          "referralNo",
+          "referralType",
+          "customerUserId",
+          "partnerId",
+          "status",
+          "consentGiven"
+        ],
+        "props": {
+          "to": "/admin/partners/referrals/{id}",
+          "flags": [
+            {
+              "label": "Waiting for the customer",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "CONSENT_REQUESTED"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "partner",
+        "fields": [
+          "legalName",
+          "categories",
+          "districts",
+          "status",
+          "agreementValidUntil"
+        ],
+        "props": {
+          "title": "Partners",
+          "to": "/admin/partners/{id}"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "name": "Land details",
+    "block": {
+      "component": "ReportSheet",
+      "entity": "complaint"
+    },
+    "params": {
+      "id": "lst-001"
+    }
+  }
+]

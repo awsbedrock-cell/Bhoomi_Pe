@@ -1,0 +1,95 @@
+{
+  "id": "financing-needs",
+  "route": "/admin/financing",
+  "layout": "DetailLayout",
+  "title": "Financing needs",
+  "access": "bookings",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Money help",
+              "to": "/admin/financing"
+            },
+            {
+              "label": "Report",
+              "to": "/admin/financing/report"
+            },
+            {
+              "label": "Deals",
+              "to": "/admin/deals"
+            }
+          ]
+        }
+      },
+      {
+        "component": "StatCards",
+        "entity": "financingNeed",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "PENDING_SUPPORT_CALL",
+                  "CALL_COMPLETED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " h a n d o f f  c a n d i d a t e",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "HANDOFF_CANDIDATE"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "financingNeed",
+        "fields": [
+          "leadId",
+          "listingId",
+          "needSignal",
+          "budget",
+          "ownContribution",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/financing/{id}",
+          "filters": [
+            "status",
+            "needSignal"
+          ],
+          "columns": [
+            "leadId",
+            "listingId",
+            "needSignal",
+            "budget",
+            "ownContribution",
+            "loanGapLabel",
+            "status"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "id": "broker-my-work",
+  "route": "/broker/work",
+  "layout": "DeskLayout",
+  "title": "My broker work",
+  "access": "broker",
+  "parent": "/broker",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "buyerLeadRoutingEvent",
+        "props": {
+          "actions": [
+            {
+              "label": "Record a claim",
+              "to": "/broker/claims/new",
+              "tone": "primary"
+            },
+            {
+              "label": "Share land",
+              "to": "/broker/share"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "buyerLead",
+        "props": {
+          "tone": "warning",
+          "title": "Your broker profile is not open yet",
+          "text": "You can look around. Recording and sharing open when your identity is approved.",
+          "show": {
+            "field": "ctx.user.brokerId.status",
+            "op": "nin",
+            "value": [
+              "KYC_APPROVED"
+            ]
+          },
+          "action": {
+            "label": "See my broker page",
+            "to": "/broker"
+          }
+        }
+      },
+      {
+        "component": "StatCards",
+        "entity": "attributionClaim",
+        "where": {
+          "field": "brokerId",
+          "op": "eq",
+          "value": "ctx.user.brokerId"
+        },
+        "props": {
+          "cards": [
+            {
+              "label": "Claims",
+              "to": "/broker/claims"
+            },
+            {
+              "label": "Recognised",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "VALID"
+              },
+              "to": "/broker/claims",
+              "tone": "success"
+            }
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "buyerLead",
+        "fields": [
+          "name",
+          "actionType",
+          "listingId",
+          "status"
+        ],
+        "where": {
+          "field": "routedBrokerId",
+          "op": "eq",
+          "value": "ctx.user.brokerId"
+        },
+        "props": {
+          "title": "Buyers to call",
+          "to": "/broker/leads/{id}",
+          "empty": {
+            "title": "No buyers now"
+          },
+          "columns": [
+            "name",
+            "actionType",
+            "listingId",
+            "createdAt",
+            "status"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "attributionClaim",
+        "fields": [
+          "propertyIdentifier",
+          "type",
+          "submittedAt"
+        ],
+        "where": {
+          "field": "brokerId",
+          "op": "eq",
+          "value": "ctx.user.brokerId"
+        },
+        "props": {
+          "title": "My claims",
+          "to": "/broker/claims/{id}",
+          "empty": {
+            "title": "No claims yet"
+          },
+          "columns": [
+            "propertyIdentifier",
+            "type",
+            "brokerLabel",
+            "brokerNote",
+            "submittedAt"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "deal",
+        "fields": [
+          "listingId",
+          "commissionStatus"
+        ],
+        "where": {
+          "field": "brokerId",
+          "op": "eq",
+          "value": "ctx.user.brokerId"
+        },
+        "props": {
+          "title": "My deals",
+          "to": "/broker/deals/{id}",
+          "empty": {
+            "title": "No deals yet"
+          },
+          "columns": [
+            "listingId",
+            "brokerStageLabel",
+            "commissionStatus"
+          ]
+        }
+      }
+    ]
+  }
+}

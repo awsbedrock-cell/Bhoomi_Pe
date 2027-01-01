@@ -1,0 +1,92 @@
+{
+  "id": "dashboard",
+  "route": "/dashboard",
+  "layout": "BrowseLayout",
+  "title": "My page",
+  "access": "account",
+  "parent": "/",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "title": "Hello {ctx.user.name}",
+          "back": false,
+          "actions": [
+            {
+              "label": "Find land",
+              "to": "/search",
+              "icon": "search"
+            },
+            {
+              "label": "My activity",
+              "to": "/buyer/activity"
+            },
+            {
+              "label": "Sell land",
+              "to": "/sell",
+              "icon": "sell"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatCards",
+        "entity": "savedListing",
+        "where": {
+          "field": "buyerId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "cards": [
+            {
+              "label": "Saved land",
+              "to": "/buyer/saved"
+            }
+          ]
+        }
+      },
+      {
+        "component": "StatCards",
+        "entity": "buyerLead",
+        "where": {
+          "field": "mobile",
+          "op": "eq",
+          "value": "ctx.user.mobile"
+        },
+        "props": {
+          "cards": [
+            {
+              "label": "My requests",
+              "to": "/buyer/activity"
+            }
+          ]
+        }
+      },
+      {
+        "component": "NotificationList",
+        "entity": "notification",
+        "props": {
+          "title": "New for you",
+          "max": 5
+        }
+      },
+      {
+        "component": "ListingCards",
+        "entity": "listing",
+        "where": {
+          "field": "status",
+          "op": "eq",
+          "value": "VERIFIED"
+        },
+        "props": {
+          "max": 3,
+          "title": "New land"
+        }
+      }
+    ]
+  }
+}

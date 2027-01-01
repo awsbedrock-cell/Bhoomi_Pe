@@ -1,0 +1,187 @@
+{
+  "id": "staff-work-queue",
+  "route": "/staff/queue",
+  "layout": "DeskLayout",
+  "title": "My work",
+  "access": "adminOverview",
+  "parent": "/staff",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "actions": [
+            {
+              "label": "Ask for access",
+              "to": "/staff/request-access"
+            }
+          ]
+        }
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "employee",
+        "where": {
+          "field": "status",
+          "op": "in",
+          "value": [
+            "PENDING_ADMIN_APPROVAL",
+            "PENDING_APPROVAL"
+          ]
+        },
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "PENDING_ADMIN_APPROVAL",
+                  "PENDING_APPROVAL"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " a c t i v e",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "ACTIVE"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "My work",
+              "to": "/staff/queue"
+            },
+            {
+              "label": "Desks",
+              "to": "/staff"
+            },
+            {
+              "label": "Operations",
+              "to": "/admin"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "employee",
+        "fields": [
+          "name",
+          "role",
+          "employeeType",
+          "company",
+          "companyEmail",
+          "status",
+          "createdBy"
+        ],
+        "where": {
+          "field": "status",
+          "op": "in",
+          "value": [
+            "PENDING_ADMIN_APPROVAL",
+            "PENDING_APPROVAL"
+          ]
+        },
+        "props": {
+          "to": "/admin/employees/{id}",
+          "title": "People to approve",
+          "empty": {
+            "title": "Nobody waits for you"
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "auditLog",
+        "fields": [
+          "action",
+          "actorLabel",
+          "actorRole",
+          "targetId",
+          "result",
+          "detail",
+          "createdAt"
+        ],
+        "where": {
+          "all": [
+            {
+              "field": "result",
+              "op": "eq",
+              "value": "BLOCKED"
+            },
+            {
+              "any": [
+                {
+                  "field": "actorId",
+                  "op": "eq",
+                  "value": "ctx.user.employeeId"
+                },
+                {
+                  "field": "ctx.user.role",
+                  "op": "eq",
+                  "value": "ADMIN"
+                }
+              ]
+            }
+          ]
+        },
+        "props": {
+          "title": "Stopped, because you may not do it",
+          "empty": {
+            "title": "Nothing was stopped",
+            "text": "Need more access? Ask for it.",
+            "action": {
+              "label": "Ask for access",
+              "to": "/staff/request-access"
+            }
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "account",
+        "fields": [
+          "name",
+          "language",
+          "journeys",
+          "status"
+        ],
+        "where": {
+          "field": "recoveryRequestedAt",
+          "op": "notEmpty"
+        },
+        "props": {
+          "title": "Lost numbers",
+          "to": "/admin/recoveries/{id}",
+          "columns": [
+            "name",
+            "mobileDisplay",
+            "language",
+            "journeys",
+            "status"
+          ]
+        }
+      }
+    ]
+  }
+}

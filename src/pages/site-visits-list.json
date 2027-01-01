@@ -1,0 +1,192 @@
+{
+  "id": "site-visits-list",
+  "route": "/admin/site-visits",
+  "layout": "DeskLayout",
+  "title": "Site visits list",
+  "access": "siteVisits",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "siteVisit",
+        "where": {
+          "any": [
+            {
+              "field": "ctx.user.role",
+              "op": "neq",
+              "value": "FIELD_AGENT"
+            },
+            {
+              "field": "coordinatorUserId",
+              "op": "eq",
+              "value": "ctx.user.employeeId"
+            }
+          ]
+        },
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "REQUESTED",
+                  "PENDING_READINESS",
+                  "SCHEDULED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " c o m p l e t e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "COMPLETED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Visits",
+              "to": "/admin/site-visits"
+            },
+            {
+              "label": "Changes",
+              "to": "/admin/site-visits/changes"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/site-visits/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "siteVisit",
+        "fields": [
+          "listingId",
+          "buyerId",
+          "requestedSlotAt",
+          "scheduledAt",
+          "coordinatorUserId",
+          "status"
+        ],
+        "where": {
+          "any": [
+            {
+              "field": "ctx.user.role",
+              "op": "neq",
+              "value": "FIELD_AGENT"
+            },
+            {
+              "field": "coordinatorUserId",
+              "op": "eq",
+              "value": "ctx.user.employeeId"
+            }
+          ]
+        },
+        "props": {
+          "to": "/admin/site-visits/{id}",
+          "flags": [
+            {
+              "label": "No coordinator",
+              "where": {
+                "all": [
+                  {
+                    "field": "coordinatorUserId",
+                    "op": "empty"
+                  },
+                  {
+                    "field": "status",
+                    "op": "in",
+                    "value": [
+                      "REQUESTED",
+                      "PENDING_READINESS"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "label": "Land not live",
+              "where": {
+                "field": "listingId.status",
+                "op": "neq",
+                "value": "VERIFIED"
+              }
+            }
+          ],
+          "columns": [
+            "listingId",
+            "buyerId",
+            "requestedSlotAt",
+            "scheduledAt",
+            "coordinatorUserId",
+            "readiness",
+            "status"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "siteVisitChangeRequest",
+        "fields": [
+          "visitId",
+          "kind",
+          "preferredSlot",
+          "reason",
+          "status"
+        ],
+        "where": {
+          "field": "status",
+          "op": "eq",
+          "value": "OPEN"
+        },
+        "props": {
+          "title": "Changes asked for",
+          "to": "/admin/site-visits/changes/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "siteVisitIssue",
+        "fields": [
+          "type",
+          "description",
+          "holdDecision",
+          "flaggedBy",
+          "flaggedAt"
+        ],
+        "where": {
+          "field": "holdDecision",
+          "op": "eq",
+          "value": "PENDING"
+        },
+        "props": {
+          "title": "Problems to decide"
+        }
+      }
+    ]
+  }
+}

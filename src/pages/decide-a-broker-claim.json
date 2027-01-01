@@ -1,0 +1,198 @@
+{
+  "id": "decide-a-broker-claim",
+  "route": "/admin/brokers/claims/:id",
+  "layout": "DetailLayout",
+  "title": "Decide a broker claim",
+  "access": "brokers",
+  "parent": "/admin/brokers/claims",
+  "record": {
+    "entity": "attributionClaim",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "attributionClaim",
+        "param": "id",
+        "props": {
+          "title": "{propertyIdentifier}",
+          "eyebrow": "Decide a broker claim",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "attributionClaim",
+        "param": "id",
+        "props": {
+          "steps": [
+            "SUBMITTED",
+            [
+              "DUPLICATE_REVIEW",
+              "DISPUTED"
+            ],
+            "VALID"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "attributionClaim",
+        "fields": [
+          "brokerId",
+          "type",
+          "propertyIdentifier",
+          "listingId",
+          "status",
+          "submittedAt",
+          "ownerMobile",
+          "buyerName",
+          "buyerMobile",
+          "sourceDescription",
+          "isPayoutEligible",
+          "duplicateOfClaimId",
+          "adminReason"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "brokerId",
+            "type",
+            "propertyIdentifier",
+            "listingId",
+            "status",
+            "submittedAt",
+            "ownerMobile",
+            "buyerName",
+            "buyerMobile",
+            "sourceDescription",
+            "isPayoutEligible",
+            "duplicateOfClaimId",
+            "adminReason",
+            "brokerLabel",
+            "brokerNote"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "attributionDispute",
+        "fields": [
+          "listingId",
+          "claimIds",
+          "triggerType",
+          "status",
+          "outcome"
+        ],
+        "where": {
+          "field": "claimIds",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Disputes",
+          "to": "/admin/brokers/disputes/{id}"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "broker",
+        "fields": [
+          "name",
+          "mobileNumber",
+          "operatingDistrict",
+          "status",
+          "assigneeId",
+          "rating"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.brokerId"
+        },
+        "props": {
+          "title": "The broker",
+          "to": "/admin/kyc/brokers/{id}",
+          "columns": [
+            "name",
+            "mobileNumber",
+            "operatingDistrict",
+            "status",
+            "dueLabel",
+            "assigneeId",
+            "rating"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "listing",
+        "fields": [
+          "title",
+          "district",
+          "status"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.listingId"
+        },
+        "props": {
+          "title": "The land"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "buyerLead",
+        "fields": [
+          "name",
+          "actionType",
+          "listingId"
+        ],
+        "where": {
+          "all": [
+            {
+              "field": "mobile",
+              "op": "notEmpty"
+            },
+            {
+              "field": "mobile",
+              "op": "eq",
+              "value": "ctx.params.id.buyerMobile"
+            }
+          ]
+        },
+        "props": {
+          "title": "Buyers with this number",
+          "columns": [
+            "name",
+            "actionType",
+            "listingId",
+            "createdAt"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "attributionClaim",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "attributionAuditLog",
+        "where": {
+          "field": "claimId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

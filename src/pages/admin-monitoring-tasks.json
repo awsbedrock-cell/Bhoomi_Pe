@@ -1,0 +1,162 @@
+{
+  "id": "admin-monitoring-tasks",
+  "route": "/admin/monitoring/tasks",
+  "layout": "DeskLayout",
+  "title": "Planned field visits",
+  "access": "monitoring",
+  "parent": "/admin/monitoring",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "monitoringFieldTask",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "SCHEDULED",
+                  "ASSIGNED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " s u b m i t t e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "SUBMITTED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Plans",
+              "to": "/admin/monitoring"
+            },
+            {
+              "label": "To review",
+              "to": "/admin/field-reports"
+            },
+            {
+              "label": "Reports",
+              "to": "/admin/monitoring/reports"
+            },
+            {
+              "label": "Alerts",
+              "to": "/admin/monitoring/alerts"
+            },
+            {
+              "label": "Visits",
+              "to": "/admin/monitoring/tasks"
+            },
+            {
+              "label": "Areas",
+              "to": "/admin/monitoring/areas"
+            },
+            {
+              "label": "Plan types",
+              "to": "/admin/monitoring/plan-catalog"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/monitoring/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "monitoringFieldTask",
+        "fields": [
+          "listingId",
+          "kind",
+          "dueDate",
+          "assignedTo",
+          "status",
+          "requestedByOwner",
+          "outcome"
+        ],
+        "props": {
+          "to": "/admin/monitoring/tasks/{id}",
+          "sort": "dueDate",
+          "steps": [
+            "assign",
+            "cancel"
+          ],
+          "flags": [
+            {
+              "label": "Late",
+              "where": {
+                "field": "timeliness",
+                "op": "in",
+                "value": [
+                  "Delayed",
+                  "Overdue"
+                ]
+              }
+            }
+          ],
+          "create": {
+            "label": "Plan a visit",
+            "do": "create",
+            "set": {
+              "status": "SCHEDULED",
+              "requestedByOwner": false,
+              "createdBy": "{ctx.user.employeeId}"
+            },
+            "ask": [
+              {
+                "key": "subscriptionId",
+                "required": true
+              },
+              {
+                "key": "listingId",
+                "required": true
+              },
+              {
+                "key": "kind",
+                "required": true
+              },
+              {
+                "key": "dueDate",
+                "required": true
+              }
+            ]
+          },
+          "columns": [
+            "listingId",
+            "kind",
+            "dueDate",
+            "assignedTo",
+            "status",
+            "timeliness",
+            "requestedByOwner",
+            "outcome"
+          ]
+        }
+      }
+    ]
+  }
+}

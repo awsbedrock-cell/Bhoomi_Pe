@@ -1,0 +1,48 @@
+{
+  "id": "owners-documents",
+  "route": "/seller/documents",
+  "layout": "DeskLayout",
+  "title": "My papers",
+  "access": "seller",
+  "parent": "/seller",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "You see what we checked and what is missing."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "listingDocument",
+        "props": {
+          "text": "BhoomiPe never shows your papers on the page of the land.",
+          "points": [
+            "Buyers see only which papers exist.",
+            "Our team reads them to check the land.",
+            "A buyer can read a paper only after a fee, our check, and only if this kind may be shared."
+          ]
+        }
+      },
+      {
+        "component": "DocumentList",
+        "entity": "listingDocument",
+        "where": {
+          "any": [
+            {
+              "field": "listingId.sellerId",
+              "op": "eq",
+              "value": "ctx.user.sellerId"
+            }
+          ]
+        },
+        "props": {
+          "mode": "own"
+        }
+      }
+    ]
+  }
+}

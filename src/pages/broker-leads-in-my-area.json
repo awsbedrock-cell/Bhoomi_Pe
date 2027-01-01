@@ -1,0 +1,77 @@
+{
+  "id": "broker-leads-in-my-area",
+  "route": "/broker/leads",
+  "layout": "DeskLayout",
+  "title": "Buyers in my area",
+  "access": "broker",
+  "parent": "/broker/work",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "buyerLeadRoutingEvent"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "buyerLead",
+        "props": {
+          "tone": "warning",
+          "title": "Your broker profile is not open yet",
+          "text": "You can look around. Recording and sharing open when your identity is approved.",
+          "show": {
+            "field": "ctx.user.brokerId.status",
+            "op": "nin",
+            "value": [
+              "KYC_APPROVED"
+            ]
+          },
+          "action": {
+            "label": "See my broker page",
+            "to": "/broker"
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "buyerLead",
+        "props": {
+          "text": "Call within the time you have. After that the buyer goes to the next broker."
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "buyerLead",
+        "fields": [
+          "name",
+          "actionType",
+          "listingId",
+          "status"
+        ],
+        "where": {
+          "field": "routedBrokerId",
+          "op": "eq",
+          "value": "ctx.user.brokerId"
+        },
+        "props": {
+          "to": "/broker/leads/{id}",
+          "filters": [
+            "actionType"
+          ],
+          "empty": {
+            "title": "No buyers now",
+            "text": "We send you a message when one asks about land in your area."
+          },
+          "columns": [
+            "name",
+            "actionType",
+            "listingId",
+            "createdAt",
+            "status"
+          ]
+        }
+      }
+    ]
+  }
+}

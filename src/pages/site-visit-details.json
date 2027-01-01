@@ -1,0 +1,234 @@
+{
+  "id": "site-visit-details",
+  "route": "/admin/site-visits/:id",
+  "layout": "DetailLayout",
+  "title": "Site visit details",
+  "access": "siteVisits",
+  "parent": "/admin/site-visits",
+  "record": {
+    "entity": "siteVisit",
+    "param": "id",
+    "mine": {
+      "any": [
+        {
+          "field": "ctx.user.role",
+          "op": "neq",
+          "value": "FIELD_AGENT"
+        },
+        {
+          "field": "coordinatorUserId",
+          "op": "eq",
+          "value": "ctx.user.employeeId"
+        }
+      ]
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "siteVisit",
+        "param": "id",
+        "props": {
+          "title": "{listingId}",
+          "eyebrow": "Site visit details",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "siteVisit",
+        "param": "id",
+        "props": {
+          "steps": [
+            "REQUESTED",
+            "PENDING_READINESS",
+            "SCHEDULED",
+            "COMPLETED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "siteVisit",
+        "fields": [
+          "listingId",
+          "buyerId",
+          "source",
+          "requestedSlotAt",
+          "scheduledAt",
+          "meetingPointText",
+          "coordinatorType",
+          "coordinatorUserId",
+          "locationClear",
+          "hostAgreed",
+          "hostParty",
+          "coordinatorAvailable",
+          "buyerConfirmed",
+          "hostConfirmed",
+          "buyerFeedback"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "listingId",
+            "buyerId",
+            "source",
+            "requestedSlotAt",
+            "scheduledAt",
+            "meetingPointText",
+            "coordinatorType",
+            "coordinatorUserId",
+            "readiness",
+            "locationClear",
+            "hostAgreed",
+            "hostParty",
+            "coordinatorAvailable",
+            "buyerConfirmed",
+            "hostConfirmed",
+            "buyerFeedback"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "siteVisitIssue",
+        "fields": [
+          "type",
+          "description",
+          "holdDecision",
+          "flaggedBy",
+          "flaggedAt"
+        ],
+        "where": {
+          "field": "visitId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Problems"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "siteVisitChangeRequest",
+        "fields": [
+          "visitId",
+          "kind",
+          "preferredSlot",
+          "reason",
+          "status"
+        ],
+        "where": {
+          "field": "visitId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Changes asked for",
+          "to": "/admin/site-visits/changes/{id}"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "listing",
+        "fields": [
+          "title",
+          "district",
+          "status",
+          "locationText",
+          "landmark"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.listingId"
+        },
+        "props": {
+          "title": "The land"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "buyerLead",
+        "fields": [
+          "name",
+          "mobileDisplay",
+          "question"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.leadId"
+        },
+        "props": {
+          "title": "The request"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "siteVisitOutbox",
+        "fields": [
+          "eventType",
+          "createdAt",
+          "attempts"
+        ],
+        "where": {
+          "field": "publishedAt",
+          "op": "empty"
+        },
+        "props": {
+          "title": "Messages waiting"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "siteVisit",
+        "param": "id",
+        "props": {
+          "edit": [
+            "locationClear",
+            "hostAgreed",
+            "hostParty",
+            "coordinatorAvailable",
+            "buyerConfirmed",
+            "hostConfirmed"
+          ],
+          "editLabel": "What is ready?",
+          "actions": [
+            {
+              "label": "Write the result",
+              "to": "/admin/site-visits/{id}/outcome",
+              "show": {
+                "field": "status",
+                "op": "eq",
+                "value": "SCHEDULED"
+              },
+              "tone": "primary"
+            }
+          ],
+          "hide": [
+            "complete",
+            "no_show",
+            "fail"
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "siteVisitAuditLog",
+        "where": {
+          "field": "visitId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

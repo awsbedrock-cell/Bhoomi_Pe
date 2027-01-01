@@ -1,0 +1,125 @@
+{
+  "id": "my-payment",
+  "route": "/buyer/payments/:id",
+  "layout": "DetailLayout",
+  "title": "My payment",
+  "access": "buyer",
+  "parent": "/buyer/payments",
+  "record": {
+    "entity": "paidServiceOrder",
+    "param": "id",
+    "mine": {
+      "field": "buyerId",
+      "op": "eq",
+      "value": "ctx.user.id"
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "paidServiceOrder",
+        "param": "id",
+        "props": {
+          "title": "{packageName}",
+          "text": "{listingId}",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "paidServiceOrder",
+        "param": "id",
+        "props": {
+          "steps": [
+            "AWAITING_PAYMENT",
+            "PENDING_PERMISSION",
+            "READY_TO_DELIVER",
+            "DELIVERED"
+          ],
+          "labels": [
+            "Pay",
+            "We check",
+            "Ready",
+            "Done"
+          ]
+        }
+      },
+      {
+        "component": "PriceBox",
+        "entity": "paidServiceOrder",
+        "param": "id"
+      },
+      {
+        "component": "StatusSteps",
+        "entity": "refundCase",
+        "where": {
+          "field": "orderId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "steps": [
+            "REQUESTED",
+            "UNDER_REVIEW",
+            "APPROVED",
+            "PROCESSING",
+            "REFUNDED"
+          ],
+          "labels": [
+            "Refund asked",
+            "We check",
+            "Approved",
+            "On its way",
+            "Money back"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "paidServiceOrder",
+        "param": "id",
+        "props": {
+          "steps": false,
+          "none": "We tell you when something changes.",
+          "actions": [
+            {
+              "label": "Read the paper",
+              "to": "/buyer/document-requests",
+              "show": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "READY_TO_DELIVER",
+                  "DELIVERED"
+                ]
+              }
+            },
+            {
+              "label": "Ask about this payment",
+              "to": "/contact"
+            }
+          ]
+        }
+      },
+      {
+        "component": "PriceBox",
+        "entity": "paymentTransaction",
+        "props": {
+          "records": true
+        }
+      },
+      {
+        "component": "PriceBox",
+        "entity": "servicePackage",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

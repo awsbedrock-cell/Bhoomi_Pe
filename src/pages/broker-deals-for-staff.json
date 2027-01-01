@@ -1,0 +1,106 @@
+{
+  "id": "broker-deals-for-staff",
+  "route": "/admin/brokers/deals",
+  "layout": "DeskLayout",
+  "title": "Broker deals for staff",
+  "access": "brokers",
+  "parent": "/admin/brokers",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "deal",
+        "props": {
+          "cards": [
+            {
+              "label": " n e g o t i a t i o n",
+              "where": {
+                "field": "stage",
+                "op": "eq",
+                "value": "NEGOTIATION"
+              }
+            },
+            {
+              "label": " v i s i t  c o m p l e t e d",
+              "where": {
+                "field": "stage",
+                "op": "eq",
+                "value": "VISIT_COMPLETED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Overview",
+              "to": "/admin/brokers"
+            },
+            {
+              "label": "Claims",
+              "to": "/admin/brokers/claims"
+            },
+            {
+              "label": "Disputes",
+              "to": "/admin/brokers/disputes"
+            },
+            {
+              "label": "Deals",
+              "to": "/admin/brokers/deals"
+            },
+            {
+              "label": "Payouts",
+              "to": "/admin/brokers/payouts"
+            },
+            {
+              "label": "Rules",
+              "to": "/admin/brokers/commission-rules"
+            },
+            {
+              "label": "Leads",
+              "to": "/admin/brokers/routing"
+            },
+            {
+              "label": "Shares",
+              "to": "/admin/brokers/shares"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/brokers/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "deal",
+        "fields": [
+          "listingId",
+          "brokerId",
+          "stage",
+          "status",
+          "commissionStatus",
+          "blockerCategory"
+        ],
+        "props": {
+          "to": "/admin/brokers/deals/{id}"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "id": "property-page",
+  "route": "/listings/:id",
+  "layout": "DetailLayout",
+  "title": "Land details",
+  "access": "public",
+  "parent": "/search",
+  "record": {
+    "entity": "listing",
+    "param": "id",
+    "mine": {
+      "any": [
+        {
+          "field": "status",
+          "op": "eq",
+          "value": "VERIFIED"
+        },
+        {
+          "field": "ctx.user.isStaff",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "any": [
+            {
+              "all": [
+                {
+                  "field": "sellerId",
+                  "op": "notEmpty"
+                },
+                {
+                  "field": "sellerId",
+                  "op": "eq",
+                  "value": "ctx.user.sellerId"
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "field": "brokerId",
+                  "op": "notEmpty"
+                },
+                {
+                  "field": "brokerId",
+                  "op": "eq",
+                  "value": "ctx.user.brokerId"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "savedListing",
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "{ctx.params.id.title}"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "PhotoGallery",
+        "entity": "mediaAsset",
+        "where": {
+          "all": [
+            {
+              "field": "listingId",
+              "op": "eq",
+              "value": "ctx.params.id"
+            },
+            {
+              "field": "reviewStatus",
+              "op": "eq",
+              "value": "APPROVED"
+            }
+          ]
+        }
+      },
+      {
+        "component": "ListingFacts",
+        "entity": "listing",
+        "param": "id"
+      },
+      {
+        "component": "PlotMap",
+        "entity": "boundaryGeometry",
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "of": true,
+          "link": false,
+          "more": true,
+          "title": "Where it is"
+        }
+      },
+      {
+        "component": "TrustContentList",
+        "entity": "trustContent"
+      },
+      {
+        "component": "DocumentList",
+        "entity": "documentSummary",
+        "props": {
+          "mode": "read",
+          "title": "Papers we have seen"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RequestSheet",
+        "entity": "buyerLead"
+      },
+      {
+        "component": "ShareSheet",
+        "entity": "buyerShareEvent"
+      },
+      {
+        "component": "ReportSheet",
+        "entity": "complaint"
+      },
+      {
+        "component": "RequestSheet",
+        "entity": "siteVisit",
+        "where": {
+          "all": [
+            {
+              "field": "listingId",
+              "op": "eq",
+              "value": "ctx.params.id"
+            },
+            {
+              "field": "buyerId",
+              "op": "eq",
+              "value": "ctx.user.id"
+            }
+          ]
+        },
+        "props": {
+          "changes": true
+        }
+      },
+      {
+        "component": "ReportSheet",
+        "entity": "reportIntake",
+        "props": {
+          "records": true
+        }
+      },
+      {
+        "component": "RequestSheet",
+        "entity": "buyerLeadRoutingEvent",
+        "props": {
+          "records": true
+        }
+      },
+      {
+        "component": "DocumentList",
+        "entity": "notifySubscription",
+        "props": {
+          "records": true
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "ListingCards",
+        "entity": "listing",
+        "where": {
+          "all": [
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "VERIFIED"
+            },
+            {
+              "field": "district",
+              "op": "eq",
+              "value": "ctx.params.id.district"
+            }
+          ]
+        },
+        "props": {
+          "skipOwn": true,
+          "max": 3,
+          "title": "More land nearby"
+        }
+      }
+    ]
+  }
+}

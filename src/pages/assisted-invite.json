@@ -1,0 +1,48 @@
+{
+  "id": "assisted-invite",
+  "route": "/invite/:inviteId",
+  "layout": "StepLayout",
+  "title": "You are invited",
+  "access": "public",
+  "parent": "/",
+  "record": {
+    "entity": "invite",
+    "param": "inviteId"
+  },
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false,
+          "language": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "{ctx.params.inviteId.name}, do you want to join BhoomiPe?",
+          "help": "A person of our team invites you. We send a code to your number. Only you can confirm it.",
+          "choices": [
+            {
+              "value": "YES",
+              "label": "Yes, send me the code",
+              "icon": "check"
+            },
+            {
+              "value": "NO",
+              "label": "Not now",
+              "icon": "close",
+              "to": "/welcome"
+            }
+          ],
+          "key_": "answer",
+          "do": "acceptInvite"
+        }
+      }
+    ]
+  }
+}

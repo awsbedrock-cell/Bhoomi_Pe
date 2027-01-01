@@ -1,0 +1,158 @@
+{
+  "id": "access-requests",
+  "route": "/admin/access",
+  "layout": "DeskLayout",
+  "title": "Access requests",
+  "access": "access",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "actions": [
+            {
+              "label": "Ask for a change",
+              "to": "/admin/access/requests/new",
+              "tone": "primary"
+            }
+          ]
+        }
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "permissionChangeRequest",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "PENDING"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Requests",
+              "to": "/admin/access"
+            },
+            {
+              "label": "Roles",
+              "to": "/admin/access/roles"
+            },
+            {
+              "label": "Who may what",
+              "to": "/admin/access/matrix"
+            },
+            {
+              "label": "Review",
+              "to": "/admin/access/review"
+            },
+            {
+              "label": "Incidents",
+              "to": "/admin/access/incidents"
+            },
+            {
+              "label": "Staff log",
+              "to": "/admin/audit"
+            },
+            {
+              "label": "Search the log",
+              "to": "/admin/audit-log"
+            },
+            {
+              "label": "Messages",
+              "to": "/admin/notifications"
+            },
+            {
+              "label": "Use",
+              "to": "/admin/analytics"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "permissionChangeRequest",
+        "fields": [
+          "employeeId",
+          "fromRole",
+          "toRole",
+          "requestedBy",
+          "reason",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/access/requests/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "role",
+        "fields": [
+          "label",
+          "kind",
+          "usedIn",
+          "adminLevel"
+        ],
+        "props": {
+          "title": "Roles",
+          "to": "/admin/access/roles/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "accessIncident",
+        "fields": [
+          "incidentType",
+          "description",
+          "status",
+          "createdAt"
+        ],
+        "where": {
+          "field": "status",
+          "op": "in",
+          "value": [
+            "OPEN",
+            "CONTAINED"
+          ]
+        },
+        "props": {
+          "title": "Open incidents",
+          "to": "/admin/access/incidents/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "rolePermission",
+        "fields": [
+          "roleId",
+          "permissionId",
+          "matrixVersion"
+        ],
+        "props": {
+          "title": "What each role may do"
+        }
+      }
+    ]
+  }
+}

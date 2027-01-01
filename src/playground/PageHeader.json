@@ -1,0 +1,50 @@
+[
+  {
+    "name": "Is this still your number?",
+    "block": {
+      "component": "PageHeader",
+      "props": {
+        "text": "You were away for a long time. We make sure that this number is still yours.",
+        "back": false
+      }
+    }
+  },
+  {
+    "name": "Check your identity",
+    "block": {
+      "component": "PageHeader",
+      "props": {
+        "progress": [
+          "type",
+          "address",
+          "id"
+        ],
+        "at": "id",
+        "text": "We use Aadhaar only to check that you are you."
+      },
+      "entity": "account"
+    }
+  },
+  {
+    "name": "The Aadhaar check did not work",
+    "block": {
+      "component": "PageHeader"
+    }
+  },
+  {
+    "name": "Access incident",
+    "block": {
+      "component": "PageHeader",
+      "entity": "accessIncident",
+      "param": "id",
+      "props": {
+        "title": "{incidentType}",
+        "eyebrow": "Access incident",
+        "status": true
+      }
+    },
+    "params": {
+      "id": "aic-001"
+    }
+  }
+]

@@ -1,0 +1,125 @@
+{
+  "id": "commission-rules",
+  "route": "/admin/brokers/commission-rules",
+  "layout": "DeskLayout",
+  "title": "Commission rules",
+  "access": "brokers",
+  "parent": "/admin/brokers",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "actions": [
+            {
+              "label": "Add a rule",
+              "to": "/admin/brokers/commission-rules/new",
+              "tone": "primary"
+            }
+          ]
+        }
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "commissionRule",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "DRAFT"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " a c t i v e",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "ACTIVE"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Overview",
+              "to": "/admin/brokers"
+            },
+            {
+              "label": "Claims",
+              "to": "/admin/brokers/claims"
+            },
+            {
+              "label": "Disputes",
+              "to": "/admin/brokers/disputes"
+            },
+            {
+              "label": "Deals",
+              "to": "/admin/brokers/deals"
+            },
+            {
+              "label": "Payouts",
+              "to": "/admin/brokers/payouts"
+            },
+            {
+              "label": "Rules",
+              "to": "/admin/brokers/commission-rules"
+            },
+            {
+              "label": "Leads",
+              "to": "/admin/brokers/routing"
+            },
+            {
+              "label": "Shares",
+              "to": "/admin/brokers/shares"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/brokers/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "commissionRule",
+        "fields": [
+          "name",
+          "scope",
+          "scopeValue",
+          "termsVetted",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/brokers/commission-rules/{id}",
+          "columns": [
+            "name",
+            "scope",
+            "scopeValue",
+            "formula",
+            "termsVetted",
+            "status"
+          ]
+        }
+      }
+    ]
+  }
+}

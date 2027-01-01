@@ -12,7 +12,10 @@
     "ios": { "bundleIdentifier": "in.bhoomipe.app", "supportsTablet": true },
     "android": { "package": "in.bhoomipe.app" },
     "web": { "bundler": "metro", "output": "single", "favicon": "./assets/icon.png" },
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      ["expo-image-picker", { "cameraPermission": "BhoomiPe takes photos of the land you list or visit.", "photosPermission": "BhoomiPe adds photos of the land from your gallery." }]
+    ],
     "experiments": { "typedRoutes": false, "tsconfigPaths": true }
   }
 }

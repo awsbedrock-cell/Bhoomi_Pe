@@ -1,0 +1,34 @@
+{
+  "id": "phone-number-changed",
+  "route": "/account/phone/done",
+  "layout": "StepLayout",
+  "title": "Your number is changed",
+  "access": "buyer",
+  "parent": "/account/phone",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "account",
+        "props": {
+          "title": "From now on, sign in with your new number",
+          "text": "We also told your old number, so nobody can change it without you.",
+          "actions": [
+            {
+              "label": "Back to my profile",
+              "to": "/account"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

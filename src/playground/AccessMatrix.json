@@ -1,0 +1,9 @@
+[
+  {
+    "name": "Who may do what",
+    "block": {
+      "component": "AccessMatrix",
+      "entity": "role"
+    }
+  }
+]

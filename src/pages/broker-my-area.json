@@ -1,0 +1,50 @@
+{
+  "id": "broker-my-area",
+  "route": "/broker/area",
+  "layout": "DetailLayout",
+  "title": "Where I work",
+  "access": "broker",
+  "parent": "/broker",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "geography",
+        "props": {
+          "text": "You get buyers from these places only."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityForm",
+        "entity": "broker",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.user.brokerId"
+        },
+        "props": {
+          "edit": "first",
+          "ask": [
+            {
+              "key": "operatingDistricts",
+              "label": "Districts",
+              "required": true
+            },
+            {
+              "key": "pincodes",
+              "label": "PIN codes (optional)",
+              "input": "text"
+            },
+            {
+              "key": "languages",
+              "label": "Languages you speak"
+            }
+          ],
+          "do": "saveBrokerArea"
+        }
+      }
+    ]
+  }
+}

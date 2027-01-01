@@ -1,0 +1,100 @@
+{
+  "id": "admin-monitoring-areas",
+  "route": "/admin/monitoring/areas",
+  "layout": "DeskLayout",
+  "title": "Areas we monitor",
+  "access": "monitoring",
+  "parent": "/admin/monitoring",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "monitoringServiceArea",
+        "props": {
+          "cards": [
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Plans",
+              "to": "/admin/monitoring"
+            },
+            {
+              "label": "To review",
+              "to": "/admin/field-reports"
+            },
+            {
+              "label": "Reports",
+              "to": "/admin/monitoring/reports"
+            },
+            {
+              "label": "Alerts",
+              "to": "/admin/monitoring/alerts"
+            },
+            {
+              "label": "Visits",
+              "to": "/admin/monitoring/tasks"
+            },
+            {
+              "label": "Areas",
+              "to": "/admin/monitoring/areas"
+            },
+            {
+              "label": "Plan types",
+              "to": "/admin/monitoring/plan-catalog"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/monitoring/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "monitoringServiceArea",
+        "fields": [
+          "districtId",
+          "talukaId",
+          "serviceable",
+          "effectiveFrom"
+        ],
+        "props": {
+          "to": "/admin/monitoring/areas/{id}",
+          "create": {
+            "label": "Add an area",
+            "do": "create",
+            "ask": [
+              {
+                "key": "districtId",
+                "required": true
+              },
+              "talukaId",
+              "serviceable",
+              {
+                "key": "effectiveFrom",
+                "required": true
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

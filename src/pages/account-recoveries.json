@@ -1,0 +1,133 @@
+{
+  "id": "account-recoveries",
+  "route": "/admin/recoveries",
+  "layout": "DeskLayout",
+  "title": "Account recoveries",
+  "access": "support",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "account",
+        "where": {
+          "field": "recoveryRequestedAt",
+          "op": "notEmpty"
+        },
+        "props": {
+          "cards": [
+            {
+              "label": " a c t i v e",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "ACTIVE"
+              }
+            },
+            {
+              "label": " i n v i t a t i o n  p e n d i n g",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "INVITATION_PENDING"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Employees",
+              "to": "/admin/employees"
+            },
+            {
+              "label": "Approvals",
+              "to": "/admin/approvals"
+            },
+            {
+              "label": "Field agents",
+              "to": "/admin/field-agents"
+            },
+            {
+              "label": "Customers",
+              "to": "/admin/accounts"
+            },
+            {
+              "label": "Lost numbers",
+              "to": "/admin/recoveries"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "account",
+        "fields": [
+          "name",
+          "recoveryNewMobile",
+          "recoveryReason",
+          "recoveryRequestedAt",
+          "status"
+        ],
+        "where": {
+          "field": "recoveryRequestedAt",
+          "op": "notEmpty"
+        },
+        "props": {
+          "to": "/admin/recoveries/{id}",
+          "empty": {
+            "title": "No lost numbers now"
+          },
+          "columns": [
+            "name",
+            "mobileDisplay",
+            "recoveryNewMobile",
+            "recoveryReason",
+            "recoveryRequestedAt",
+            "status"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "auditLog",
+        "fields": [
+          "action",
+          "actorLabel",
+          "actorRole",
+          "targetId",
+          "result",
+          "detail",
+          "createdAt"
+        ],
+        "where": {
+          "field": "action",
+          "op": "in",
+          "value": [
+            "account.recover",
+            "account.phone_changed",
+            "account.recovery_requested"
+          ]
+        },
+        "props": {
+          "title": "Numbers moved"
+        }
+      }
+    ]
+  }
+}

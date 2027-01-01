@@ -1,0 +1,98 @@
+{
+  "id": "admin-boundary-media",
+  "route": "/admin/boundary/media",
+  "layout": "DeskLayout",
+  "title": "Photos to check",
+  "access": "boundary",
+  "parent": "/admin/boundary",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "mediaAsset",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "reviewStatus",
+                "op": "in",
+                "value": [
+                  "PENDING"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " a p p r o v e d",
+              "where": {
+                "field": "reviewStatus",
+                "op": "eq",
+                "value": "APPROVED"
+              }
+            },
+            {
+              "label": " r e j e c t e d",
+              "where": {
+                "field": "reviewStatus",
+                "op": "eq",
+                "value": "REJECTED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Boundaries",
+              "to": "/admin/boundary"
+            },
+            {
+              "label": "Photos",
+              "to": "/admin/boundary/media"
+            },
+            {
+              "label": "Field checks",
+              "to": "/field/checks"
+            },
+            {
+              "label": "To check",
+              "to": "/admin/verification"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "mediaAsset",
+        "fields": [
+          "caption",
+          "listingId",
+          "mediaType",
+          "view",
+          "hasGeoTag",
+          "reviewStatus"
+        ],
+        "props": {
+          "to": "/admin/boundary/media/{id}",
+          "steps": true
+        }
+      }
+    ]
+  }
+}

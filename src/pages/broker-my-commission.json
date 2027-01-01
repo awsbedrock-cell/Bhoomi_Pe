@@ -1,0 +1,44 @@
+{
+  "id": "broker-my-commission",
+  "route": "/broker/payouts",
+  "layout": "DeskLayout",
+  "title": "My commission",
+  "access": "broker",
+  "parent": "/broker/work",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "deal"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "commissionPayout",
+        "props": {
+          "text": "Amounts are agreed in your contract. Here you see how far each payment is."
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "commissionPayout",
+        "fields": [
+          "dealId",
+          "status"
+        ],
+        "where": {
+          "field": "brokerId",
+          "op": "eq",
+          "value": "ctx.user.brokerId"
+        },
+        "props": {
+          "empty": {
+            "title": "No commission yet",
+            "text": "It starts when a buyer books."
+          }
+        }
+      }
+    ]
+  }
+}

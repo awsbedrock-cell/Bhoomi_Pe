@@ -1,0 +1,110 @@
+{
+  "id": "operations-desk",
+  "route": "/admin",
+  "layout": "DeskLayout",
+  "title": "Operations desk",
+  "access": "adminOverview",
+  "parent": "/staff",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "Every staff tool, in one place."
+        }
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "props": {
+          "cards": [
+            {
+              "label": "Land to check",
+              "entity": "listing",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "SUBMITTED",
+                  "UNDER_REVIEW",
+                  "PENDING_INFO",
+                  "HOLD"
+                ]
+              },
+              "to": "/admin/verification",
+              "tone": "warning"
+            },
+            {
+              "label": "Open complaints",
+              "entity": "complaint",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "OPEN",
+                  "PENDING_ACTION",
+                  "ESCALATED",
+                  "REOPENED"
+                ]
+              },
+              "to": "/admin/complaints",
+              "tone": "danger"
+            },
+            {
+              "label": "Visits to plan",
+              "entity": "siteVisit",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "REQUESTED",
+                  "PENDING_READINESS"
+                ]
+              },
+              "to": "/admin/site-visits"
+            },
+            {
+              "label": "Calls to make",
+              "entity": "buyerLead",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "ROUTED"
+              },
+              "to": "/admin/buyer-requests"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "DeskTiles"
+      },
+      {
+        "component": "EntityTable",
+        "props": {
+          "of": "listing",
+          "columns": [
+            "title",
+            "district",
+            "status"
+          ],
+          "only": {
+            "field": "status",
+            "op": "in",
+            "value": [
+              "SUBMITTED",
+              "UNDER_REVIEW",
+              "PENDING_INFO",
+              "HOLD"
+            ]
+          },
+          "title": "Land waiting for a decision",
+          "to": "/admin/verification/{id}"
+        }
+      }
+    ]
+  }
+}

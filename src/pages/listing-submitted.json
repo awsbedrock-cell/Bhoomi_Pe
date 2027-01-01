@@ -1,0 +1,104 @@
+{
+  "id": "listing-submitted",
+  "route": "/seller/listings/:id/submitted",
+  "layout": "StepLayout",
+  "title": "Your land is sent",
+  "access": "lister",
+  "parent": "/seller/listings",
+  "record": {
+    "entity": "listing",
+    "param": "id",
+    "mine": {
+      "any": [
+        {
+          "all": [
+            {
+              "field": "sellerId",
+              "op": "notEmpty"
+            },
+            {
+              "field": "sellerId",
+              "op": "eq",
+              "value": "ctx.user.sellerId"
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "field": "brokerId",
+              "op": "notEmpty"
+            },
+            {
+              "field": "brokerId",
+              "op": "eq",
+              "value": "ctx.user.brokerId"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "listing",
+        "param": "id",
+        "props": {
+          "title": "Your listing number is {listingId}",
+          "text": "{title}",
+          "points": [
+            "We check your papers, the place and the photos.",
+            "If something is missing, we ask you here and by message.",
+            "It goes live when everything is right and your identity is approved."
+          ],
+          "actions": [
+            {
+              "label": "See how it goes",
+              "to": "/seller/listings/{id}"
+            },
+            {
+              "label": "Add papers",
+              "to": "/seller/documents"
+            }
+          ]
+        }
+      },
+      {
+        "component": "ResultMessage",
+        "entity": "kycReview",
+        "props": {
+          "tone": "warning",
+          "title": "One thing is open: your identity",
+          "text": "Your land cannot go live before the Aadhaar check is approved.",
+          "show": {
+            "field": "ctx.user.sellerId.kycStatus",
+            "op": "in",
+            "value": [
+              "KYC_PENDING",
+              "KYC_REJECTED",
+              "KYC_HOLD",
+              "OWNER_CONFIRMATION_PENDING"
+            ]
+          },
+          "pointsTitle": "What to do",
+          "actions": [
+            {
+              "label": "Do the Aadhaar check",
+              "to": "/seller/id-check"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

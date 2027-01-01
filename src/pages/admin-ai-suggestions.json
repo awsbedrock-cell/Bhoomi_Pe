@@ -1,0 +1,90 @@
+{
+  "id": "admin-ai-suggestions",
+  "route": "/admin/ai/suggestions",
+  "layout": "DeskLayout",
+  "title": "AI hints",
+  "access": "ai",
+  "parent": "/admin/ai",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "aiSuggestion",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "state",
+                "op": "in",
+                "value": [
+                  "READY",
+                  "CONFLICTING"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " c o n f l i c t i n g  s i g n a l s",
+              "where": {
+                "field": "state",
+                "op": "eq",
+                "value": "CONFLICTING_SIGNALS"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Rules",
+              "to": "/admin/ai"
+            },
+            {
+              "label": "Hints",
+              "to": "/admin/ai/suggestions"
+            },
+            {
+              "label": "Hidden",
+              "to": "/admin/ai/suppressions"
+            },
+            {
+              "label": "Problems",
+              "to": "/admin/ai/incidents"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "aiSuggestion",
+        "fields": [
+          "suggestionType",
+          "listingId",
+          "surface",
+          "distinctSourceFamilies",
+          "state",
+          "reviewerAction"
+        ],
+        "props": {
+          "to": "/admin/ai/suggestions/{id}"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "id": "broker-share-a-plot",
+  "route": "/broker/share",
+  "layout": "DeskLayout",
+  "title": "Share land",
+  "access": "broker",
+  "parent": "/broker/work",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "broker",
+        "props": {
+          "text": "Your link counts for you when somebody opens it."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "brokerShareClickEvent",
+        "props": {
+          "tone": "warning",
+          "title": "Your broker profile is not open yet",
+          "text": "You can look around. Recording and sharing open when your identity is approved.",
+          "show": {
+            "field": "ctx.user.brokerId.status",
+            "op": "nin",
+            "value": [
+              "KYC_APPROVED"
+            ]
+          },
+          "action": {
+            "label": "See my broker page",
+            "to": "/broker"
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "brokerShareClickEvent",
+        "props": {
+          "text": "Only public details go out: no owner, no papers, no exact place."
+        }
+      },
+      {
+        "component": "ShareSheet",
+        "entity": "brokerShareEvent",
+        "props": {
+          "broker": true
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "brokerShareEvent",
+        "fields": [
+          "listingId",
+          "channel",
+          "contactName",
+          "messageStatus",
+          "clicks"
+        ],
+        "where": {
+          "field": "brokerId",
+          "op": "eq",
+          "value": "ctx.user.brokerId"
+        },
+        "props": {
+          "title": "What you shared",
+          "empty": {
+            "title": "Nothing shared yet",
+            "text": "Pick a land above and send it to somebody."
+          },
+          "rowActions": [
+            {
+              "label": "Send it now",
+              "do": "sendApproved",
+              "show": {
+                "field": "messageStatus",
+                "op": "eq",
+                "value": "APPROVED"
+              }
+            }
+          ],
+          "columns": [
+            "listingId",
+            "channel",
+            "contactName",
+            "messageStatus",
+            "clicks",
+            "createdAt"
+          ]
+        }
+      },
+      {
+        "component": "ListingCards",
+        "entity": "listing",
+        "where": {
+          "field": "status",
+          "op": "eq",
+          "value": "VERIFIED"
+        },
+        "props": {
+          "max": 6,
+          "title": "Land you can share",
+          "save": false
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "id": "saved-plots",
+  "route": "/buyer/saved",
+  "layout": "BrowseLayout",
+  "title": "Saved land",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "savedListing",
+        "props": {
+          "title": "Saved on this phone only",
+          "text": "Sign in to keep your saved land on every phone.",
+          "show": {
+            "field": "ctx.user.isGuest",
+            "op": "eq",
+            "value": true
+          },
+          "action": {
+            "label": "Sign in",
+            "do": "signInFirst"
+          }
+        }
+      },
+      {
+        "component": "ListingCards",
+        "entity": "savedListing",
+        "props": {
+          "via": "listingId",
+          "mine": true,
+          "empty": {
+            "title": "Nothing saved yet",
+            "text": "Tap the heart on a land to keep it here."
+          }
+        }
+      },
+      {
+        "component": "ListingCards",
+        "entity": "listing",
+        "where": {
+          "field": "status",
+          "op": "eq",
+          "value": "VERIFIED"
+        },
+        "props": {
+          "max": 3,
+          "title": "You may like"
+        }
+      }
+    ]
+  }
+}

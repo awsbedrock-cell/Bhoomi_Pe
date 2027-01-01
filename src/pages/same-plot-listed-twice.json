@@ -1,0 +1,36 @@
+{
+  "id": "same-plot-listed-twice",
+  "route": "/seller/listings/duplicate",
+  "layout": "StepLayout",
+  "title": "You listed this land before",
+  "access": "lister",
+  "parent": "/seller/listings",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "listing",
+        "props": {
+          "tone": "warning",
+          "title": "One plot can be listed once",
+          "text": "You have a listing with the same plot number. Open it to change it, or correct the plot number in the form.",
+          "actions": [
+            {
+              "label": "Open my listing",
+              "do": "openSame"
+            },
+            {
+              "label": "Correct the plot number",
+              "to": "/seller/listings/new/plot"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

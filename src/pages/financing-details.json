@@ -1,0 +1,119 @@
+{
+  "id": "financing-details",
+  "route": "/buyer/financing",
+  "layout": "DetailLayout",
+  "title": "Help with money",
+  "access": "buyer",
+  "parent": "/buyer/activity",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "All of this is optional. It makes the call with support shorter."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "buyerLead",
+        "where": {
+          "all": [
+            {
+              "field": "mobile",
+              "op": "eq",
+              "value": "ctx.user.mobile"
+            },
+            {
+              "field": "actionType",
+              "op": "eq",
+              "value": "FINANCING"
+            }
+          ]
+        },
+        "props": {
+          "title": "BhoomiPe gives no loans",
+          "text": "We share nothing with a bank unless you say yes.",
+          "when": "always"
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "financingNeed",
+        "where": {
+          "field": "leadId.mobile",
+          "op": "eq",
+          "value": "ctx.user.mobile"
+        },
+        "props": {
+          "edit": "first",
+          "ask": [
+            {
+              "key": "leadId",
+              "label": "Which request is it about?",
+              "input": "select",
+              "required": true
+            },
+            {
+              "key": "needSignal",
+              "label": "Do you need a loan?",
+              "input": "choice"
+            },
+            {
+              "key": "budget",
+              "label": "Your budget",
+              "input": "money"
+            },
+            {
+              "key": "ownContribution",
+              "label": "Your own money",
+              "input": "money"
+            },
+            {
+              "key": "checklistHave",
+              "label": "Papers you have"
+            },
+            {
+              "key": "propertyPapers",
+              "label": "Papers of the land",
+              "input": "choice"
+            }
+          ],
+          "do": "saveFinancing",
+          "label": "Save"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "financingNeed",
+        "fields": [
+          "listingId",
+          "needSignal",
+          "budget",
+          "ownContribution",
+          "status"
+        ],
+        "where": {
+          "field": "leadId.mobile",
+          "op": "eq",
+          "value": "ctx.user.mobile"
+        },
+        "props": {
+          "title": "What you told us",
+          "empty": {
+            "title": "Nothing saved yet"
+          },
+          "columns": [
+            "listingId",
+            "needSignal",
+            "budget",
+            "ownContribution",
+            "loanGapLabel",
+            "status"
+          ]
+        }
+      }
+    ]
+  }
+}

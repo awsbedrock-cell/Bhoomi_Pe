@@ -1,0 +1,13 @@
+[
+  {
+    "name": "A question",
+    "block": {
+      "component": "Modal",
+      "props": {
+        "still": true,
+        "title": "Withdraw this listing?",
+        "text": "Buyers will not see it any more."
+      }
+    }
+  }
+]

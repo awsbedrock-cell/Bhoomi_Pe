@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Main",
+    "block": {
+      "component": "Button",
+      "props": {
+        "label": "See this land",
+        "icon": "search"
+      }
+    }
+  },
+  {
+    "name": "Second",
+    "block": {
+      "component": "Button",
+      "props": {
+        "label": "Ask for a visit",
+        "tone": "secondary"
+      }
+    }
+  },
+  {
+    "name": "Danger",
+    "block": {
+      "component": "Button",
+      "props": {
+        "label": "Log out",
+        "tone": "danger"
+      }
+    }
+  },
+  {
+    "name": "Quiet",
+    "block": {
+      "component": "Button",
+      "props": {
+        "label": "Cancel",
+        "tone": "ghost"
+      }
+    }
+  },
+  {
+    "name": "Not possible now",
+    "block": {
+      "component": "Button",
+      "props": {
+        "label": "Send",
+        "disabled": true
+      }
+    }
+  }
+]

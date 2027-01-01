@@ -1,0 +1,46 @@
+{
+  "id": "site-visit-settings",
+  "route": "/admin/site-visits/settings",
+  "layout": "DeskLayout",
+  "title": "Site visit settings",
+  "access": "settings",
+  "parent": "/admin/site-visits",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "appSetting",
+        "props": {
+          "text": "Visits get a flag after this many hours, so nobody forgets them."
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "appSetting",
+        "props": {
+          "edit": "first",
+          "ask": [
+            {
+              "key": "visitUnconfirmedFlagHours",
+              "label": "Hours before the visit, when it is not confirmed",
+              "input": "number",
+              "required": true
+            },
+            {
+              "key": "visitNoOutcomeFlagHours",
+              "label": "Hours after the visit, when no result is written",
+              "input": "number",
+              "required": true
+            }
+          ],
+          "label": "Save"
+        }
+      }
+    ]
+  }
+}

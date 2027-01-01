@@ -1,0 +1,51 @@
+{
+  "id": "seller-address",
+  "route": "/sell/address",
+  "layout": "StepLayout",
+  "title": "Your address",
+  "access": "buyer",
+  "parent": "/sell/seller-type",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "progress": [
+            "type",
+            "address",
+            "id"
+          ],
+          "at": "address"
+        },
+        "entity": "account"
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "seller",
+        "props": {
+          "question": "Where do you live?",
+          "help": "Only our team sees this. Buyers never do.",
+          "ask": [
+            {
+              "key": "district",
+              "label": "District",
+              "input": "select",
+              "required": true
+            },
+            {
+              "key": "address",
+              "label": "Village or street, and PIN code",
+              "input": "textarea",
+              "required": true,
+              "max": 300
+            }
+          ],
+          "do": "sellerAddress",
+          "keep": false
+        }
+      }
+    ]
+  }
+}

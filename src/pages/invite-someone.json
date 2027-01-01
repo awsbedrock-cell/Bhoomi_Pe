@@ -1,0 +1,85 @@
+{
+  "id": "invite-someone",
+  "route": "/invite/new",
+  "layout": "StepLayout",
+  "title": "Invite a person",
+  "access": "invite",
+  "parent": "/staff",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "You help, they decide: the person confirms on their own phone."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "Who do you want to invite?",
+          "ask": [
+            {
+              "key": "name",
+              "label": "Their name",
+              "input": "text",
+              "required": true,
+              "max": 80
+            },
+            {
+              "key": "mobile",
+              "label": "Their mobile number",
+              "input": "phone",
+              "required": true
+            },
+            {
+              "key": "journey",
+              "label": "What do they want to do?",
+              "input": "choice",
+              "required": true,
+              "options": [
+                {
+                  "value": "BUYER",
+                  "label": "Buy land"
+                },
+                {
+                  "value": "SELLER",
+                  "label": "Sell land"
+                },
+                {
+                  "value": "BROKER",
+                  "label": "Work as a broker"
+                }
+              ]
+            },
+            {
+              "key": "channel",
+              "label": "Send it by",
+              "input": "choice",
+              "required": true,
+              "options": [
+                {
+                  "value": "SMS",
+                  "label": "SMS"
+                },
+                {
+                  "value": "WHATSAPP",
+                  "label": "WhatsApp"
+                }
+              ]
+            }
+          ],
+          "start": {
+            "channel": "SMS"
+          },
+          "do": "invite",
+          "to": "/invite/{id}/sent",
+          "submit": "Send the invitation",
+          "keep": false
+        }
+      }
+    ]
+  }
+}

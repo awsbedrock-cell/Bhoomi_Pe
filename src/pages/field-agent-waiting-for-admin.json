@@ -1,0 +1,39 @@
+{
+  "id": "field-agent-waiting-for-admin",
+  "route": "/field-agent/waiting",
+  "layout": "StepLayout",
+  "title": "We are checking your request",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "account",
+        "props": {
+          "tone": "info",
+          "title": "An Admin checks your request",
+          "text": "You cannot open anything before that. We send you an SMS.",
+          "actions": [
+            {
+              "label": "Is it decided?",
+              "do": "agentStatus"
+            },
+            {
+              "label": "Look at land",
+              "to": "/"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

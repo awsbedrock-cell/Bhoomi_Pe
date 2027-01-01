@@ -1,0 +1,77 @@
+{
+  "id": "admin-site-visits-changes",
+  "route": "/admin/site-visits/changes",
+  "layout": "DeskLayout",
+  "title": "Visit changes asked for",
+  "access": "siteVisits",
+  "parent": "/admin/site-visits",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "siteVisitChangeRequest",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "OPEN"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Visits",
+              "to": "/admin/site-visits"
+            },
+            {
+              "label": "Changes",
+              "to": "/admin/site-visits/changes"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/site-visits/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "siteVisitChangeRequest",
+        "fields": [
+          "visitId",
+          "kind",
+          "preferredSlot",
+          "reason",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/site-visits/changes/{id}",
+          "steps": true
+        }
+      }
+    ]
+  }
+}

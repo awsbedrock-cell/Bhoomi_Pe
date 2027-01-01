@@ -1,0 +1,107 @@
+{
+  "id": "field-report",
+  "route": "/buyer/monitoring/reports/:id",
+  "layout": "DetailLayout",
+  "title": "Visit report",
+  "access": "buyer",
+  "parent": "/buyer/monitoring",
+  "record": {
+    "entity": "fieldReport",
+    "param": "id",
+    "mine": {
+      "all": [
+        {
+          "field": "adminStatus",
+          "op": "eq",
+          "value": "APPROVED"
+        },
+        {
+          "field": "subscriptionId.ownerUserId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        }
+      ]
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "fieldReport",
+        "param": "id",
+        "props": {
+          "title": "Visit on {visitDate}",
+          "text": "{listingId}"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "fieldReport",
+        "param": "id",
+        "props": {
+          "text": "This is what our field person saw on that day. It is not a survey and not legal proof."
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "fieldReport",
+        "fields": [
+          "reportKind",
+          "visitDate",
+          "summary",
+          "boundaryWalkOutcome",
+          "geoCheck"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "PhotoGallery",
+        "entity": "fieldReportPhoto",
+        "where": {
+          "field": "reportId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Photos",
+          "empty": "No photos in this report."
+        }
+      },
+      {
+        "component": "PlotMap",
+        "entity": "fieldReport",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "of": true,
+          "link": false
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "EntityForm",
+        "entity": "recheckRequest",
+        "props": {
+          "title": "Something not clear?",
+          "do": "recheckHere",
+          "label": "Ask for a new check",
+          "ask": [
+            {
+              "key": "note",
+              "label": "What should we look at again?",
+              "input": "textarea",
+              "required": true,
+              "max": 500
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "id": "buyer-document-requests",
+  "route": "/buyer/document-requests",
+  "layout": "DeskLayout",
+  "title": "My paper requests",
+  "access": "buyer",
+  "parent": "/buyer/activity",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "Papers you asked to read."
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "All",
+              "to": "/buyer/activity"
+            },
+            {
+              "label": "Visits",
+              "to": "/buyer/visits"
+            },
+            {
+              "label": "Papers",
+              "to": "/buyer/document-requests"
+            },
+            {
+              "label": "Payments",
+              "to": "/buyer/payments"
+            },
+            {
+              "label": "Deals",
+              "to": "/buyer/deals"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "documentAccessRequest",
+        "fields": [
+          "docId",
+          "listingId",
+          "status",
+          "expiresAt"
+        ],
+        "where": {
+          "field": "buyerId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "to": "/buyer/document-requests/{id}",
+          "empty": {
+            "title": "No papers asked for yet",
+            "text": "Ask on the page of a land."
+          }
+        }
+      }
+    ]
+  }
+}

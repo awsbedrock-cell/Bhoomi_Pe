@@ -1,0 +1,92 @@
+{
+  "id": "review-a-monitoring-report",
+  "route": "/admin/monitoring/reports/:id",
+  "layout": "DetailLayout",
+  "title": "Review a monitoring report",
+  "access": "monitoring",
+  "parent": "/admin/monitoring/reports",
+  "record": {
+    "entity": "fieldReport",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "fieldReport",
+        "param": "id",
+        "props": {
+          "title": "{visitDate}",
+          "eyebrow": "Review a monitoring report",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "fieldReport",
+        "param": "id",
+        "props": {
+          "steps": [
+            "PENDING",
+            "APPROVED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "fieldReport",
+        "fields": [
+          "listingId",
+          "reportKind",
+          "visitDate",
+          "reportedBy",
+          "statusFlags",
+          "geoCheck",
+          "boundaryWalkOutcome",
+          "siteCheckOutcome",
+          "fieldNotes",
+          "summary",
+          "rejectReason"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "fieldReportPhoto",
+        "fields": [
+          "capturedAt",
+          "geoLat",
+          "geoLng"
+        ],
+        "where": {
+          "field": "reportId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Photos"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "fieldReport",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "monitoringAuditLog",
+        "where": {
+          "field": "targetId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

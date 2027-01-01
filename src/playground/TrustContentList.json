@@ -1,0 +1,25 @@
+[
+  {
+    "name": "What the buyer sees",
+    "block": {
+      "component": "TrustContentList",
+      "entity": "trustContent",
+      "props": {
+        "of": "buyer"
+      }
+    },
+    "params": {
+      "id": "acc-001"
+    }
+  },
+  {
+    "name": "Land details",
+    "block": {
+      "component": "TrustContentList",
+      "entity": "trustContent"
+    },
+    "params": {
+      "id": "lst-001"
+    }
+  }
+]

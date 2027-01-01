@@ -1,0 +1,115 @@
+{
+  "id": "broker-settings",
+  "route": "/admin/brokers/settings",
+  "layout": "DeskLayout",
+  "title": "Broker settings",
+  "access": "brokers",
+  "parent": "/admin/brokers",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "Decides how fast a broker must answer and who gets the next buyer."
+        }
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "props": {
+          "cards": [
+            {
+              "label": "Approved brokers",
+              "entity": "broker",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "KYC_APPROVED"
+              },
+              "to": "/admin/kyc/brokers"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Overview",
+              "to": "/admin/brokers"
+            },
+            {
+              "label": "Claims",
+              "to": "/admin/brokers/claims"
+            },
+            {
+              "label": "Disputes",
+              "to": "/admin/brokers/disputes"
+            },
+            {
+              "label": "Deals",
+              "to": "/admin/brokers/deals"
+            },
+            {
+              "label": "Payouts",
+              "to": "/admin/brokers/payouts"
+            },
+            {
+              "label": "Rules",
+              "to": "/admin/brokers/commission-rules"
+            },
+            {
+              "label": "Leads",
+              "to": "/admin/brokers/routing"
+            },
+            {
+              "label": "Shares",
+              "to": "/admin/brokers/shares"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/brokers/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "props": {
+          "of": "routingSetting",
+          "columns": [
+            "responseHours",
+            "dayStartHour",
+            "dayEndHour",
+            "weightResponse",
+            "weightClosure",
+            "weightRating"
+          ],
+          "rowActions": [
+            {
+              "label": "Change",
+              "do": "update",
+              "ask": [
+                "responseHours",
+                "dayStartHour",
+                "dayEndHour",
+                "weightResponse",
+                "weightClosure",
+                "weightRating",
+                "neutralResponseHours",
+                "neutralClosurePercent",
+                "neutralRating"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

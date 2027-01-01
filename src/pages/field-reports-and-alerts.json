@@ -1,0 +1,129 @@
+{
+  "id": "field-reports-and-alerts",
+  "route": "/admin/field-reports",
+  "layout": "DeskLayout",
+  "title": "Field reports and alerts",
+  "access": "monitoring",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "fieldReport",
+        "where": {
+          "field": "adminStatus",
+          "op": "eq",
+          "value": "PENDING"
+        },
+        "props": {
+          "cards": [
+            {
+              "label": "Reports waiting",
+              "tone": "warning"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Plans",
+              "to": "/admin/monitoring"
+            },
+            {
+              "label": "To review",
+              "to": "/admin/field-reports"
+            },
+            {
+              "label": "Reports",
+              "to": "/admin/monitoring/reports"
+            },
+            {
+              "label": "Alerts",
+              "to": "/admin/monitoring/alerts"
+            },
+            {
+              "label": "Visits",
+              "to": "/admin/monitoring/tasks"
+            },
+            {
+              "label": "Areas",
+              "to": "/admin/monitoring/areas"
+            },
+            {
+              "label": "Plan types",
+              "to": "/admin/monitoring/plan-catalog"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/monitoring/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "fieldReport",
+        "fields": [
+          "listingId",
+          "reportKind",
+          "visitDate",
+          "reportedBy",
+          "statusFlags",
+          "geoCheck",
+          "adminStatus"
+        ],
+        "where": {
+          "field": "adminStatus",
+          "op": "eq",
+          "value": "PENDING"
+        },
+        "props": {
+          "to": "/admin/monitoring/reports/{id}",
+          "sort": "visitDate",
+          "title": "Reports to review",
+          "empty": {
+            "title": "All reports are reviewed"
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "encroachmentAlert",
+        "fields": [
+          "listingId",
+          "urgent",
+          "reviewStatus",
+          "sourceReportId",
+          "createdAt"
+        ],
+        "where": {
+          "field": "reviewStatus",
+          "op": "in",
+          "value": [
+            "PENDING",
+            "SUSPECTED"
+          ]
+        },
+        "props": {
+          "title": "Alerts to decide",
+          "to": "/admin/monitoring/alerts/{id}",
+          "empty": {
+            "title": "No open alerts"
+          }
+        }
+      }
+    ]
+  }
+}

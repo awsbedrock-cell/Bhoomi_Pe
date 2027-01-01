@@ -1,0 +1,178 @@
+{
+  "id": "review-a-boundary-and-photos",
+  "route": "/admin/boundary/:id",
+  "layout": "DetailLayout",
+  "title": "Review a boundary and photos",
+  "access": "boundary",
+  "parent": "/admin/boundary",
+  "record": {
+    "entity": "boundaryGeometry",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "boundaryGeometry",
+        "param": "id",
+        "props": {
+          "title": "{listingId}",
+          "eyebrow": "Check the line and the photos",
+          "text": "{confidenceLabel}"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "PlotMap",
+        "entity": "boundaryGeometry",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "of": true,
+          "link": false,
+          "title": "The line"
+        }
+      },
+      {
+        "component": "PhotoGallery",
+        "entity": "mediaAsset",
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id.listingId"
+        },
+        "props": {
+          "title": "Photos",
+          "empty": "No photos yet."
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "boundaryGeometry",
+        "param": "id",
+        "props": {
+          "title": "What do you decide about the line?",
+          "label": "Save",
+          "ask": [
+            "confidenceLevel",
+            "source",
+            "mismatchSeverity",
+            "documentMapUnclear",
+            "displayApproved",
+            "verifierNote"
+          ]
+        }
+      },
+      {
+        "component": "PlotMap",
+        "entity": "boundaryOverlapFlag",
+        "props": {
+          "records": true
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "listing",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.listingId"
+        },
+        "props": {
+          "steps": false,
+          "actions": [
+            {
+              "label": "Ask the field team to look",
+              "do": "askFieldCheck",
+              "of": "fieldCheckTask",
+              "ask": [
+                {
+                  "key": "reason",
+                  "label": "Why?",
+                  "input": "choice",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "RAISE_CONFIDENCE",
+                      "label": "The line must be surer"
+                    },
+                    {
+                      "value": "DOCUMENT_MAP_UNCLEAR",
+                      "label": "The map in the paper is not clear"
+                    },
+                    {
+                      "value": "OVERLAP_SUSPECTED",
+                      "label": "It may cross another plot"
+                    },
+                    {
+                      "value": "MEDIA_GEO_MISMATCH",
+                      "label": "The photos come from another place"
+                    }
+                  ]
+                },
+                {
+                  "key": "note",
+                  "label": "What should they look at?",
+                  "input": "textarea",
+                  "max": 500
+                }
+              ]
+            },
+            {
+              "label": "Check the land",
+              "to": "/admin/verification/{id}"
+            }
+          ]
+        }
+      },
+      {
+        "component": "RecordActions",
+        "entity": "listingDocument",
+        "where": {
+          "all": [
+            {
+              "field": "listingId",
+              "op": "eq",
+              "value": "ctx.params.id.listingId"
+            },
+            {
+              "field": "documentType",
+              "op": "eq",
+              "value": "ROR"
+            }
+          ]
+        },
+        "props": {
+          "steps": false,
+          "none": "No ROR yet.",
+          "actions": [
+            {
+              "label": "Open the ROR",
+              "to": "/admin/documents/{id}"
+            }
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "fieldCheckTask",
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id.listingId"
+        },
+        "props": {
+          "title": "Field checks"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "id": "change-a-broker-deal",
+  "route": "/admin/brokers/deals/:id",
+  "layout": "DetailLayout",
+  "title": "Change a broker deal",
+  "access": "brokers",
+  "parent": "/admin/brokers/deals",
+  "record": {
+    "entity": "deal",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "deal",
+        "param": "id",
+        "props": {
+          "title": "{listingId}",
+          "eyebrow": "Change a broker deal",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "deal",
+        "param": "id",
+        "props": {
+          "steps": [
+            "LEAD",
+            "VISIT_REQUESTED",
+            "VISIT_COMPLETED",
+            "NEGOTIATION",
+            "BOOKING"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "deal",
+        "fields": [
+          "listingId",
+          "brokerId",
+          "stage",
+          "status",
+          "commissionStatus",
+          "blockerCategory",
+          "attributionClaimId",
+          "internalNotes",
+          "lastUpdatedByAdminId"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "listingId",
+            "brokerId",
+            "stage",
+            "status",
+            "commissionStatus",
+            "blockerCategory",
+            "attributionClaimId",
+            "internalNotes",
+            "lastUpdatedByAdminId",
+            "brokerStageLabel"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "attributionClaim",
+        "fields": [
+          "brokerId",
+          "type",
+          "propertyIdentifier",
+          "listingId",
+          "status",
+          "submittedAt"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.attributionClaimId"
+        },
+        "props": {
+          "title": "The claim",
+          "to": "/admin/brokers/claims/{id}"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "deal",
+        "param": "id",
+        "props": {
+          "edit": [
+            "status",
+            "blockerCategory",
+            "internalNotes"
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "dealAuditLog",
+        "where": {
+          "field": "dealId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

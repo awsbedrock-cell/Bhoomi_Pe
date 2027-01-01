@@ -1,0 +1,45 @@
+{
+  "id": "updated-terms",
+  "route": "/terms/updated",
+  "layout": "StepLayout",
+  "title": "Our terms have changed",
+  "access": "buyer",
+  "parent": "/",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "Please read and accept the new terms",
+          "help": "New: how long we keep your data, and how you take a yes back. Your listings and saved land stay as they are.",
+          "ask": [
+            {
+              "key": "accept",
+              "label": "I accept the new Terms and the Privacy Policy",
+              "input": "checkbox",
+              "required": true
+            }
+          ],
+          "do": "acceptTerms",
+          "submit": "Accept and go on",
+          "keep": false,
+          "actions": [
+            {
+              "label": "Not now: sign me out",
+              "do": "signOut"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

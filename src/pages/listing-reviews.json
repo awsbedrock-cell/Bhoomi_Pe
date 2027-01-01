@@ -1,0 +1,187 @@
+{
+  "id": "listing-reviews",
+  "route": "/admin/verification",
+  "layout": "DeskLayout",
+  "title": "Listing reviews",
+  "access": "verification",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "listing",
+        "where": {
+          "field": "status",
+          "op": "in",
+          "value": [
+            "SUBMITTED",
+            "UNDER_REVIEW",
+            "PENDING_INFO",
+            "HOLD",
+            "INTERNAL_APPROVED"
+          ]
+        },
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "tone": "warning"
+            },
+            {
+              "label": "New",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "SUBMITTED"
+              }
+            },
+            {
+              "label": "Waiting for the seller",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "PENDING_INFO"
+              }
+            },
+            {
+              "label": "On hold",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "HOLD"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "To check",
+              "to": "/admin/verification"
+            },
+            {
+              "label": "Appeals",
+              "to": "/admin/appeals"
+            },
+            {
+              "label": "Internal",
+              "to": "/admin/pipeline"
+            },
+            {
+              "label": "Boundaries",
+              "to": "/admin/boundary"
+            },
+            {
+              "label": "Decisions",
+              "to": "/admin/verification/decisions"
+            },
+            {
+              "label": "Next steps",
+              "to": "/admin/verification/next-actions"
+            },
+            {
+              "label": "AI hints",
+              "to": "/admin/verification/ai"
+            },
+            {
+              "label": "Score",
+              "to": "/admin/verification/completion"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "listing",
+        "fields": [
+          "title",
+          "district",
+          "submitterRole",
+          "status",
+          "highRisk"
+        ],
+        "where": {
+          "field": "status",
+          "op": "in",
+          "value": [
+            "SUBMITTED",
+            "UNDER_REVIEW",
+            "PENDING_INFO",
+            "HOLD",
+            "INTERNAL_APPROVED"
+          ]
+        },
+        "props": {
+          "to": "/admin/verification/{id}",
+          "flags": [
+            {
+              "label": "High risk",
+              "where": {
+                "field": "highRisk",
+                "op": "eq",
+                "value": true
+              }
+            },
+            {
+              "label": "Dispute",
+              "where": {
+                "field": "id",
+                "op": "in",
+                "value": {
+                  "list": "verificationNextAction",
+                  "field": "listingId",
+                  "where": {
+                    "all": [
+                      {
+                        "field": "decision",
+                        "op": "eq",
+                        "value": "DISPUTE"
+                      },
+                      {
+                        "field": "status",
+                        "op": "eq",
+                        "value": "OPEN"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "label": "Maybe listed twice",
+              "where": {
+                "field": "duplicateFlag",
+                "op": "eq",
+                "value": true
+              }
+            }
+          ],
+          "sort": "submittedAt",
+          "empty": {
+            "title": "Nothing to check now"
+          },
+          "columns": [
+            "title",
+            "district",
+            "submitterRole",
+            "status",
+            "completeness",
+            "highRisk"
+          ]
+        }
+      }
+    ]
+  }
+}

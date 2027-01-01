@@ -1,0 +1,31 @@
+[
+  {
+    "name": "Sign in",
+    "block": {
+      "component": "BrandSplash",
+      "entity": "account",
+      "props": {
+        "text": "Sign in with your phone number. We send you a code.",
+        "actions": [
+          {
+            "label": "Sign in with my phone",
+            "to": "/signup/phone",
+            "icon": "phone"
+          },
+          {
+            "label": "Continue with Google",
+            "do": "signInGoogle"
+          },
+          {
+            "label": "New here? Make an account",
+            "to": "/signup/language"
+          },
+          {
+            "label": "Staff sign in",
+            "to": "/staff/sign-in"
+          }
+        ]
+      }
+    }
+  }
+]

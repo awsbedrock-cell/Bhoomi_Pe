@@ -1,0 +1,168 @@
+{
+  "id": "lead-routing-details",
+  "route": "/admin/brokers/routing/:id",
+  "layout": "DetailLayout",
+  "title": "Lead routing details",
+  "access": "brokers",
+  "parent": "/admin/brokers/routing",
+  "record": {
+    "entity": "buyerLead",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "buyerLead",
+        "param": "id",
+        "props": {
+          "title": "{name}",
+          "eyebrow": "Lead routing details",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "buyerLead",
+        "param": "id",
+        "props": {
+          "steps": [
+            "ROUTED",
+            "CLOSED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "buyerLead",
+        "fields": [
+          "name",
+          "listingId",
+          "routedBrokerId",
+          "routingReason",
+          "brokerRespondBy",
+          "brokerRespondedAt"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "name",
+            "listingId",
+            "routedBrokerId",
+            "routingReason",
+            "brokerRespondBy",
+            "brokerRespondedAt",
+            "responseStatus"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "buyerLeadRoutingEvent",
+        "fields": [
+          "actionType",
+          "routingTarget",
+          "publishedAt",
+          "acknowledgedAt"
+        ],
+        "where": {
+          "field": "leadId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Where it went"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "broker",
+        "fields": [
+          "name",
+          "mobileNumber",
+          "operatingDistrict",
+          "status",
+          "assigneeId",
+          "rating"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.routedBrokerId"
+        },
+        "props": {
+          "title": "The broker",
+          "to": "/admin/kyc/brokers/{id}",
+          "columns": [
+            "name",
+            "mobileNumber",
+            "operatingDistrict",
+            "status",
+            "dueLabel",
+            "assigneeId",
+            "rating"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "buyerLead",
+        "param": "id",
+        "props": {
+          "only": [
+            "reroute"
+          ],
+          "actions": [
+            {
+              "label": "Give it to the next broker",
+              "do": "moveLead",
+              "tone": "primary",
+              "show": {
+                "field": "routedBrokerId",
+                "op": "notEmpty"
+              }
+            },
+            {
+              "label": "Give it to a broker I choose",
+              "do": "overrideLead",
+              "ask": [
+                {
+                  "key": "brokerId",
+                  "label": "Which broker?",
+                  "input": "select",
+                  "required": true,
+                  "options": "@brokers"
+                },
+                {
+                  "key": "reason",
+                  "label": "Why?",
+                  "input": "textarea",
+                  "required": true,
+                  "max": 500
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "buyerLead",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

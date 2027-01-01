@@ -1,0 +1,27 @@
+[
+  {
+    "name": "My visits",
+    "block": {
+      "component": "RequestSheet",
+      "entity": "siteVisit",
+      "where": {
+        "field": "buyerId",
+        "op": "eq",
+        "value": "ctx.user.id"
+      },
+      "props": {
+        "changes": true
+      }
+    }
+  },
+  {
+    "name": "Land details",
+    "block": {
+      "component": "RequestSheet",
+      "entity": "buyerLead"
+    },
+    "params": {
+      "id": "lst-001"
+    }
+  }
+]

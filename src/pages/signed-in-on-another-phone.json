@@ -1,0 +1,43 @@
+{
+  "id": "signed-in-on-another-phone",
+  "route": "/signed-out/other-device",
+  "layout": "StepLayout",
+  "title": "You signed in on another phone",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "account",
+        "props": {
+          "tone": "warning",
+          "title": "You are signed out on this phone",
+          "text": "BhoomiPe works on one phone at a time. Somebody signed in with your number on another phone.",
+          "points": [
+            "Was it you? Then all is fine: go on with the other phone.",
+            "Was it not you? Sign in again here. That signs the other phone out."
+          ],
+          "actions": [
+            {
+              "label": "Sign in here",
+              "to": "/signup/phone"
+            },
+            {
+              "label": "Get help",
+              "to": "/contact"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

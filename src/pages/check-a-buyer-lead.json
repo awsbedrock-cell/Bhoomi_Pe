@@ -1,0 +1,81 @@
+{
+  "id": "check-a-buyer-lead",
+  "route": "/admin/find/lead",
+  "layout": "DeskLayout",
+  "title": "Check a buyer lead",
+  "access": "crm",
+  "parent": "/admin/find",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "The details were read from the message of the buyer. Correct what is wrong, then save."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityForm",
+        "entity": "buyerRequirement",
+        "props": {
+          "title": "What does the buyer want?",
+          "do": "addRequirement",
+          "label": "This is right, save it",
+          "ask": [
+            {
+              "key": "leadId",
+              "label": "Which buyer?",
+              "input": "select",
+              "required": true,
+              "options": "@leads"
+            },
+            {
+              "key": "preferredDistrict",
+              "label": "District",
+              "input": "select",
+              "required": true
+            },
+            {
+              "key": "budgetMax",
+              "label": "Budget up to",
+              "input": "money",
+              "required": true
+            },
+            {
+              "key": "landPurpose",
+              "label": "What for?",
+              "input": "choice"
+            },
+            {
+              "key": "timeline",
+              "label": "When?",
+              "input": "choice"
+            }
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "buyerLead",
+        "fields": [
+          "name",
+          "actionType",
+          "question",
+          "status"
+        ],
+        "props": {
+          "title": "Newest requests",
+          "to": "/admin/buyer-requests/{id}",
+          "columns": [
+            "name",
+            "actionType",
+            "question",
+            "createdAt",
+            "status"
+          ]
+        }
+      }
+    ]
+  }
+}

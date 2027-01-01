@@ -1,0 +1,108 @@
+{
+  "id": "ai-safety-rules-overview",
+  "route": "/admin/ai",
+  "layout": "DeskLayout",
+  "title": "AI safety rules overview",
+  "access": "ai",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "aiGuardrail",
+        "props": {
+          "cards": [
+            {
+              "label": " a p p r o v e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "APPROVED"
+              }
+            },
+            {
+              "label": " d r a f t",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "DRAFT"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Rules",
+              "to": "/admin/ai"
+            },
+            {
+              "label": "Hints",
+              "to": "/admin/ai/suggestions"
+            },
+            {
+              "label": "Hidden",
+              "to": "/admin/ai/suppressions"
+            },
+            {
+              "label": "Problems",
+              "to": "/admin/ai/incidents"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "aiGuardrail",
+        "fields": [
+          "surface",
+          "suggestionType",
+          "version",
+          "requiresMultiSource",
+          "minSignals",
+          "status",
+          "approvedBy"
+        ],
+        "props": {
+          "to": "/admin/ai/features/{id}",
+          "create": {
+            "label": "Add a rule",
+            "do": "create",
+            "set": {
+              "status": "DRAFT",
+              "draftedBy": "{ctx.user.employeeId}"
+            },
+            "show": {
+              "field": "ctx.user.role",
+              "op": "eq",
+              "value": "ADMIN"
+            },
+            "ask": [
+              "surface",
+              "suggestionType",
+              "version",
+              "requiresMultiSource",
+              "minSignals",
+              "inputAllowlist"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

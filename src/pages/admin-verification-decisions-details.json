@@ -1,0 +1,69 @@
+{
+  "id": "admin-verification-decisions-details",
+  "route": "/admin/verification/decisions/:id",
+  "layout": "DetailLayout",
+  "title": "A decision",
+  "access": "verification",
+  "parent": "/admin/verification/decisions",
+  "record": {
+    "entity": "verificationDecision",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "verificationDecision",
+        "param": "id",
+        "props": {
+          "title": "{decision}",
+          "eyebrow": "A decision",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "verificationDecision",
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "verificationDecision",
+        "fields": [
+          "listingId",
+          "decision",
+          "reason",
+          "adminId",
+          "secondReviewerId",
+          "decidedAt",
+          "checklist",
+          "requiredFields"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "verificationDecision",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "verificationDecision",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

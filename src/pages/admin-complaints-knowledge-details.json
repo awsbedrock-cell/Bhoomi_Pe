@@ -1,0 +1,78 @@
+{
+  "id": "admin-complaints-knowledge-details",
+  "route": "/admin/complaints/knowledge/:id",
+  "layout": "DetailLayout",
+  "title": "A support article",
+  "access": "complaints",
+  "parent": "/admin/complaints/knowledge",
+  "record": {
+    "entity": "knowledgeArticle",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "knowledgeArticle",
+        "param": "id",
+        "props": {
+          "title": "{title}",
+          "eyebrow": "A support article",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "knowledgeArticle",
+        "param": "id",
+        "props": {
+          "steps": [
+            "DRAFT",
+            "APPROVED",
+            "RETIRED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "knowledgeArticle",
+        "fields": [
+          "title",
+          "category",
+          "status",
+          "draftedBy",
+          "approvedBy",
+          "body",
+          "linkedComplaintIds",
+          "articleKey",
+          "attachmentPath",
+          "approvedAt"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "knowledgeArticle",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "knowledgeArticle",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

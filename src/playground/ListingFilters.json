@@ -1,0 +1,30 @@
+[
+  {
+    "name": "Find verified land",
+    "block": {
+      "component": "ListingFilters",
+      "entity": "geography",
+      "props": {
+        "compact": true,
+        "to": "/search"
+      }
+    }
+  },
+  {
+    "name": "Land on the map",
+    "block": {
+      "component": "ListingFilters",
+      "entity": "geography",
+      "props": {
+        "compact": true
+      }
+    }
+  },
+  {
+    "name": "Search land",
+    "block": {
+      "component": "ListingFilters",
+      "entity": "searchEvent"
+    }
+  }
+]

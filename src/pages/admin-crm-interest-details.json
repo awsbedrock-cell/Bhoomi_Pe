@@ -1,0 +1,70 @@
+{
+  "id": "admin-crm-interest-details",
+  "route": "/admin/crm/interest/:id",
+  "layout": "DetailLayout",
+  "title": "A number left in search",
+  "access": "crm",
+  "parent": "/admin/crm/interest",
+  "record": {
+    "entity": "interestLead",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "interestLead",
+        "param": "id",
+        "props": {
+          "title": "{locationQuery}",
+          "eyebrow": "A number left in search",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "interestLead",
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "interestLead",
+        "fields": [
+          "locationQuery",
+          "mobile"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "locationQuery",
+            "mobileDisplay",
+            "mobile"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "interestLead",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "interestLead",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

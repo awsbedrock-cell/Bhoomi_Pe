@@ -1,0 +1,141 @@
+{
+  "id": "broker-disputes-list",
+  "route": "/admin/brokers/disputes",
+  "layout": "DeskLayout",
+  "title": "Broker disputes list",
+  "access": "brokers",
+  "parent": "/admin/brokers",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "attributionDispute",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "OPEN",
+                  "PENDING",
+                  "ESCALATED",
+                  "APPEALED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " r e j e c t e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "REJECTED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Overview",
+              "to": "/admin/brokers"
+            },
+            {
+              "label": "Claims",
+              "to": "/admin/brokers/claims"
+            },
+            {
+              "label": "Disputes",
+              "to": "/admin/brokers/disputes"
+            },
+            {
+              "label": "Deals",
+              "to": "/admin/brokers/deals"
+            },
+            {
+              "label": "Payouts",
+              "to": "/admin/brokers/payouts"
+            },
+            {
+              "label": "Rules",
+              "to": "/admin/brokers/commission-rules"
+            },
+            {
+              "label": "Leads",
+              "to": "/admin/brokers/routing"
+            },
+            {
+              "label": "Shares",
+              "to": "/admin/brokers/shares"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/brokers/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "attributionDispute",
+        "fields": [
+          "listingId",
+          "claimIds",
+          "triggerType",
+          "status",
+          "outcome"
+        ],
+        "props": {
+          "to": "/admin/brokers/disputes/{id}",
+          "create": {
+            "label": "Open a dispute",
+            "do": "create",
+            "set": {
+              "status": "OPEN",
+              "triggerType": "MANUAL",
+              "appealCount": 0
+            },
+            "ask": [
+              {
+                "key": "listingId",
+                "required": true
+              },
+              {
+                "key": "claimIds",
+                "required": true
+              }
+            ]
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "attributionDisputeClaim",
+        "fields": [
+          "claimId",
+          "outcome"
+        ],
+        "props": {
+          "title": "Claims in disputes"
+        }
+      }
+    ]
+  }
+}

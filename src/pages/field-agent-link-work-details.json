@@ -1,0 +1,58 @@
+{
+  "id": "field-agent-link-work-details",
+  "route": "/field-agent/join/work",
+  "layout": "StepLayout",
+  "title": "Your work",
+  "access": "public",
+  "parent": "/field-agent/join",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "progress": [
+            "who",
+            "work"
+          ],
+          "at": "work"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "Who do you work for?",
+          "ask": [
+            {
+              "key": "company",
+              "label": "Company",
+              "input": "text",
+              "required": true,
+              "max": 120
+            },
+            {
+              "key": "area",
+              "label": "District or area you work in",
+              "input": "text",
+              "required": true,
+              "max": 120
+            },
+            {
+              "key": "idProof",
+              "label": "ID paper you can show (kind and last 4 digits)",
+              "input": "text",
+              "required": true,
+              "max": 80,
+              "placeholder": "Voter ID …1234"
+            }
+          ],
+          "do": "agentWork",
+          "submit": "Send to the Admin",
+          "keep": false
+        }
+      }
+    ]
+  }
+}

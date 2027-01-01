@@ -12,7 +12,7 @@ import { nowIso, nowMs } from '../lib/clock'
 const findBy = (key: 'seller' | 'broker', accountId: string) => db.all(key).find((r) => r.accountId === accountId)?.id ?? ''
 
 /** `signedInAccountId` is set when someone signs up or signs in through the flow instead of picking a demo persona. */
-export type Session = { personaId: string; dark: boolean; guestSessionId: string; signedInAccountId: string; signedInAt: string }
+export type Session = { personaId: string; dark: boolean; guestSessionId: string; signedInAccountId: string; signedInAt: string; signedInEmployeeId?: string }
 
 const KEY = 'session'
 const initial: Session = persist.get<Session>(KEY, {
@@ -65,13 +65,17 @@ function set(patch: Partial<Session>) {
 
 /** Sign in as a demo persona (used by the direct demo Google/staff login and the persona switcher). */
 export function signInPersona(personaId: string): void {
-  set({ personaId, signedInAccountId: '' })
+  set({ personaId, signedInAccountId: '', signedInEmployeeId: '' })
+}
+/** An approved external field agent signs in with the number they asked with (User Onboarding FR-008). */
+export function signInAgent(employeeId: string): void {
+  set({ personaId: 'per-field', signedInAccountId: '', signedInEmployeeId: employeeId })
 }
 
 /** Platform sign-in: engine role -> the demo persona of that role; accountId resolved by the caller from hydrated rows. */
 export function signInLive(accountId: string, role: string): void {
   const p = personas.find((x) => x.role === role) ?? personas[1]
-  set({ personaId: p.id, signedInAccountId: accountId })
+  set({ personaId: p.id, signedInAccountId: accountId, signedInEmployeeId: '' })
 }
 
 /** Where a guest was when sign-in interrupted an action; they go back there first (User Onboarding PD-018, US-008). */
@@ -84,6 +88,12 @@ export function takeReturnTo(): string {
   return p
 }
 
+export const returnPath = (): string => persist.get<string>('returnTo', '')
+
+export function setDark(dark: boolean): void {
+  set({ dark })
+}
+
 export function signOut(): void {
   set({ personaId: 'per-guest', signedInAccountId: '' })
 }
@@ -93,10 +103,21 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l)
 }
 
+/** Who is using the site now, also outside a component. */
+export function currentPersona(s: Session = session): Persona {
+  const base: Persona = personas.find((p) => p.id === s.personaId) ?? personas[0]
+  if (s.signedInEmployeeId) return { ...base, employeeId: s.signedInEmployeeId, label: `${String(db.get('employee', s.signedInEmployeeId)?.name ?? '')} — Field Agent` }
+  return s.signedInAccountId ? { ...base, accountId: s.signedInAccountId, sellerId: findBy('seller', s.signedInAccountId), brokerId: findBy('broker', s.signedInAccountId), label: String(db.get('account', s.signedInAccountId)?.name ?? base.label) } : base
+}
+export function currentActor(): Actor {
+  const p = currentPersona()
+  return { role: p.role, label: p.label, id: p.employeeId || p.accountId }
+}
+export const currentSession = (): Session => session
+
 export function useSession() {
   const s = useSyncExternalStore(subscribe, () => session)
-  const base: Persona = personas.find((p) => p.id === s.personaId) ?? personas[0]
-  const persona: Persona = s.signedInAccountId ? { ...base, accountId: s.signedInAccountId, sellerId: findBy('seller', s.signedInAccountId), brokerId: findBy('broker', s.signedInAccountId), label: String(db.get('account', s.signedInAccountId)?.name ?? base.label) } : base
+  const persona = currentPersona(s)
   const actor: Actor = { role: persona.role, label: persona.label, id: persona.employeeId || persona.accountId }
   return {
     ...s,

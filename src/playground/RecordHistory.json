@@ -1,0 +1,71 @@
+[
+  {
+    "name": "Access incident",
+    "block": {
+      "component": "RecordHistory",
+      "entity": "auditLog",
+      "where": {
+        "field": "targetId",
+        "op": "eq",
+        "value": "ctx.params.id"
+      }
+    },
+    "params": {
+      "id": "aic-001"
+    }
+  },
+  {
+    "name": "An AI problem",
+    "block": {
+      "component": "RecordHistory",
+      "entity": "aiIncident",
+      "where": {
+        "field": "id",
+        "op": "eq",
+        "value": "ctx.params.id"
+      },
+      "props": {
+        "title": "Recorded"
+      }
+    },
+    "params": {
+      "id": "aii-001"
+    }
+  },
+  {
+    "name": "A hidden hint",
+    "block": {
+      "component": "RecordHistory",
+      "entity": "aiSuppression",
+      "where": {
+        "field": "id",
+        "op": "eq",
+        "value": "ctx.params.id"
+      },
+      "props": {
+        "title": "Recorded"
+      }
+    },
+    "params": {
+      "id": "asi2-001"
+    }
+  },
+  {
+    "name": "One log entry",
+    "block": {
+      "component": "RecordHistory",
+      "entity": "auditLog",
+      "where": {
+        "field": "id",
+        "op": "eq",
+        "value": "ctx.params.id"
+      },
+      "props": {
+        "title": "Recorded"
+      }
+    },
+    "params": {
+      "id": "aud-001"
+    }
+  }
+]

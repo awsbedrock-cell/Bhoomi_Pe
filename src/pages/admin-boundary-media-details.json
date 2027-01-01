@@ -1,0 +1,83 @@
+{
+  "id": "admin-boundary-media-details",
+  "route": "/admin/boundary/media/:id",
+  "layout": "DetailLayout",
+  "title": "A photo",
+  "access": "boundary",
+  "parent": "/admin/boundary/media",
+  "record": {
+    "entity": "mediaAsset",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "mediaAsset",
+        "param": "id",
+        "props": {
+          "title": "{caption}",
+          "eyebrow": "A photo",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "mediaAsset",
+        "param": "id",
+        "props": {
+          "steps": [
+            "PENDING",
+            "APPROVED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "mediaAsset",
+        "fields": [
+          "caption",
+          "listingId",
+          "mediaType",
+          "view",
+          "hasGeoTag",
+          "reviewStatus",
+          "src",
+          "thumbSrc",
+          "planX",
+          "planY",
+          "capturedAt",
+          "geoLat",
+          "geoLng",
+          "credit",
+          "rejectReason",
+          "reviewedBy"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "mediaAsset",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "mediaAsset",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

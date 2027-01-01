@@ -3,7 +3,10 @@
  * Screens and the shared layer never import expo-* or react-native-async-storage directly.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import * as ImagePicker from 'expo-image-picker'
 import * as Linking from 'expo-linking'
+import { Share } from 'react-native'
+import type { PickedPhoto } from '@shared/lib/device'
 import type { PersistAdapter } from '@shared/lib/persist'
 
 const NS = 'app:'
@@ -45,5 +48,30 @@ export async function openExternal(url: string): Promise<boolean> {
     return true
   } catch {
     return false
+  }
+}
+
+/** Copying and saving go through the phone's own share sheet. */
+export async function shareText(message: string, title?: string): Promise<boolean> {
+  try {
+    const r = await Share.share({ message, title })
+    return r.action !== Share.dismissedAction
+  } catch {
+    return false
+  }
+}
+
+/** Camera first, the gallery when the camera is not allowed; the place comes from the photo itself when it has one. */
+export async function takePhoto(): Promise<PickedPhoto | null> {
+  const ask: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, exif: true, base64: false }
+  try {
+    const camera = await ImagePicker.requestCameraPermissionsAsync()
+    const r = camera.granted ? await ImagePicker.launchCameraAsync(ask) : await ImagePicker.launchImageLibraryAsync(ask)
+    const a = r.canceled ? undefined : r.assets[0]
+    if (!a) return null
+    const at = (v: unknown, ref: unknown) => (typeof v === 'number' ? (ref === 'S' || ref === 'W' ? -v : v) : null)
+    return { src: a.uri, name: a.fileName ?? 'photo.jpg', geoLat: at(a.exif?.GPSLatitude, a.exif?.GPSLatitudeRef), geoLng: at(a.exif?.GPSLongitude, a.exif?.GPSLongitudeRef) }
+  } catch {
+    return null
   }
 }

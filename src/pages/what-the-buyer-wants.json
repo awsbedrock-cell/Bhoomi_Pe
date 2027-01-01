@@ -1,0 +1,117 @@
+{
+  "id": "what-the-buyer-wants",
+  "route": "/admin/crm/requirements/:id",
+  "layout": "DetailLayout",
+  "title": "What the buyer wants",
+  "access": "crm",
+  "parent": "/admin/crm/requirements",
+  "record": {
+    "entity": "buyerRequirement",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "buyerRequirement",
+        "param": "id",
+        "props": {
+          "title": "{leadId}",
+          "eyebrow": "What the buyer wants",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "buyerRequirement",
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "buyerRequirement",
+        "fields": [
+          "leadId",
+          "preferredDistrict",
+          "budgetMin",
+          "budgetMax",
+          "landPurpose",
+          "timeline",
+          "preferredTaluk",
+          "additionalDistricts",
+          "landSizeMinAcres",
+          "landSizeMaxAcres",
+          "familyDecisionStatus",
+          "financingNeeded",
+          "matchedListingIds"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "buyerLead",
+        "fields": [
+          "name",
+          "mobileDisplay",
+          "actionType",
+          "listingId",
+          "intentLevel",
+          "source",
+          "status"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.leadId"
+        },
+        "props": {
+          "title": "The buyer",
+          "to": "/admin/crm/{id}"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "buyerRequirement",
+        "param": "id",
+        "props": {
+          "edit": [
+            "preferredDistrict",
+            "additionalDistricts",
+            "budgetMin",
+            "budgetMax",
+            "landPurpose",
+            "landSizeMinAcres",
+            "landSizeMaxAcres",
+            "timeline",
+            "familyDecisionStatus",
+            "financingNeeded"
+          ],
+          "actions": [
+            {
+              "label": "Find land that fits",
+              "to": "/admin/crm/matches",
+              "tone": "primary"
+            }
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "buyerRequirement",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

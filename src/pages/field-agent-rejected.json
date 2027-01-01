@@ -1,0 +1,39 @@
+{
+  "id": "field-agent-rejected",
+  "route": "/field-agent/rejected",
+  "layout": "StepLayout",
+  "title": "Your request was not approved",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "account",
+        "props": {
+          "tone": "danger",
+          "title": "You cannot join now",
+          "text": "Ask your company to talk to us if you think this is wrong.",
+          "actions": [
+            {
+              "label": "Talk to us",
+              "to": "/contact"
+            },
+            {
+              "label": "Back to the start",
+              "to": "/"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "sign-ups-paused",
+  "route": "/signup/paused",
+  "layout": "StepLayout",
+  "title": "New sign-ups are paused",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "props": {
+          "tone": "info",
+          "title": "We take no new people for a short time",
+          "text": "If you already have an account, you can sign in as always. You can look at land without an account.",
+          "actions": [
+            {
+              "label": "Look at land",
+              "to": "/search"
+            },
+            {
+              "label": "Sign in",
+              "to": "/login"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "id": "admin-verification-completion",
+  "route": "/admin/verification/completion",
+  "layout": "DeskLayout",
+  "title": "What makes a listing complete",
+  "access": "verification",
+  "parent": "/admin/verification",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "completionItem",
+        "props": {
+          "cards": [
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "To check",
+              "to": "/admin/verification"
+            },
+            {
+              "label": "Appeals",
+              "to": "/admin/appeals"
+            },
+            {
+              "label": "Internal",
+              "to": "/admin/pipeline"
+            },
+            {
+              "label": "Boundaries",
+              "to": "/admin/boundary"
+            },
+            {
+              "label": "Decisions",
+              "to": "/admin/verification/decisions"
+            },
+            {
+              "label": "Next steps",
+              "to": "/admin/verification/next-actions"
+            },
+            {
+              "label": "AI hints",
+              "to": "/admin/verification/ai"
+            },
+            {
+              "label": "Score",
+              "to": "/admin/verification/completion"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "completionItem",
+        "fields": [
+          "label",
+          "points",
+          "active"
+        ],
+        "props": {
+          "to": "/admin/verification/completion/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "listing",
+        "fields": [
+          "title",
+          "status"
+        ],
+        "where": {
+          "all": [
+            {
+              "field": "status",
+              "op": "neq",
+              "value": "ARCHIVED"
+            },
+            {
+              "any": [
+                {
+                  "field": "plotRefs",
+                  "op": "empty"
+                },
+                {
+                  "field": "description",
+                  "op": "empty"
+                },
+                {
+                  "field": "declaredDocuments",
+                  "op": "empty"
+                }
+              ]
+            }
+          ]
+        },
+        "props": {
+          "title": "Listings that miss something",
+          "to": "/admin/verification/{id}",
+          "columns": [
+            "title",
+            "completeness",
+            "status"
+          ]
+        }
+      }
+    ]
+  }
+}

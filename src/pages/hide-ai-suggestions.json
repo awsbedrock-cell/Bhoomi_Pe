@@ -1,0 +1,139 @@
+{
+  "id": "hide-ai-suggestions",
+  "route": "/admin/ai/suppressions",
+  "layout": "DeskLayout",
+  "title": "Hide AI suggestions",
+  "access": "aiAdmin",
+  "parent": "/admin/ai",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "aiSuppression",
+        "props": {
+          "cards": [
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Rules",
+              "to": "/admin/ai"
+            },
+            {
+              "label": "Hints",
+              "to": "/admin/ai/suggestions"
+            },
+            {
+              "label": "Hidden",
+              "to": "/admin/ai/suppressions"
+            },
+            {
+              "label": "Problems",
+              "to": "/admin/ai/incidents"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "aiSuppression",
+        "fields": [
+          "scope",
+          "surface",
+          "suggestionType",
+          "reason",
+          "createdBy",
+          "createdAt",
+          "liftedAt"
+        ],
+        "props": {
+          "to": "/admin/ai/suppressions/{id}",
+          "rowActions": [
+            {
+              "label": "Show it again",
+              "do": "liftSuppression",
+              "show": {
+                "field": "liftedAt",
+                "op": "empty"
+              }
+            }
+          ],
+          "create": {
+            "label": "Hide hints",
+            "do": "hideSuggestion",
+            "ask": [
+              {
+                "key": "scope",
+                "required": true
+              },
+              {
+                "key": "surface"
+              },
+              {
+                "key": "suggestionType",
+                "label": "Kind of hint",
+                "input": "text"
+              },
+              {
+                "key": "reason",
+                "label": "Why?",
+                "input": "textarea",
+                "required": true,
+                "max": 500
+              }
+            ]
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "aiAssistAuditLog",
+        "fields": [
+          "action",
+          "actorId",
+          "createdAt"
+        ],
+        "props": {
+          "title": "What was changed"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "aiSuggestion",
+        "fields": [
+          "suggestionType",
+          "listingId",
+          "surface",
+          "distinctSourceFamilies",
+          "state",
+          "reviewerAction"
+        ],
+        "where": {
+          "field": "state",
+          "op": "eq",
+          "value": "SUPPRESSED"
+        },
+        "props": {
+          "title": "Hidden now",
+          "to": "/admin/ai/suggestions/{id}"
+        }
+      }
+    ]
+  }
+}

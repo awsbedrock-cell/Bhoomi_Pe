@@ -1,0 +1,94 @@
+{
+  "id": "upload-trust-content",
+  "route": "/admin/trust-content/new",
+  "layout": "DetailLayout",
+  "title": "Upload trust content",
+  "access": "trust",
+  "parent": "/admin/trust-content",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "trustContentAuditLog"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "geography",
+        "props": {
+          "text": "Pick one land or one area, not both. Say where the clip comes from and when it was made: buyers see it."
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "trustContent",
+        "props": {
+          "label": "Save as a draft",
+          "start": {
+            "language": "OD",
+            "contentType": "WALKTHROUGH_VIDEO"
+          },
+          "fixed": {
+            "status": "DRAFT",
+            "sourceFlagged": false,
+            "reviewNote": ""
+          },
+          "to": "/admin/trust-content/{id}",
+          "ask": [
+            {
+              "key": "title",
+              "input": "text",
+              "required": true,
+              "max": 120
+            },
+            {
+              "key": "contentType",
+              "required": true
+            },
+            {
+              "key": "listingId",
+              "label": "Land (or leave empty)",
+              "input": "select"
+            },
+            {
+              "key": "geographyId",
+              "label": "Area (or leave empty)",
+              "input": "select"
+            },
+            {
+              "key": "language",
+              "required": true
+            },
+            {
+              "key": "durationSeconds",
+              "label": "Length in seconds",
+              "input": "number",
+              "required": true
+            },
+            {
+              "key": "createdDate",
+              "label": "Made on",
+              "input": "date",
+              "required": true
+            },
+            {
+              "key": "sourceDescription",
+              "label": "Who made it?",
+              "input": "text",
+              "required": true,
+              "max": 200
+            }
+          ]
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "listing",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "name": "With a way on",
+    "block": {
+      "component": "EmptyState",
+      "props": {
+        "title": "No visits yet",
+        "text": "Ask for a visit on the page of a land.",
+        "label": "Find land",
+        "to": "/search"
+      }
+    }
+  }
+]

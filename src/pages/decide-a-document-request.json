@@ -1,0 +1,131 @@
+{
+  "id": "decide-a-document-request",
+  "route": "/admin/document-requests/:id",
+  "layout": "DetailLayout",
+  "title": "Decide a document request",
+  "access": "documents",
+  "parent": "/admin/document-requests",
+  "record": {
+    "entity": "documentAccessRequest",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "documentAccessRequest",
+        "param": "id",
+        "props": {
+          "title": "{docId}",
+          "eyebrow": "Decide a document request",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "documentAccessRequest",
+        "param": "id",
+        "props": {
+          "steps": [
+            "PENDING_PAYMENT",
+            "UNDER_REVIEW",
+            "APPROVED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "documentAccessRequest",
+        "fields": [
+          "docId",
+          "listingId",
+          "buyerId",
+          "status",
+          "createdAt",
+          "expiresAt",
+          "paidServiceOrderId",
+          "watermarkRef",
+          "adminReason",
+          "paymentStatus",
+          "approvedAt",
+          "rejectionReasonCategory"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "listingDocument",
+        "fields": [
+          "documentType",
+          "listingId",
+          "reviewStatus",
+          "permission"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.docId"
+        },
+        "props": {
+          "title": "The paper",
+          "to": "/admin/documents/{id}",
+          "columns": [
+            "documentType",
+            "listingId",
+            "reviewStatus",
+            "permission",
+            "availabilityLabel"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "paidServiceOrder",
+        "fields": [
+          "packageName",
+          "buyerId",
+          "listingId",
+          "paymentBasis",
+          "status"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.paidServiceOrderId"
+        },
+        "props": {
+          "title": "The payment",
+          "to": "/admin/payments/orders/{id}",
+          "columns": [
+            "packageName",
+            "buyerId",
+            "listingId",
+            "amountDisplay",
+            "paymentBasis",
+            "status"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "documentAccessRequest",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "documentAccessAuditLog",
+        "where": {
+          "field": "requestId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

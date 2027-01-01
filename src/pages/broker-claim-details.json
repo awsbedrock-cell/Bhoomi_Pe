@@ -1,0 +1,134 @@
+{
+  "id": "broker-claim-details",
+  "route": "/broker/claims/:id",
+  "layout": "DetailLayout",
+  "title": "My claim",
+  "access": "broker",
+  "parent": "/broker/claims",
+  "record": {
+    "entity": "attributionClaim",
+    "param": "id",
+    "mine": {
+      "field": "brokerId",
+      "op": "eq",
+      "value": "ctx.user.brokerId"
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "attributionClaim",
+        "param": "id",
+        "props": {
+          "title": "{propertyIdentifier}",
+          "eyebrow": "My claim",
+          "status": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "attributionClaim",
+        "param": "id",
+        "props": {
+          "steps": [
+            "SUBMITTED",
+            [
+              "DUPLICATE_REVIEW",
+              "DISPUTED"
+            ],
+            "VALID"
+          ],
+          "label": "brokerLabel",
+          "labels": [
+            "We check it",
+            "Looking at who was first",
+            "Recognised"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "attributionClaim",
+        "fields": [
+          "type",
+          "listingId",
+          "submittedAt"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "type",
+            "listingId",
+            "brokerLabel",
+            "brokerNote",
+            "submittedAt"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "attributionDispute",
+        "fields": [
+          "status",
+          "outcome"
+        ],
+        "where": {
+          "field": "claimIds",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Decision"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "attributionClaim",
+        "param": "id",
+        "props": {
+          "steps": false,
+          "none": "Nothing to do now. We write to you.",
+          "actions": [
+            {
+              "label": "I do not agree",
+              "do": "appealClaim",
+              "show": {
+                "field": "status",
+                "op": "eq",
+                "value": "REJECTED"
+              },
+              "ask": [
+                {
+                  "key": "appealReason",
+                  "label": "What should we look at again?",
+                  "input": "textarea",
+                  "required": true,
+                  "max": 1000
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "attributionClaim",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

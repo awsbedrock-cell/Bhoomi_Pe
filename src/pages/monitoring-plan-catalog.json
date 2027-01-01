@@ -1,0 +1,116 @@
+{
+  "id": "monitoring-plan-catalog",
+  "route": "/admin/monitoring/plan-catalog",
+  "layout": "DeskLayout",
+  "title": "Monitoring plan types",
+  "access": "monitoring",
+  "parent": "/admin/monitoring",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "The person who writes a plan type cannot approve it."
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Plans",
+              "to": "/admin/monitoring"
+            },
+            {
+              "label": "To review",
+              "to": "/admin/field-reports"
+            },
+            {
+              "label": "Reports",
+              "to": "/admin/monitoring/reports"
+            },
+            {
+              "label": "Alerts",
+              "to": "/admin/monitoring/alerts"
+            },
+            {
+              "label": "Visits",
+              "to": "/admin/monitoring/tasks"
+            },
+            {
+              "label": "Areas",
+              "to": "/admin/monitoring/areas"
+            },
+            {
+              "label": "Plan types",
+              "to": "/admin/monitoring/plan-catalog"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/monitoring/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "monitoringPlan",
+        "fields": [
+          "name",
+          "version",
+          "visitIntervalDays",
+          "termDays",
+          "routineMinPhotos",
+          "status"
+        ],
+        "props": {
+          "steps": true
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "monitoringPlan",
+        "props": {
+          "title": "Write a new plan type",
+          "do": "savePlan",
+          "label": "Save as a draft",
+          "ask": [
+            {
+              "key": "name",
+              "input": "text",
+              "required": true
+            },
+            {
+              "key": "visitIntervalDays",
+              "label": "A visit every … days",
+              "input": "number",
+              "required": true
+            },
+            {
+              "key": "termDays",
+              "label": "For how many days",
+              "input": "number",
+              "required": true
+            },
+            {
+              "key": "routineMinPhotos",
+              "label": "Photos per visit, at least",
+              "input": "number",
+              "required": true
+            },
+            {
+              "key": "scopeAndLimitations",
+              "label": "What we do and what we do not do",
+              "input": "textarea",
+              "required": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

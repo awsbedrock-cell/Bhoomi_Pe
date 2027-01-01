@@ -1,0 +1,285 @@
+{
+  "id": "complaint-details",
+  "route": "/admin/complaints/:id",
+  "layout": "DetailLayout",
+  "title": "Complaint details",
+  "access": "complaints",
+  "parent": "/admin/complaints",
+  "record": {
+    "entity": "complaint",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "complaint",
+        "param": "id",
+        "props": {
+          "title": "{ticketNo}",
+          "eyebrow": "Complaint details",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "complaint",
+        "param": "id",
+        "props": {
+          "steps": [
+            "OPEN",
+            [
+              "PENDING_ACTION",
+              "ESCALATED",
+              "REOPENED"
+            ],
+            "CLOSED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "complaint",
+        "fields": [
+          "complaintType",
+          "reportReason",
+          "priority",
+          "listingId",
+          "description",
+          "source",
+          "ownerId",
+          "firstResponseDueAt",
+          "resolutionDueAt",
+          "reportCount",
+          "holdReviewPending",
+          "decisionAction",
+          "decisionReason",
+          "closureOutcome",
+          "closureReason"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "complaintType",
+            "reportReason",
+            "priority",
+            "listingId",
+            "description",
+            "source",
+            "ownerId",
+            "slaStatus",
+            "firstResponseDueAt",
+            "resolutionDueAt",
+            "reportCount",
+            "holdReviewPending",
+            "decisionAction",
+            "decisionReason",
+            "closureOutcome",
+            "closureReason"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "complaintDecision",
+        "fields": [
+          "action",
+          "reason",
+          "decidedBy",
+          "decidedAt"
+        ],
+        "where": {
+          "field": "complaintId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Decisions"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "complaintNote",
+        "fields": [
+          "body",
+          "createdAt"
+        ],
+        "where": {
+          "field": "complaintId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Notes"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "complaintContact",
+        "fields": [
+          "kind",
+          "channel",
+          "byUserId",
+          "note",
+          "createdAt"
+        ],
+        "where": {
+          "field": "complaintId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Calls and messages"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "complaintLink",
+        "fields": [
+          "recordType",
+          "recordId",
+          "linkedBy",
+          "linkedAt"
+        ],
+        "where": {
+          "field": "complaintId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Linked records"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "complaintParty",
+        "fields": [
+          "role",
+          "contactName",
+          "userId",
+          "communicationStatus",
+          "outcomeCommunicatedAt"
+        ],
+        "where": {
+          "field": "complaintId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "People"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "complaintType",
+        "fields": [
+          "label",
+          "defaultPriority",
+          "route",
+          "triggersHoldReview"
+        ],
+        "where": {
+          "field": "typeKey",
+          "op": "eq",
+          "value": "ctx.params.id.complaintType"
+        },
+        "props": {
+          "title": "How we treat this kind"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "outcomeTemplate",
+        "fields": [
+          "templateKey",
+          "outcomeKind",
+          "language",
+          "status",
+          "approvedBy"
+        ],
+        "where": {
+          "field": "status",
+          "op": "eq",
+          "value": "APPROVED"
+        },
+        "props": {
+          "title": "Messages we may send",
+          "max": 3
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "complaintKnowledgeLink",
+        "fields": [
+          "articleId",
+          "linkedBy",
+          "linkedAt"
+        ],
+        "where": {
+          "field": "complaintId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Articles"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "complaintOutbox",
+        "fields": [
+          "eventType",
+          "createdAt",
+          "publishedAt",
+          "attempts"
+        ],
+        "where": {
+          "field": "publishedAt",
+          "op": "empty"
+        },
+        "props": {
+          "title": "Messages waiting",
+          "max": 3
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "complaint",
+        "param": "id",
+        "props": {
+          "actions": [
+            {
+              "label": "Link an article",
+              "do": "linkArticle",
+              "of": "complaintKnowledgeLink",
+              "ask": [
+                {
+                  "key": "articleId",
+                  "label": "Which article?",
+                  "input": "select",
+                  "required": true,
+                  "options": "@articles"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "complaintAuditLog",
+        "where": {
+          "field": "complaintId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

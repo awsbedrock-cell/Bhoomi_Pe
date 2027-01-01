@@ -1,0 +1,78 @@
+[
+  {
+    "name": "Access incidents",
+    "block": {
+      "component": "EntityTable",
+      "entity": "accessIncident",
+      "fields": [
+        "incidentType",
+        "description",
+        "status",
+        "createdAt"
+      ],
+      "props": {
+        "to": "/admin/access/incidents/{id}"
+      }
+    }
+  },
+  {
+    "name": "Access requests",
+    "block": {
+      "component": "EntityTable",
+      "entity": "permissionChangeRequest",
+      "fields": [
+        "employeeId",
+        "fromRole",
+        "toRole",
+        "requestedBy",
+        "reason",
+        "status"
+      ],
+      "props": {
+        "to": "/admin/access/requests/{id}"
+      }
+    }
+  },
+  {
+    "name": "Access requests (2)",
+    "block": {
+      "component": "EntityTable",
+      "entity": "role",
+      "fields": [
+        "label",
+        "kind",
+        "usedIn",
+        "adminLevel"
+      ],
+      "props": {
+        "title": "Roles",
+        "to": "/admin/access/roles/{id}"
+      }
+    }
+  },
+  {
+    "name": "Access requests (3)",
+    "block": {
+      "component": "EntityTable",
+      "entity": "accessIncident",
+      "fields": [
+        "incidentType",
+        "description",
+        "status",
+        "createdAt"
+      ],
+      "where": {
+        "field": "status",
+        "op": "in",
+        "value": [
+          "OPEN",
+          "CONTAINED"
+        ]
+      },
+      "props": {
+        "title": "Open incidents",
+        "to": "/admin/access/incidents/{id}"
+      }
+    }
+  }
+]

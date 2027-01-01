@@ -1,0 +1,59 @@
+{
+  "id": "field-agent-link-who-you-are",
+  "route": "/field-agent/join",
+  "layout": "StepLayout",
+  "title": "Join as a field agent",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "language": true,
+          "text": "For people who check land for our partner companies.",
+          "progress": [
+            "who",
+            "work"
+          ],
+          "at": "who"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "Who are you?",
+          "draft": "agent",
+          "ask": [
+            {
+              "key": "name",
+              "label": "Your name",
+              "input": "text",
+              "required": true,
+              "max": 80
+            },
+            {
+              "key": "mobile",
+              "label": "Your mobile number",
+              "input": "phone",
+              "required": true
+            }
+          ],
+          "do": "agentWho",
+          "submit": "Send the code"
+        }
+      },
+      {
+        "component": "OtpCheck",
+        "entity": "account",
+        "props": {
+          "from": "agent",
+          "do": "agentPhoneRight"
+        }
+      }
+    ]
+  }
+}

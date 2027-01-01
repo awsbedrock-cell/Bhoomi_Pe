@@ -1,0 +1,133 @@
+{
+  "id": "employees",
+  "route": "/admin/employees",
+  "layout": "DeskLayout",
+  "title": "Employees",
+  "access": "access",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "actions": [
+            {
+              "label": "Add a person",
+              "to": "/admin/employees/new/role",
+              "tone": "primary"
+            }
+          ]
+        }
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "employee",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "PENDING_ADMIN_APPROVAL",
+                  "PENDING_APPROVAL"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " a c t i v e",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "ACTIVE"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Employees",
+              "to": "/admin/employees"
+            },
+            {
+              "label": "Approvals",
+              "to": "/admin/approvals"
+            },
+            {
+              "label": "Field agents",
+              "to": "/admin/field-agents"
+            },
+            {
+              "label": "Customers",
+              "to": "/admin/accounts"
+            },
+            {
+              "label": "Lost numbers",
+              "to": "/admin/recoveries"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "employee",
+        "fields": [
+          "name",
+          "role",
+          "employeeType",
+          "company",
+          "companyEmail",
+          "status",
+          "createdBy"
+        ],
+        "props": {
+          "to": "/admin/employees/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "account",
+        "fields": [
+          "name",
+          "language",
+          "journeys",
+          "status"
+        ],
+        "where": {
+          "field": "id",
+          "op": "in",
+          "value": {
+            "list": "employee",
+            "field": "linkedAccountId"
+          }
+        },
+        "props": {
+          "title": "Staff with a customer account",
+          "to": "/admin/accounts/{id}",
+          "columns": [
+            "name",
+            "mobileDisplay",
+            "language",
+            "journeys",
+            "status"
+          ]
+        }
+      }
+    ]
+  }
+}

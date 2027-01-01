@@ -1,0 +1,121 @@
+{
+  "id": "employee-details",
+  "route": "/admin/employees/:id",
+  "layout": "DetailLayout",
+  "title": "Employee details",
+  "access": "access",
+  "parent": "/admin/employees",
+  "record": {
+    "entity": "employee",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "employee",
+        "param": "id",
+        "props": {
+          "title": "{name}",
+          "eyebrow": "Employee details",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "employee",
+        "param": "id",
+        "props": {
+          "steps": [
+            [
+              "PENDING_ADMIN_APPROVAL",
+              "PENDING_APPROVAL"
+            ],
+            "ACTIVE"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "employee",
+        "fields": [
+          "name",
+          "role",
+          "employeeType",
+          "company",
+          "companyEmail",
+          "status",
+          "createdBy",
+          "mobile",
+          "teamLeadId",
+          "approvedBy",
+          "linkedAccountId",
+          "area",
+          "idProof",
+          "deactivationReason",
+          "userId",
+          "roleId"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "account",
+        "fields": [
+          "name",
+          "language",
+          "journeys",
+          "status"
+        ],
+        "where": {
+          "field": "assistedBy",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Customer account",
+          "to": "/admin/accounts/{id}",
+          "columns": [
+            "name",
+            "mobileDisplay",
+            "language",
+            "journeys",
+            "status"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "employee",
+        "param": "id",
+        "props": {
+          "edit": [
+            "teamLeadId",
+            "linkedAccountId"
+          ],
+          "actions": [
+            {
+              "label": "Extra access",
+              "to": "/admin/employees/{id}/access"
+            }
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "auditLog",
+        "where": {
+          "field": "actorId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

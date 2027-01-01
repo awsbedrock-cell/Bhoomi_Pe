@@ -1,0 +1,79 @@
+{
+  "id": "document-bundle-and-payment",
+  "route": "/buyer/documents/:listingId",
+  "layout": "DetailLayout",
+  "title": "Papers of this land",
+  "access": "public",
+  "parent": "/listings/:listingId",
+  "record": {
+    "entity": "listing",
+    "param": "listingId"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "title": "Papers of this land",
+          "text": "{ctx.params.listingId.title}"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "DocumentList",
+        "entity": "documentSummary",
+        "props": {
+          "mode": "ask",
+          "title": "Pick a paper"
+        }
+      },
+      {
+        "component": "DocumentList",
+        "entity": "documentAccessRequest",
+        "props": {
+          "records": true
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "PriceBox",
+        "entity": "servicePackage"
+      },
+      {
+        "component": "PriceBox",
+        "entity": "paidServiceOrder",
+        "where": {
+          "all": [
+            {
+              "field": "buyerId",
+              "op": "eq",
+              "value": "ctx.user.id"
+            },
+            {
+              "field": "listingId",
+              "op": "eq",
+              "value": "ctx.params.listingId"
+            },
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "AWAITING_PAYMENT"
+            }
+          ]
+        },
+        "props": {
+          "open": true
+        }
+      },
+      {
+        "component": "PriceBox",
+        "entity": "paymentTransaction",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

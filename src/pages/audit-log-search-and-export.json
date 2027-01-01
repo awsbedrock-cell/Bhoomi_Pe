@@ -1,0 +1,113 @@
+{
+  "id": "audit-log-search-and-export",
+  "route": "/admin/audit-log",
+  "layout": "DeskLayout",
+  "title": "Audit log search and export",
+  "access": "access",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "auditSeal",
+        "props": {
+          "text": "Each day is sealed, so nobody can change it later."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityForm",
+        "entity": "auditExport",
+        "props": {
+          "title": "Save a part of the log as a file",
+          "do": "exportAudit",
+          "label": "Save the file",
+          "ask": [
+            {
+              "key": "actorLabel",
+              "label": "Who (optional)",
+              "input": "text"
+            },
+            {
+              "key": "action",
+              "label": "What (optional)",
+              "input": "text",
+              "placeholder": "listing.approve"
+            },
+            {
+              "key": "result",
+              "label": "Result (optional)",
+              "input": "select",
+              "options": [
+                {
+                  "value": "ALLOWED",
+                  "label": "Allowed"
+                },
+                {
+                  "value": "BLOCKED",
+                  "label": "Stopped"
+                }
+              ]
+            },
+            {
+              "key": "reason",
+              "label": "Why do you need it? (20 letters or more)",
+              "input": "textarea",
+              "required": true,
+              "max": 500
+            }
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "auditLog",
+        "fields": [
+          "action",
+          "actorLabel",
+          "actorRole",
+          "targetId",
+          "result",
+          "detail",
+          "createdAt"
+        ],
+        "props": {
+          "title": "The log",
+          "filters": [
+            "result",
+            "actorRole"
+          ],
+          "to": "/admin/audit/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "auditGap",
+        "fields": [
+          "day",
+          "module",
+          "expectedCount",
+          "foundCount",
+          "status"
+        ],
+        "props": {
+          "title": "Days with something missing"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "auditExport",
+        "fields": [
+          "requestedBy",
+          "reason",
+          "rowCount",
+          "createdAt"
+        ],
+        "props": {
+          "title": "Files saved before"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "admin-documents-notify-details",
+  "route": "/admin/documents/notify/:id",
+  "layout": "DetailLayout",
+  "title": "Waiting for a paper",
+  "access": "documents",
+  "parent": "/admin/documents/notify",
+  "record": {
+    "entity": "notifySubscription",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "notifySubscription",
+        "param": "id",
+        "props": {
+          "title": "{docId}",
+          "eyebrow": "Waiting for a paper",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "notifySubscription",
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "notifySubscription",
+        "fields": [
+          "docId",
+          "listingId",
+          "accountId",
+          "status",
+          "buyerId",
+          "documentType",
+          "subscribedAt"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "notifySubscription",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "notifySubscription",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

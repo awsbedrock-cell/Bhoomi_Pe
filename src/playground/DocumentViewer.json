@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Read a paper",
+    "block": {
+      "component": "DocumentViewer",
+      "entity": "documentAccessRequest",
+      "param": "requestId"
+    },
+    "params": {
+      "requestId": "dar-001"
+    }
+  }
+]

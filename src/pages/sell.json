@@ -1,0 +1,40 @@
+{
+  "id": "sell",
+  "route": "/sell",
+  "layout": "StepLayout",
+  "title": "Sell your land",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "Free to list. We check every listing before buyers see it."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "Ready to list your land?",
+          "help": "You need the size, the place, a few photos and the ROR. You can stop and go on later.",
+          "actions": [
+            {
+              "label": "Start",
+              "do": "sellStart",
+              "tone": "primary",
+              "icon": "forward"
+            },
+            {
+              "label": "See my listings",
+              "to": "/seller/listings"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

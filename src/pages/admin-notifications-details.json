@@ -1,0 +1,69 @@
+{
+  "id": "admin-notifications-details",
+  "route": "/admin/notifications/:id",
+  "layout": "DetailLayout",
+  "title": "A message",
+  "access": "access",
+  "parent": "/admin/notifications",
+  "record": {
+    "entity": "notification",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "notification",
+        "param": "id",
+        "props": {
+          "title": "{title}",
+          "eyebrow": "A message",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "notification",
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "notification",
+        "fields": [
+          "title",
+          "recipientRole",
+          "recipientAccountId",
+          "read",
+          "body",
+          "recipientBrokerId",
+          "recipientSellerId",
+          "link"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "notification",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "notification",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

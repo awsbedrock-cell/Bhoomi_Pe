@@ -1,0 +1,109 @@
+{
+  "id": "field-check-send-boundary-and-photos",
+  "route": "/field/checks/:id",
+  "layout": "DetailLayout",
+  "title": "Field check",
+  "access": "fieldChecks",
+  "parent": "/field/checks",
+  "record": {
+    "entity": "fieldCheckTask",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "fieldCheckTask",
+        "param": "id",
+        "props": {
+          "title": "{listingId}",
+          "text": "{reason}",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "PlotMap",
+        "entity": "boundaryGeometry",
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id.listingId"
+        },
+        "props": {
+          "of": true,
+          "link": false,
+          "title": "The line we have now"
+        }
+      },
+      {
+        "component": "PinPicker",
+        "entity": "listing",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.listingId"
+        },
+        "props": {
+          "title": "Is the pin right? Tap to move it"
+        }
+      },
+      {
+        "component": "PhotoPlan",
+        "entity": "mediaAsset"
+      },
+      {
+        "component": "EntityForm",
+        "entity": "fieldCheckTask",
+        "param": "id",
+        "props": {
+          "do": "sendFieldCheck",
+          "title": "What did you find?",
+          "label": "Send it",
+          "show": {
+            "field": "status",
+            "op": "in",
+            "value": [
+              "OPEN",
+              "ASSIGNED"
+            ]
+          },
+          "ask": [
+            {
+              "key": "outcome",
+              "label": "Result",
+              "input": "choice",
+              "required": true
+            },
+            {
+              "key": "confidenceLevel",
+              "label": "How sure is the line?",
+              "input": "choice",
+              "required": true,
+              "options": "@confidence"
+            },
+            {
+              "key": "note",
+              "label": "Notes",
+              "input": "textarea",
+              "max": 1000
+            }
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "fieldCheckTask",
+        "param": "id",
+        "props": {
+          "hide": [
+            "complete"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "id": "financing-demand-report",
+  "route": "/admin/financing/report",
+  "layout": "DetailLayout",
+  "title": "Financing demand report",
+  "access": "bookings",
+  "parent": "/admin/financing",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Money help",
+              "to": "/admin/financing"
+            },
+            {
+              "label": "Report",
+              "to": "/admin/financing/report"
+            },
+            {
+              "label": "Deals",
+              "to": "/admin/deals"
+            }
+          ]
+        }
+      },
+      {
+        "component": "StatCards",
+        "entity": "financingNeed",
+        "props": {
+          "cards": [
+            {
+              "label": "All answers"
+            },
+            {
+              "label": "Want a loan",
+              "where": {
+                "field": "needSignal",
+                "op": "eq",
+                "value": "YES"
+              }
+            },
+            {
+              "label": "Middle budget",
+              "median": "budget"
+            },
+            {
+              "label": "Middle own money",
+              "median": "ownContribution"
+            }
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "financingNeed",
+        "fields": [
+          "listingId",
+          "needSignal",
+          "budget",
+          "ownContribution",
+          "propertyPapers",
+          "status"
+        ],
+        "props": {
+          "filters": [
+            "needSignal",
+            "propertyPapers"
+          ],
+          "to": "/admin/financing/{id}",
+          "columns": [
+            "listingId",
+            "needSignal",
+            "budget",
+            "ownContribution",
+            "loanGapLabel",
+            "propertyPapers",
+            "status"
+          ]
+        }
+      }
+    ]
+  }
+}

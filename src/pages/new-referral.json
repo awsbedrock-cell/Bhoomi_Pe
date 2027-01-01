@@ -1,0 +1,70 @@
+{
+  "id": "new-referral",
+  "route": "/admin/partners/referrals/new",
+  "layout": "DetailLayout",
+  "title": "New referral",
+  "access": "partners",
+  "parent": "/admin/partners",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "partner",
+        "props": {
+          "text": "We share nothing before the customer says yes. Loan referrals are switched off in this phase."
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "partnerReferral",
+        "props": {
+          "do": "newReferral",
+          "label": "Open the referral",
+          "start": {
+            "source": "SUPPORT_RAISED"
+          },
+          "ask": [
+            {
+              "key": "customerUserId",
+              "label": "Customer",
+              "input": "select",
+              "required": true
+            },
+            {
+              "key": "referralType",
+              "label": "Which help?",
+              "input": "choice",
+              "required": true
+            },
+            {
+              "key": "source",
+              "label": "Where does it come from?",
+              "input": "choice",
+              "required": true
+            },
+            "listingId",
+            {
+              "key": "reason",
+              "label": "What does the customer need?",
+              "input": "textarea",
+              "required": true,
+              "max": 500
+            }
+          ]
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "account",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

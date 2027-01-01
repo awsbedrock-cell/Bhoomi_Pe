@@ -1,0 +1,98 @@
+{
+  "id": "buyer-requests",
+  "route": "/admin/buyer-requests",
+  "layout": "DeskLayout",
+  "title": "Buyer requests",
+  "access": "crm",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "actions": [
+            {
+              "label": "Add a call or message",
+              "to": "/admin/buyer-requests/new",
+              "tone": "primary"
+            },
+            {
+              "label": "Follow up",
+              "to": "/admin/crm"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "buyerLead",
+        "where": {
+          "field": "status",
+          "op": "eq",
+          "value": "ROUTING_FAILED"
+        },
+        "props": {
+          "when": "some",
+          "tone": "warning",
+          "title": "{count} requests reached nobody",
+          "text": "No broker covers the place. Call these buyers yourself."
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "buyerLead",
+        "fields": [
+          "name",
+          "actionType",
+          "listingId",
+          "source",
+          "mobileConfirmed",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/buyer-requests/{id}",
+          "filters": [
+            "actionType",
+            "status"
+          ],
+          "flags": [
+            {
+              "label": "Outside our area",
+              "where": {
+                "field": "outOfArea",
+                "op": "eq",
+                "value": true
+              }
+            },
+            {
+              "label": "Asked again",
+              "where": {
+                "field": "repeatCount",
+                "op": "gt",
+                "value": 1
+              }
+            }
+          ],
+          "columns": [
+            "name",
+            "actionType",
+            "listingId",
+            "source",
+            "mobileConfirmed",
+            "status",
+            "createdAt"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "buyerLeadRoutingEvent",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,186 @@
+{
+  "id": "buyer-follow-up-list",
+  "route": "/admin/crm",
+  "layout": "DeskLayout",
+  "title": "Buyer follow-up list",
+  "access": "crm",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "buyerLead",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "ROUTING_FAILED",
+                  "SPAM_SUSPECTED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " r o u t e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "ROUTED"
+              }
+            },
+            {
+              "label": " c l o s e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "CLOSED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Requests",
+              "to": "/admin/buyer-requests"
+            },
+            {
+              "label": "Follow up",
+              "to": "/admin/crm"
+            },
+            {
+              "label": "Wishes",
+              "to": "/admin/crm/requirements"
+            },
+            {
+              "label": "Matches",
+              "to": "/admin/crm/matches"
+            },
+            {
+              "label": "Calls planned",
+              "to": "/admin/crm/follow-ups"
+            },
+            {
+              "label": "Interest",
+              "to": "/admin/crm/interest"
+            },
+            {
+              "label": "High demand",
+              "to": "/admin/high-demand"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "buyerLead",
+        "fields": [
+          "name",
+          "mobileDisplay",
+          "actionType",
+          "listingId",
+          "intentLevel",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/crm/{id}",
+          "filters": [
+            "intentLevel",
+            "actionType"
+          ],
+          "flags": [
+            {
+              "label": "Call is late",
+              "where": {
+                "field": "id",
+                "op": "in",
+                "value": {
+                  "list": "leadFollowUp",
+                  "field": "leadId",
+                  "where": {
+                    "field": "overdue",
+                    "op": "eq",
+                    "value": "Overdue"
+                  }
+                }
+              }
+            },
+            {
+              "label": "Ready to book",
+              "where": {
+                "field": "intentLevel",
+                "op": "eq",
+                "value": "BOOKING_STAGE"
+              }
+            }
+          ],
+          "columns": [
+            "name",
+            "mobileDisplay",
+            "actionType",
+            "listingId",
+            "intentLevel",
+            "status",
+            "createdAt"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "leadFollowUp",
+        "fields": [
+          "leadId",
+          "note",
+          "nextContactAt",
+          "createdBy"
+        ],
+        "props": {
+          "title": "Planned calls",
+          "to": "/admin/crm/follow-ups/{id}",
+          "columns": [
+            "leadId",
+            "note",
+            "nextContactAt",
+            "overdue",
+            "createdBy"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "buyerRequirement",
+        "fields": [
+          "leadId",
+          "preferredDistrict",
+          "budgetMin",
+          "budgetMax",
+          "landPurpose",
+          "timeline"
+        ],
+        "props": {
+          "title": "What buyers want",
+          "to": "/admin/crm/requirements/{id}"
+        }
+      }
+    ]
+  }
+}

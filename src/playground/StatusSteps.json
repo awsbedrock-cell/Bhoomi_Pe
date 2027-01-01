@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Access incident",
+    "block": {
+      "component": "StatusSteps",
+      "entity": "accessIncident",
+      "param": "id",
+      "props": {
+        "steps": [
+          "OPEN",
+          "CONTAINED",
+          "RESOLVED"
+        ]
+      }
+    },
+    "params": {
+      "id": "aic-001"
+    }
+  },
+  {
+    "name": "Access incident (2)",
+    "block": {
+      "component": "StatusSteps",
+      "entity": "accessIncident",
+      "param": "id",
+      "props": {
+        "steps": [
+          "OPEN",
+          "CONTAINED",
+          "RESOLVED"
+        ]
+      }
+    },
+    "params": {
+      "id": "aic-002"
+    }
+  },
+  {
+    "name": "Access incident (3)",
+    "block": {
+      "component": "StatusSteps",
+      "entity": "accessIncident",
+      "param": "id",
+      "props": {
+        "steps": [
+          "OPEN",
+          "CONTAINED",
+          "RESOLVED"
+        ]
+      }
+    },
+    "params": {
+      "id": "aic-003"
+    }
+  },
+  {
+    "name": "An AI problem",
+    "block": {
+      "component": "StatusSteps",
+      "entity": "aiIncident",
+      "param": "id",
+      "props": {
+        "steps": [
+          "OPEN",
+          "REVIEWED",
+          "CLOSED"
+        ]
+      }
+    },
+    "params": {
+      "id": "aii-002"
+    }
+  }
+]

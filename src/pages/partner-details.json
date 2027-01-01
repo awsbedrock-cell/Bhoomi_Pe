@@ -1,0 +1,123 @@
+{
+  "id": "partner-details",
+  "route": "/admin/partners/:id",
+  "layout": "DetailLayout",
+  "title": "Partner details",
+  "access": "partners",
+  "parent": "/admin/partners",
+  "record": {
+    "entity": "partner",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "partner",
+        "param": "id",
+        "props": {
+          "title": "{legalName}",
+          "eyebrow": "Partner details",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "partner",
+        "param": "id",
+        "props": {
+          "steps": [
+            "PENDING_REVIEW",
+            "REVIEWED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "partner",
+        "fields": [
+          "legalName",
+          "categories",
+          "districts",
+          "status",
+          "agreementValidUntil",
+          "agreementRef",
+          "contactName",
+          "contactMobile",
+          "suspendedReason",
+          "agreementSignedAt",
+          "reviewedUntil",
+          "suspendedBy",
+          "suspendedAt",
+          "createdAt"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "partnerReview",
+        "fields": [
+          "outcome",
+          "recordedBy",
+          "approvedBy",
+          "recordedAt"
+        ],
+        "where": {
+          "field": "partnerId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Reviews"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "partnerContact",
+        "fields": [
+          "name",
+          "isHandoffContact",
+          "active"
+        ],
+        "where": {
+          "field": "partnerId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "People to contact"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "partner",
+        "param": "id",
+        "props": {
+          "edit": [
+            "districts",
+            "categories",
+            "agreementValidUntil"
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "partner",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

@@ -79,6 +79,8 @@ export type Listing = {
   boundaryGeo: string
   updatedAt: string
   priceMode: string
+  /** The values buyers saw before a change that waits for a decision, as JSON (Listing Status PD-002). */
+  /** The owner says somebody disputes this land; it stays off the site until an Admin clears it. */
   nearestTownName: string
   nearestTownKm: number | null
 }
@@ -88,7 +90,7 @@ export const listingSpec: EntitySpec = {
   finalRejection: { label: 'Final — the land is fake, unauthorised or disputed (no appeal)' },
   title: { label: 'Title', required: true, min: 5, max: 120 },
   description: { label: 'Description', max: 2000 },
-  sellerId: { label: 'Seller', required: true },
+  sellerId: { label: 'Seller' },
   submitterRole: { label: 'Submitter role', required: true, enum: SUBMITTER_ROLES },
   source: { label: 'Source', required: true, enum: LISTING_SOURCES },
   propertyType: { label: 'Property type', required: true, enum: PROPERTY_TYPES },
@@ -150,6 +152,7 @@ const GO_LIVE_CHECKS: readonly RelatedGuard[] = [
   { entity: 'listingDocument', foreignKey: 'listingId', where: [{ field: 'documentType', op: 'eq', value: 'ROR' }], expect: 'some', message: 'The ROR must be uploaded before the listing goes live (PD-006)' },
   { entity: 'boundaryGeometry', foreignKey: 'listingId', where: [{ field: 'mismatchSeverity', op: 'eq', value: 'MAJOR' }], expect: 'none', message: 'A major boundary mismatch blocks Verified (Verification Decision FR-006)' },
   { entity: 'broker', foreignKey: 'id', localKey: 'brokerId', where: [{ field: 'status', op: 'neq', value: 'KYC_APPROVED' }], expect: 'none', message: 'The listing’s broker is not approved yet, so the land cannot go live (Broker Onboarding PD-001)' },
+  { entity: 'verificationNextAction', foreignKey: 'listingId', where: [{ field: 'decision', op: 'eq', value: 'DISPUTE' }, { field: 'status', op: 'eq', value: 'OPEN' }], expect: 'none', message: 'The owner told us about a dispute. Legal must close it before the land goes live (Listing Submission EC-003)' },
 ]
 
 /** Same revenue plot number on another listing = possible duplicate, flagged for admin (FR-007). */
@@ -210,13 +213,13 @@ export const listingMeta: EntityMeta = {
     { key: 'rejectedBy', input: 'ref', ref: 'employee', staffOnly: true, locked: true },
     { key: 'mapX', input: 'number', staffOnly: true },
     { key: 'mapY', input: 'number', staffOnly: true },
-    { key: 'priceMin', input: 'number', locked: true },
-    { key: 'priceMax', input: 'number', locked: true },
+    { key: 'priceMin', input: 'money' },
+    { key: 'priceMax', input: 'money' },
     { key: 'mediaAssets', input: 'readonly', locked: true },
     { key: 'boundaryStatus', input: 'text', locked: true },
     { key: 'boundaryGeo', input: 'readonly', locked: true },
     { key: 'updatedAt', input: 'datetime', locked: true },
-    { key: 'priceMode', input: 'select', options: ['EXACT', 'RANGE', 'ON_REQUEST'], locked: true },
+    { key: 'priceMode', input: 'select', options: ['EXACT', 'RANGE', 'ON_REQUEST'] },
     { key: 'nearestTownName', input: 'text', locked: true },
     { key: 'nearestTownKm', input: 'number', locked: true },
   ],
@@ -275,7 +278,7 @@ export const listingMeta: EntityMeta = {
       { when: [{ field: 'askingPriceInr', op: 'falsy' }], value: { literal: 'Asking price' } },
       { when: [{ field: 'termsAccepted', op: 'falsy' }], value: { literal: 'Listing terms acceptance' } },
     ], otherwise: { literal: 'Complete' }, prdRef: 'Listing Status FR-002 (completeness indicator)' },
-    { kind: 'compute', id: 'lst-price-display', field: 'priceDisplay', label: 'Price', cases: [{ when: [{ field: 'priceVisible', op: 'falsy' }], value: { literal: 'Price on Request' } }, { when: [{ field: 'askingPriceInr', op: 'falsy' }], value: { literal: 'Price on Request' } }], otherwise: { format: 'inr', field: 'askingPriceInr' }, prdRef: 'PDP EC-002' },
+    { kind: 'compute', id: 'lst-price-display', field: 'priceDisplay', label: 'Price', cases: [{ when: [{ field: 'priceVisible', op: 'falsy' }], value: { literal: 'Price on Request' } }, { when: [{ field: 'priceMode', op: 'eq', value: 'ON_REQUEST' }], value: { literal: 'Price on Request' } }, { when: [{ field: 'priceMode', op: 'eq', value: 'RANGE' }, { field: 'priceMin', op: 'truthy' }, { field: 'priceMax', op: 'truthy' }], value: { template: '₹{priceMin} – ₹{priceMax}' } }, { when: [{ field: 'askingPriceInr', op: 'falsy' }], value: { literal: 'Price on Request' } }], otherwise: { format: 'inr', field: 'askingPriceInr' }, prdRef: 'PDP EC-002' },
     { kind: 'compute', id: 'lst-size-display', field: 'sizeDisplay', label: 'Size', cases: [], otherwise: { format: 'number', field: 'landSizeValue', suffixField: 'landSizeUnit' }, prdRef: 'PDP API size_display' },
     { kind: 'compute', id: 'lst-buyer-visible', field: 'buyerVisible', label: 'Visible to buyers', cases: [{ when: [{ field: 'status', op: 'in', value: BUYER_VISIBLE_STATUSES }], value: { literal: true } }], otherwise: { literal: false }, prdRef: 'PDP BR-001' },
     { kind: 'compute', id: 'lst-seller-status', field: 'sellerStatusLabel', label: 'Status (seller view)', cases: [
@@ -341,6 +344,20 @@ export const listingRules: BusinessRule[] = [
     tests: [
       { input: { status: 'VERIFIED', highRisk: true, secondReviewerId: '' }, expectErrors: ['secondReviewerId'] },
       { input: { status: 'VERIFIED', highRisk: true, secondReviewerId: 'x' } },
+    ],
+  },
+  {
+    id: 'lst-has-a-seller-or-broker',
+    type: 'guard',
+    entity: 'listing',
+    description: 'Land Listing Submission: an owner, their representative or a broker lists the land',
+    priority: 100,
+    when: { any: [{ field: 'sellerId', op: 'notEmpty' }, { field: 'brokerId', op: 'notEmpty' }] },
+    field: 'sellerId',
+    message: 'A listing needs its seller or its broker',
+    tests: [
+      { input: { sellerId: '', brokerId: '' }, expectErrors: ['sellerId'] },
+      { input: { sellerId: '', brokerId: 'brk-001' } },
     ],
   },
   {

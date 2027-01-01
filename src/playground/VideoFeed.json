@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Land clips",
+    "block": {
+      "component": "VideoFeed",
+      "entity": "trustContent",
+      "props": {
+        "feed": true,
+        "title": "Land clips"
+      }
+    }
+  }
+]

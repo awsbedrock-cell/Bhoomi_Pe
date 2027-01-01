@@ -1,0 +1,47 @@
+{
+  "id": "visit-window-setting",
+  "route": "/admin/settings/visit-window",
+  "layout": "DeskLayout",
+  "title": "Visit window setting",
+  "access": "settings",
+  "parent": "/admin/site-visits",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "appSetting",
+        "props": {
+          "text": "Buyers can ask for a visit from tomorrow up to this many days ahead."
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "appSetting",
+        "props": {
+          "edit": "first",
+          "ask": [
+            {
+              "key": "visitWindowDays",
+              "label": "Days ahead",
+              "input": "number",
+              "required": true
+            }
+          ],
+          "label": "Save"
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "siteVisit",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

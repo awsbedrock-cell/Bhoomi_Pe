@@ -1,0 +1,13 @@
+[
+  {
+    "name": "My payment",
+    "block": {
+      "component": "PriceBox",
+      "entity": "paidServiceOrder",
+      "param": "id"
+    },
+    "params": {
+      "id": "pso-001"
+    }
+  }
+]

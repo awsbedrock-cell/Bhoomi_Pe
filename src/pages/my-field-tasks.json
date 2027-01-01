@@ -1,0 +1,88 @@
+{
+  "id": "my-field-tasks",
+  "route": "/field/tasks",
+  "layout": "DeskLayout",
+  "title": "My field visits",
+  "access": "fieldAssist",
+  "parent": "/staff",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "monitoringSubscription"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "monitoringFieldTask",
+        "where": {
+          "all": [
+            {
+              "any": [
+                {
+                  "field": "assignedTo",
+                  "op": "eq",
+                  "value": "ctx.user.employeeId"
+                },
+                {
+                  "field": "ctx.user.role",
+                  "op": "eq",
+                  "value": "ADMIN"
+                }
+              ]
+            },
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "ASSIGNED"
+            }
+          ]
+        },
+        "props": {
+          "when": "some",
+          "title": "{count} visits to do",
+          "text": "Start with the oldest date."
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "monitoringFieldTask",
+        "fields": [
+          "listingId",
+          "kind",
+          "dueDate",
+          "status"
+        ],
+        "where": {
+          "any": [
+            {
+              "field": "assignedTo",
+              "op": "eq",
+              "value": "ctx.user.employeeId"
+            },
+            {
+              "field": "ctx.user.role",
+              "op": "eq",
+              "value": "ADMIN"
+            }
+          ]
+        },
+        "props": {
+          "to": "/field/tasks/{id}",
+          "sort": "dueDate",
+          "empty": {
+            "title": "No visits for you now"
+          },
+          "columns": [
+            "listingId",
+            "kind",
+            "dueDate",
+            "timeliness",
+            "status"
+          ]
+        }
+      }
+    ]
+  }
+}

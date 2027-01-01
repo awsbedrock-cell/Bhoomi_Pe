@@ -1,0 +1,83 @@
+{
+  "id": "admin-ai-suggestions-details",
+  "route": "/admin/ai/suggestions/:id",
+  "layout": "DetailLayout",
+  "title": "An AI hint",
+  "access": "ai",
+  "parent": "/admin/ai/suggestions",
+  "record": {
+    "entity": "aiSuggestion",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "aiSuggestion",
+        "param": "id",
+        "props": {
+          "title": "{suggestionType}",
+          "eyebrow": "An AI hint",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "aiSuggestion",
+        "param": "id",
+        "props": {
+          "steps": [
+            "QUEUED",
+            "READY"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "aiSuggestion",
+        "fields": [
+          "suggestionType",
+          "listingId",
+          "surface",
+          "distinctSourceFamilies",
+          "state",
+          "reviewerAction",
+          "subjectType",
+          "subjectId",
+          "content",
+          "minSignals",
+          "correctedValue",
+          "reviewerNote",
+          "stateReason",
+          "guardrailConfigId",
+          "modelRef",
+          "inputRefs"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "aiSuggestion",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "aiSuggestion",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

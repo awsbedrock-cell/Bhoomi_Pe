@@ -1,0 +1,99 @@
+{
+  "id": "broker-deal-details",
+  "route": "/broker/deals/:id",
+  "layout": "DetailLayout",
+  "title": "My deal",
+  "access": "broker",
+  "parent": "/broker/deals",
+  "record": {
+    "entity": "deal",
+    "param": "id",
+    "mine": {
+      "field": "brokerId",
+      "op": "eq",
+      "value": "ctx.user.brokerId"
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "deal",
+        "param": "id",
+        "props": {
+          "title": "{listingId}",
+          "eyebrow": "My deal",
+          "status": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "deal",
+        "param": "id",
+        "props": {
+          "steps": [
+            "LEAD",
+            "VISIT_REQUESTED",
+            "VISIT_COMPLETED",
+            "NEGOTIATION",
+            "BOOKING"
+          ],
+          "label": "brokerStageLabel",
+          "labels": [
+            "Found",
+            "Visit asked",
+            "Visited",
+            "Talking",
+            "Booked"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "deal",
+        "fields": [
+          "listingId",
+          "commissionStatus"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "listingId",
+            "brokerStageLabel",
+            "commissionStatus"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "deal",
+        "param": "id",
+        "props": {
+          "steps": false,
+          "none": "Our team moves the deal on. We write to you about every step.",
+          "actions": [
+            {
+              "label": "See my commission",
+              "to": "/broker/payouts"
+            }
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "dealAuditLog",
+        "where": {
+          "field": "dealId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

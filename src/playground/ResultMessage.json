@@ -1,0 +1,98 @@
+[
+  {
+    "name": "The Aadhaar check did not work",
+    "block": {
+      "component": "ResultMessage",
+      "entity": "kycReview",
+      "props": {
+        "tone": "danger",
+        "title": "Nothing was saved",
+        "text": "The code was wrong or Aadhaar did not answer.",
+        "pointsTitle": "You can try this",
+        "points": [
+          "Use the phone that is linked with your Aadhaar.",
+          "Wait a minute and ask for a new code."
+        ],
+        "actions": [
+          {
+            "label": "Try again",
+            "to": "/seller/id-check"
+          },
+          {
+            "label": "Get help",
+            "to": "/contact"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "We are checking your identity",
+    "block": {
+      "component": "ResultMessage",
+      "entity": "seller",
+      "props": {
+        "title": "Aadhaar check done. A person looks at it now",
+        "text": "You get a message when it is decided, usually within 2 working days.",
+        "points": [
+          "You can list your land now.",
+          "It goes live after your identity is approved."
+        ],
+        "actions": [
+          {
+            "label": "List my land",
+            "to": "/seller/listings/new/own"
+          },
+          {
+            "label": "Go to my land",
+            "to": "/seller"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "We are checking your request",
+    "block": {
+      "component": "ResultMessage",
+      "entity": "account",
+      "props": {
+        "tone": "info",
+        "title": "An Admin checks your request",
+        "text": "You cannot open anything before that. We send you an SMS.",
+        "actions": [
+          {
+            "label": "Is it decided?",
+            "do": "agentStatus"
+          },
+          {
+            "label": "Look at land",
+            "to": "/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "You listed this land before",
+    "block": {
+      "component": "ResultMessage",
+      "entity": "listing",
+      "props": {
+        "tone": "warning",
+        "title": "One plot can be listed once",
+        "text": "You have a listing with the same plot number. Open it to change it, or correct the plot number in the form.",
+        "actions": [
+          {
+            "label": "Open my listing",
+            "do": "openSame"
+          },
+          {
+            "label": "Correct the plot number",
+            "to": "/seller/listings/new/plot"
+          }
+        ]
+      }
+    }
+  }
+]

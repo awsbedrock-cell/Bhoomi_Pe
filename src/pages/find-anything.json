@@ -1,0 +1,77 @@
+{
+  "id": "find-anything",
+  "route": "/admin/find",
+  "layout": "DeskLayout",
+  "title": "Find anything",
+  "access": "adminOverview",
+  "parent": "/staff",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "Type it as you would say it."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "AskAnything",
+        "entity": "listing"
+      },
+      {
+        "component": "AskAnything",
+        "entity": "buyerLead",
+        "props": {
+          "records": true
+        }
+      },
+      {
+        "component": "AskAnything",
+        "entity": "siteVisit",
+        "props": {
+          "records": true
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "complaint",
+        "fields": [
+          "ticketNo",
+          "complaintType",
+          "priority",
+          "status"
+        ],
+        "where": {
+          "all": [
+            {
+              "field": "status",
+              "op": "in",
+              "value": [
+                "OPEN",
+                "PENDING_ACTION",
+                "ESCALATED",
+                "REOPENED"
+              ]
+            },
+            {
+              "field": "ctx.user.role",
+              "op": "in",
+              "value": [
+                "SUPPORT",
+                "ADMIN",
+                "LEADERSHIP",
+                "LEGAL_RISK",
+                "FINANCE"
+              ]
+            }
+          ]
+        },
+        "props": {
+          "title": "Open complaints",
+          "to": "/admin/complaints/{id}"
+        }
+      }
+    ]
+  }
+}

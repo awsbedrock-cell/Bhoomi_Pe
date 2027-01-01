@@ -1,0 +1,144 @@
+{
+  "id": "change-employee-access",
+  "route": "/admin/employees/:id/access",
+  "layout": "DetailLayout",
+  "title": "Change employee access",
+  "access": "access",
+  "parent": "/admin/employees/:id",
+  "record": {
+    "entity": "employee",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "title": "{ctx.params.id.name}",
+          "eyebrow": "Extra access"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "permissionChangeRequest",
+        "props": {
+          "text": "Extra access ends on a date. Somebody else must ask for your own changes. Everything is kept with name and time."
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "userPermissionGrant",
+        "fields": [
+          "permissionId",
+          "effect",
+          "reason",
+          "grantedBy",
+          "grantedAt",
+          "expiresAt",
+          "revokedAt"
+        ],
+        "where": {
+          "any": [
+            {
+              "field": "userId",
+              "op": "eq",
+              "value": "ctx.params.id"
+            },
+            {
+              "field": "userId",
+              "op": "eq",
+              "value": "ctx.params.id.linkedAccountId"
+            }
+          ]
+        },
+        "props": {
+          "rowActions": [
+            {
+              "label": "End it now",
+              "tone": "danger",
+              "do": "revokeGrant",
+              "of": "userPermissionGrant",
+              "show": {
+                "field": "revokedAt",
+                "op": "empty"
+              },
+              "confirm": "End this access now?"
+            }
+          ],
+          "create": {
+            "label": "Give extra access",
+            "do": "grantPermission",
+            "of": "userPermissionGrant",
+            "ask": [
+              {
+                "key": "permissionId",
+                "label": "What?",
+                "input": "select",
+                "required": true
+              },
+              {
+                "key": "effect",
+                "label": "Allow or stop?",
+                "input": "choice",
+                "required": true
+              },
+              {
+                "key": "reason",
+                "label": "Why?",
+                "input": "textarea",
+                "required": true,
+                "max": 500
+              },
+              {
+                "key": "expiresAt",
+                "label": "Until",
+                "input": "date",
+                "required": true
+              }
+            ]
+          },
+          "empty": {
+            "title": "No extra access",
+            "text": "This person has what the team may do."
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "permissionChangeRequest",
+        "fields": [
+          "employeeId",
+          "fromRole",
+          "toRole",
+          "requestedBy",
+          "reason",
+          "status"
+        ],
+        "where": {
+          "field": "employeeId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Team changes asked for",
+          "to": "/admin/access/requests/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "permission",
+        "fields": [
+          "permissionKey",
+          "module",
+          "description",
+          "sensitivity"
+        ],
+        "props": {
+          "title": "All permissions"
+        }
+      }
+    ]
+  }
+}

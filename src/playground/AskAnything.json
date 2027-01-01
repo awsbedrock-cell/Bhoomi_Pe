@@ -1,0 +1,9 @@
+[
+  {
+    "name": "Find anything",
+    "block": {
+      "component": "AskAnything",
+      "entity": "listing"
+    }
+  }
+]

@@ -1,0 +1,116 @@
+{
+  "id": "home-and-search",
+  "route": "/",
+  "layout": "BrowseLayout",
+  "title": "Find verified land",
+  "access": "public",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "title": "Find verified land",
+          "text": "A person checks the owner, the papers and the place before you see it.",
+          "back": false,
+          "language": true,
+          "actions": [
+            {
+              "label": "Watch land clips",
+              "to": "/reels",
+              "icon": "play"
+            },
+            {
+              "label": "Sell my land",
+              "to": "/sell",
+              "icon": "sell"
+            }
+          ]
+        }
+      }
+    ],
+    "filters": [
+      {
+        "component": "ListingFilters",
+        "entity": "geography",
+        "props": {
+          "compact": true,
+          "to": "/search"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Home",
+              "to": "/"
+            },
+            {
+              "label": "Search",
+              "to": "/search"
+            },
+            {
+              "label": "Map",
+              "to": "/map"
+            }
+          ]
+        }
+      },
+      {
+        "component": "ListingDeck",
+        "entity": "listing",
+        "where": {
+          "field": "status",
+          "op": "eq",
+          "value": "VERIFIED"
+        }
+      },
+      {
+        "component": "ListingCards",
+        "entity": "listingImpressionEvent",
+        "props": {
+          "title": "New on BhoomiPe",
+          "max": 6,
+          "seen": true
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "interestLead",
+        "props": {
+          "title": "Not found what you want?",
+          "text": "Leave your number. We tell you when matching land is verified.",
+          "action": {
+            "label": "Leave my number",
+            "icon": "phone",
+            "do": "leaveNumber",
+            "ask": [
+              {
+                "key": "mobile",
+                "label": "Your mobile number",
+                "input": "phone",
+                "required": true
+              },
+              {
+                "key": "locationQuery",
+                "label": "Which place?",
+                "input": "text",
+                "max": 120
+              }
+            ]
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "searchEvent",
+        "props": {
+          "title": "Free for buyers",
+          "text": "Searching, saving and asking cost nothing. You pay only when you ask for full papers."
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "id": "admin-partners-all",
+  "route": "/admin/partners/all",
+  "layout": "DeskLayout",
+  "title": "Partners",
+  "access": "partners",
+  "parent": "/admin/partners",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "partner",
+        "props": {
+          "cards": [
+            {
+              "label": " r e v i e w e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "REVIEWED"
+              }
+            },
+            {
+              "label": " p e n d i n g  r e v i e w",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "PENDING_REVIEW"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Referrals",
+              "to": "/admin/partners"
+            },
+            {
+              "label": "Partners",
+              "to": "/admin/partners/all"
+            },
+            {
+              "label": "Incidents",
+              "to": "/admin/partners/incidents"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "partner",
+        "fields": [
+          "legalName",
+          "categories",
+          "districts",
+          "status",
+          "agreementValidUntil"
+        ],
+        "props": {
+          "to": "/admin/partners/{id}",
+          "create": {
+            "label": "Add a partner",
+            "do": "create",
+            "show": {
+              "field": "ctx.user.role",
+              "op": "eq",
+              "value": "ADMIN"
+            },
+            "set": {
+              "status": "PENDING_REVIEW"
+            },
+            "ask": [
+              {
+                "key": "legalName",
+                "required": true
+              },
+              {
+                "key": "categories",
+                "required": true
+              },
+              {
+                "key": "districts",
+                "required": true
+              },
+              {
+                "key": "agreementRef",
+                "required": true
+              },
+              {
+                "key": "agreementValidUntil",
+                "required": true
+              },
+              "contactName",
+              "contactMobile"
+            ]
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "partnerContact",
+        "fields": [
+          "name",
+          "isHandoffContact",
+          "active"
+        ],
+        "props": {
+          "title": "People to contact"
+        }
+      }
+    ]
+  }
+}

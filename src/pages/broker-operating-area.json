@@ -1,0 +1,51 @@
+{
+  "id": "broker-operating-area",
+  "route": "/sell/broker-area",
+  "layout": "StepLayout",
+  "title": "Where do you work?",
+  "access": "buyer",
+  "parent": "/sell",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "You get buyers from the places you choose."
+        },
+        "entity": "account"
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "broker",
+        "props": {
+          "question": "Where do you work?",
+          "ask": [
+            {
+              "key": "name",
+              "label": "Your name or the name of your office",
+              "input": "text",
+              "required": true,
+              "max": 80
+            },
+            {
+              "key": "operatingDistricts",
+              "label": "Districts",
+              "input": "multi",
+              "required": true
+            },
+            {
+              "key": "pincodes",
+              "label": "PIN codes (optional)",
+              "input": "text",
+              "placeholder": "751001, 751002"
+            }
+          ],
+          "do": "brokerArea",
+          "keep": false
+        }
+      }
+    ]
+  }
+}

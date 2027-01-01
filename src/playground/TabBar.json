@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Find verified land",
+    "block": {
+      "component": "TabBar",
+      "props": {
+        "tabs": [
+          {
+            "label": "Home",
+            "to": "/"
+          },
+          {
+            "label": "Search",
+            "to": "/search"
+          },
+          {
+            "label": "Map",
+            "to": "/map"
+          }
+        ]
+      }
+    }
+  }
+]

@@ -83,9 +83,9 @@ export const referralConsentMeta: EntityMeta = {
 }
 
 export const referralConsents: ReferralConsent[] = [
-  { id: "rce-001", referralId: "prf-001", customerUserId: "acc-001", partnerId: "ptn-001", referralType: "OTHER", shareProfileId: "dsr-001", fieldsShared: [], payloadHash: "a3f9c2e1", consentTextVersion: "v1", language: "EN", decision: "GRANTED", method: "OTHER", sessionId: "ses-001", decidedAt: "2026-11-28T05:30:00.000Z", expiresAt: "2026-11-28T05:30:00.000Z", withdrawnAt: "2026-11-28T05:30:00.000Z", withdrawnBy: "acc-001" },
-  { id: "rce-002", referralId: "prf-002", customerUserId: "acc-002", partnerId: "ptn-002", referralType: "OTHER", shareProfileId: "dsr-002", fieldsShared: [], payloadHash: "7bd04e9a", consentTextVersion: "v1", language: "HI", decision: "DECLINED", method: "OTHER", sessionId: "ses-002", decidedAt: "2026-12-04T09:15:00.000Z", expiresAt: "2026-12-04T09:15:00.000Z", withdrawnAt: "2026-12-04T09:15:00.000Z", withdrawnBy: "acc-002" },
-  { id: "rce-003", referralId: "prf-001", customerUserId: "acc-003", partnerId: "ptn-003", referralType: "OTHER", shareProfileId: "dsr-003", fieldsShared: [], payloadHash: "c51e88f0", consentTextVersion: "v1", language: "OD", decision: "GRANTED", method: "OTHER", sessionId: "ses-003", decidedAt: "2026-12-11T11:40:00.000Z", expiresAt: "", withdrawnAt: "", withdrawnBy: "acc-003" },
+  { id: "rce-001", referralId: "prf-001", customerUserId: "acc-005", partnerId: "ptn-001", referralType: "OTHER", shareProfileId: "dsr-001", fieldsShared: ["name","mobile","budget"], payloadHash: "a3f9c2e1", consentTextVersion: "v1", language: "EN", decision: "GRANTED", method: "IN_APP", sessionId: "ses-001", decidedAt: "2026-11-28T05:30:00.000Z", expiresAt: "", withdrawnAt: "", withdrawnBy: "" },
+  { id: "rce-002", referralId: "prf-002", customerUserId: "acc-002", partnerId: "ptn-002", referralType: "OTHER", shareProfileId: "dsr-002", fieldsShared: ["name"], payloadHash: "7bd04e9a", consentTextVersion: "v1", language: "HI", decision: "DECLINED", method: "OTHER", sessionId: "ses-002", decidedAt: "2026-12-04T09:15:00.000Z", expiresAt: "", withdrawnAt: "", withdrawnBy: "" },
+  { id: "rce-003", referralId: "prf-001", customerUserId: "acc-005", partnerId: "ptn-003", referralType: "OTHER", shareProfileId: "dsr-003", fieldsShared: ["name"], payloadHash: "c51e88f0", consentTextVersion: "v1", language: "OD", decision: "DECLINED", method: "OTHER", sessionId: "ses-003", decidedAt: "2026-12-11T11:40:00.000Z", expiresAt: "", withdrawnAt: "", withdrawnBy: "" },
 ]
 
 export const entity: Entity<ReferralConsent> = {

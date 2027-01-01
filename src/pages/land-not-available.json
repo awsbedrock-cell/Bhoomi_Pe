@@ -1,0 +1,67 @@
+{
+  "id": "land-not-available",
+  "route": "/listings/:id/unavailable",
+  "layout": "DetailLayout",
+  "title": "This land is no longer available",
+  "access": "public",
+  "parent": "/search",
+  "record": {
+    "entity": "listing",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "listing",
+        "param": "id",
+        "props": {
+          "tone": "info",
+          "title": "“{title}” is not on offer now",
+          "text": "It was sold, paused, or is being checked again.",
+          "pointsTitle": "",
+          "actions": [
+            {
+              "label": "See other land",
+              "to": "/search"
+            },
+            {
+              "label": "My saved land",
+              "to": "/buyer/saved"
+            }
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "ListingCards",
+        "entity": "listing",
+        "where": {
+          "all": [
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "VERIFIED"
+            },
+            {
+              "field": "district",
+              "op": "eq",
+              "value": "ctx.params.id.district"
+            }
+          ]
+        },
+        "props": {
+          "skipOwn": true,
+          "max": 6,
+          "title": "Land nearby"
+        }
+      }
+    ]
+  }
+}

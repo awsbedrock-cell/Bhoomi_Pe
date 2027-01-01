@@ -46,9 +46,9 @@ export const monitoringServiceAreaMeta: EntityMeta = {
 }
 
 export const monitoringServiceAreas: MonitoringServiceArea[] = [
-  { id: "msa-001", districtId: "geo-st-od", talukaId: "", serviceable: false, effectiveFrom: "2026-11-28", createdBy: "acc-001" },
-  { id: "msa-002", districtId: "geo-st-ka", talukaId: "", serviceable: false, effectiveFrom: "2026-12-04", createdBy: "acc-002" },
-  { id: "msa-003", districtId: "geo-st-ap", talukaId: "", serviceable: false, effectiveFrom: "2026-12-11", createdBy: "acc-003" },
+  { id: "msa-001", districtId: "geo-khordha", talukaId: "", serviceable: true, effectiveFrom: "2026-11-28", createdBy: "acc-001" },
+  { id: "msa-002", districtId: "geo-puri", talukaId: "", serviceable: true, effectiveFrom: "2026-12-04", createdBy: "acc-002" },
+  { id: "msa-003", districtId: "geo-guntur", talukaId: "", serviceable: false, effectiveFrom: "2026-12-11", createdBy: "acc-003" },
 ]
 
 export const entity: Entity<MonitoringServiceArea> = {

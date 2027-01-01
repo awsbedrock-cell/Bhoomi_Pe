@@ -1,0 +1,82 @@
+{
+  "id": "admin-ai-suppressions-details",
+  "route": "/admin/ai/suppressions/:id",
+  "layout": "DetailLayout",
+  "title": "A hidden hint",
+  "access": "aiAdmin",
+  "parent": "/admin/ai/suppressions",
+  "record": {
+    "entity": "aiSuppression",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "aiSuppression",
+        "param": "id",
+        "props": {
+          "eyebrow": "A hidden hint",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "aiSuppression",
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "aiSuppression",
+        "fields": [
+          "scope",
+          "surface",
+          "suggestionType",
+          "reason",
+          "createdBy",
+          "createdAt",
+          "liftedAt",
+          "suggestionId",
+          "incidentId",
+          "liftedBy"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "aiSuppression",
+        "param": "id",
+        "props": {
+          "actions": [
+            {
+              "label": "Show it again",
+              "do": "liftSuppression",
+              "show": {
+                "field": "liftedAt",
+                "op": "empty"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "aiSuppression",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

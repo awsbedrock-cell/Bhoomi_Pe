@@ -1,0 +1,66 @@
+{
+  "id": "admin-analytics-details",
+  "route": "/admin/analytics/:id",
+  "layout": "DetailLayout",
+  "title": "One event",
+  "access": "access",
+  "parent": "/admin/analytics",
+  "record": {
+    "entity": "analyticsEvent",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "analyticsEvent",
+        "param": "id",
+        "props": {
+          "title": "{type}",
+          "eyebrow": "One event",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "analyticsEvent",
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "analyticsEvent",
+        "fields": [
+          "type",
+          "role",
+          "entityId",
+          "createdAt",
+          "meta"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "analyticsEvent",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "analyticsEvent",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

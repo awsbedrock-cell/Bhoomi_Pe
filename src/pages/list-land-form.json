@@ -1,0 +1,437 @@
+{
+  "id": "list-land-form",
+  "route": "/seller/listings/new/:step",
+  "layout": "StepLayout",
+  "title": "List your land",
+  "access": "lister",
+  "parent": "/seller/listings",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "entity": "broker",
+        "props": {
+          "progress": [
+            "own",
+            "type",
+            "location",
+            "size",
+            "price",
+            "plot",
+            "owner",
+            "photos",
+            "papers",
+            "review"
+          ],
+          "stepTitles": {
+            "own": "Your land",
+            "type": "Kind of land",
+            "location": "Where is it?",
+            "size": "How big is it?",
+            "price": "The price",
+            "plot": "Plot number",
+            "owner": "The owner",
+            "photos": "Photos",
+            "papers": "Papers",
+            "review": "Check and send"
+          }
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "seller",
+        "props": {
+          "step": "own",
+          "draft": "land",
+          "key_": "own",
+          "question": "Is it your own land?",
+          "choices": [
+            {
+              "value": "OWN",
+              "label": "Yes, it is mine",
+              "icon": "home"
+            },
+            {
+              "value": "OTHER",
+              "label": "No, I sell for the owner",
+              "icon": "user"
+            }
+          ],
+          "do": "landStep",
+          "cards": true
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "listing",
+        "props": {
+          "step": "own",
+          "question": "Or copy one of your listings",
+          "key_": "copyFrom",
+          "choicesFrom": {
+            "entity": "listing",
+            "where": {
+              "any": [
+                {
+                  "all": [
+                    {
+                      "field": "sellerId",
+                      "op": "notEmpty"
+                    },
+                    {
+                      "field": "sellerId",
+                      "op": "eq",
+                      "value": "ctx.user.sellerId"
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "field": "brokerId",
+                      "op": "notEmpty"
+                    },
+                    {
+                      "field": "brokerId",
+                      "op": "eq",
+                      "value": "ctx.user.brokerId"
+                    }
+                  ]
+                }
+              ]
+            },
+            "empty": "After your first listing you can copy it here."
+          },
+          "do": "landCopy",
+          "keep": false
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "listing",
+        "props": {
+          "step": "type",
+          "draft": "land",
+          "key_": "propertyType",
+          "question": "What kind of land is it?",
+          "choices": [
+            {
+              "value": "AGRICULTURAL_LAND",
+              "label": "Farm land"
+            },
+            {
+              "value": "RESIDENTIAL_PLOT",
+              "label": "Plot for a house"
+            },
+            {
+              "value": "COMMERCIAL_PLOT",
+              "label": "Plot for a shop or office"
+            },
+            {
+              "value": "FARMHOUSE_LAND",
+              "label": "Farmhouse land"
+            }
+          ],
+          "do": "landStep",
+          "cards": true
+        }
+      },
+      {
+        "component": "PinPicker",
+        "entity": "listing",
+        "props": {
+          "step": "location",
+          "title": "Drop a pin where the land is"
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "listing",
+        "props": {
+          "step": "location",
+          "draft": "land",
+          "ask": [
+            {
+              "key": "district",
+              "label": "District",
+              "input": "select",
+              "required": true
+            },
+            {
+              "key": "locationText",
+              "label": "Village or area",
+              "input": "text",
+              "required": true,
+              "max": 120
+            },
+            {
+              "key": "landmark",
+              "label": "A place nearby that people know",
+              "input": "text",
+              "max": 120
+            },
+            {
+              "key": "roadType",
+              "label": "Road to the land",
+              "input": "choice",
+              "required": true
+            }
+          ],
+          "do": "landStep",
+          "submit": "Next",
+          "question": "Where is it?",
+          "help": "The pin and the words both help buyers. Only an approved line is shown to them."
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "listing",
+        "props": {
+          "step": "size",
+          "draft": "land",
+          "ask": [
+            {
+              "key": "landSizeValue",
+              "label": "Size",
+              "input": "number",
+              "required": true
+            },
+            {
+              "key": "landSizeUnit",
+              "label": "Unit",
+              "input": "choice",
+              "required": true
+            }
+          ],
+          "do": "landStep",
+          "submit": "Next",
+          "question": "How big is the land?"
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "listing",
+        "props": {
+          "step": "price",
+          "draft": "land",
+          "ask": [
+            {
+              "key": "priceMode",
+              "label": "How do you want to show the price?",
+              "input": "choice",
+              "required": true,
+              "options": [
+                {
+                  "value": "EXACT",
+                  "label": "One price"
+                },
+                {
+                  "value": "RANGE",
+                  "label": "From – to"
+                },
+                {
+                  "value": "ON_REQUEST",
+                  "label": "Do not show it: “Price on Request”"
+                }
+              ]
+            },
+            {
+              "key": "askingPriceInr",
+              "label": "Price",
+              "input": "money",
+              "if": {
+                "field": "priceMode",
+                "op": "eq",
+                "value": "EXACT"
+              }
+            },
+            {
+              "key": "priceMin",
+              "label": "From",
+              "input": "money",
+              "if": {
+                "field": "priceMode",
+                "op": "eq",
+                "value": "RANGE"
+              }
+            },
+            {
+              "key": "priceMax",
+              "label": "Up to",
+              "input": "money",
+              "if": {
+                "field": "priceMode",
+                "op": "eq",
+                "value": "RANGE"
+              }
+            }
+          ],
+          "do": "landStep",
+          "submit": "Next",
+          "question": "What price do you want?",
+          "start": {
+            "priceMode": "EXACT"
+          }
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "listing",
+        "props": {
+          "step": "plot",
+          "draft": "land",
+          "ask": [
+            {
+              "key": "plotRefs",
+              "label": "Plot or khata number (you can add it later)",
+              "input": "text",
+              "max": 120
+            },
+            {
+              "key": "disputed",
+              "label": "Is there a dispute or a court case about this land?",
+              "input": "choice",
+              "required": true,
+              "options": [
+                {
+                  "value": "NO",
+                  "label": "No"
+                },
+                {
+                  "value": "YES",
+                  "label": "Yes"
+                }
+              ]
+            }
+          ],
+          "do": "landStep",
+          "submit": "Next",
+          "question": "What does the paper say?",
+          "help": "With a dispute you can still send it. It goes live only after our legal team has looked at it."
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "listing",
+        "props": {
+          "step": "owner",
+          "draft": "land",
+          "ask": [
+            {
+              "key": "ownerName",
+              "label": "Name of the owner",
+              "input": "text",
+              "required": true,
+              "max": 80
+            },
+            {
+              "key": "ownerMobile",
+              "label": "Mobile number of the owner",
+              "input": "phone",
+              "required": true
+            }
+          ],
+          "do": "landStep",
+          "submit": "Next",
+          "question": "Who owns the land?",
+          "help": "We ask the owner to confirm. Buyers never see this."
+        }
+      },
+      {
+        "component": "PhotoPlan",
+        "entity": "listingMedia",
+        "props": {
+          "step": "photos"
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "listing",
+        "props": {
+          "step": "photos",
+          "draft": "land",
+          "do": "landStep",
+          "submit": "Next",
+          "question": "",
+          "actions": [
+            {
+              "label": "Next",
+              "do": "landStep",
+              "tone": "primary"
+            }
+          ]
+        }
+      },
+      {
+        "component": "DocumentList",
+        "entity": "listingDocument",
+        "props": {
+          "step": "papers",
+          "mode": "pick",
+          "title": "Which papers do you have?"
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "listing",
+        "props": {
+          "step": "papers",
+          "draft": "land",
+          "do": "landStep",
+          "submit": "Next",
+          "actions": [
+            {
+              "label": "Next",
+              "do": "landStep",
+              "tone": "primary"
+            }
+          ]
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "listing",
+        "props": {
+          "step": "review",
+          "draft": "land",
+          "ask": [
+            {
+              "key": "title",
+              "label": "Title of the listing (optional)",
+              "input": "text",
+              "max": 120
+            },
+            {
+              "key": "description",
+              "label": "Anything a buyer should know?",
+              "input": "textarea",
+              "max": 1000
+            },
+            {
+              "key": "termsAccepted",
+              "label": "What I wrote is true, and I may offer this land",
+              "input": "checkbox",
+              "required": true
+            }
+          ],
+          "do": "landSend",
+          "submit": "Send for checking",
+          "question": "Ready to send?",
+          "help": "We check it and tell you about every step. After you send it, you get a listing number.",
+          "actions": [
+            {
+              "label": "Keep as a draft",
+              "do": "landKeep"
+            },
+            {
+              "label": "This land is listed already?",
+              "to": "/seller/listings/duplicate"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

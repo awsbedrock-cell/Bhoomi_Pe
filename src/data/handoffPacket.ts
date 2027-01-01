@@ -76,7 +76,7 @@ export const handoffPacketMeta: EntityMeta = {
 }
 
 export const handoffPackets: HandoffPacket[] = [
-  { id: "hpa-001", referralId: "prf-001", payloadEncrypted: "••••@gmail.com", payloadHash: "a3f9c2e1", tokenHash: "a3f9c2e1", contactId: "pca-001", expiresAt: "2026-11-28T05:30:00.000Z", maxViews: 1, viewCount: 1, revokedAt: "2026-11-28T05:30:00.000Z", revokedBy: "acc-001", payloadPurgedAt: "2026-11-28T05:30:00.000Z", createdAt: "2026-11-28T05:30:00.000Z", accessCode: '482913', viewLimit: 3, viewsUsed: 0 },
+  { id: "hpa-001", referralId: "prf-001", payloadEncrypted: "••••@gmail.com", payloadHash: "a3f9c2e1", tokenHash: "a3f9c2e1", contactId: "pca-001", expiresAt: "2027-03-31T00:00:00.000Z", maxViews: 3, viewCount: 0, revokedAt: "", revokedBy: "", payloadPurgedAt: "", createdAt: "2026-11-28T05:30:00.000Z", accessCode: '482913', viewLimit: 3, viewsUsed: 0 },
   { id: "hpa-002", referralId: "prf-002", payloadEncrypted: "••••@bhoomipe.in", payloadHash: "7bd04e9a", tokenHash: "7bd04e9a", contactId: "pca-002", expiresAt: "2026-12-04T09:15:00.000Z", maxViews: 2, viewCount: 2, revokedAt: "2026-12-04T09:15:00.000Z", revokedBy: "acc-002", payloadPurgedAt: "2026-12-04T09:15:00.000Z", createdAt: "2026-12-04T09:15:00.000Z", accessCode: '705126', viewLimit: 3, viewsUsed: 1 },
   { id: "hpa-003", referralId: "prf-001", payloadEncrypted: "••••3210", payloadHash: "c51e88f0", tokenHash: "c51e88f0", contactId: "pca-003", expiresAt: "2026-12-11T11:40:00.000Z", maxViews: 0, viewCount: 0, revokedAt: "", revokedBy: "acc-003", payloadPurgedAt: "", createdAt: "2026-12-11T11:40:00.000Z", accessCode: '338904', viewLimit: 3, viewsUsed: 2 },
 ]

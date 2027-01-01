@@ -1,0 +1,78 @@
+{
+  "id": "admin-site-visits-changes-details",
+  "route": "/admin/site-visits/changes/:id",
+  "layout": "DetailLayout",
+  "title": "A visit change",
+  "access": "siteVisits",
+  "parent": "/admin/site-visits/changes",
+  "record": {
+    "entity": "siteVisitChangeRequest",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "siteVisitChangeRequest",
+        "param": "id",
+        "props": {
+          "title": "{kind}",
+          "eyebrow": "A visit change",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "siteVisitChangeRequest",
+        "param": "id",
+        "props": {
+          "steps": [
+            "OPEN",
+            "HANDLED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "siteVisitChangeRequest",
+        "fields": [
+          "visitId",
+          "kind",
+          "preferredSlot",
+          "reason",
+          "status",
+          "type",
+          "preferredSlotAt",
+          "note",
+          "createdBy",
+          "handledBy",
+          "handledAt"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "siteVisitChangeRequest",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "siteVisitChangeRequest",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "id": "access-review",
+  "route": "/admin/access/review",
+  "layout": "DeskLayout",
+  "title": "Access review",
+  "access": "access",
+  "parent": "/admin/access",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "auditLog",
+        "props": {
+          "text": "Look at it once a month. Less access is safer."
+        }
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "employee",
+        "props": {
+          "cards": [
+            {
+              "label": "Admins",
+              "where": {
+                "all": [
+                  {
+                    "field": "role",
+                    "op": "eq",
+                    "value": "ADMIN"
+                  },
+                  {
+                    "field": "status",
+                    "op": "eq",
+                    "value": "ACTIVE"
+                  }
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": "Working now",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "ACTIVE"
+              },
+              "to": "/admin/employees"
+            },
+            {
+              "label": "Switched off",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "DEACTIVATED"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Requests",
+              "to": "/admin/access"
+            },
+            {
+              "label": "Roles",
+              "to": "/admin/access/roles"
+            },
+            {
+              "label": "Who may what",
+              "to": "/admin/access/matrix"
+            },
+            {
+              "label": "Review",
+              "to": "/admin/access/review"
+            },
+            {
+              "label": "Incidents",
+              "to": "/admin/access/incidents"
+            },
+            {
+              "label": "Staff log",
+              "to": "/admin/audit"
+            },
+            {
+              "label": "Search the log",
+              "to": "/admin/audit-log"
+            },
+            {
+              "label": "Messages",
+              "to": "/admin/notifications"
+            },
+            {
+              "label": "Use",
+              "to": "/admin/analytics"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "employee",
+        "fields": [
+          "name",
+          "role",
+          "accessEndsAt",
+          "createdBy",
+          "approvedBy",
+          "status"
+        ],
+        "where": {
+          "all": [
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "ACTIVE"
+            },
+            {
+              "any": [
+                {
+                  "field": "role",
+                  "op": "eq",
+                  "value": "ADMIN"
+                },
+                {
+                  "field": "accessEndsAt",
+                  "op": "notEmpty"
+                }
+              ]
+            }
+          ]
+        },
+        "props": {
+          "title": "Admins, and access that ends",
+          "to": "/admin/employees/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "userPermissionGrant",
+        "fields": [
+          "userId",
+          "permissionId",
+          "effect",
+          "reason",
+          "grantedBy",
+          "grantedAt",
+          "expiresAt",
+          "revokedAt"
+        ],
+        "where": {
+          "field": "revokedAt",
+          "op": "empty"
+        },
+        "props": {
+          "title": "Extra access in use",
+          "sort": "expiresAt",
+          "rowActions": [
+            {
+              "label": "End it now",
+              "tone": "danger",
+              "do": "revokeGrant",
+              "of": "userPermissionGrant",
+              "confirm": "End this access now?"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

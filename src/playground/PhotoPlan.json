@@ -1,0 +1,12 @@
+[
+  {
+    "name": "Field visit",
+    "block": {
+      "component": "PhotoPlan",
+      "entity": "fieldReportPhoto"
+    },
+    "params": {
+      "id": "mft-001"
+    }
+  }
+]

@@ -1,0 +1,92 @@
+{
+  "id": "admin-verification-ai",
+  "route": "/admin/verification/ai",
+  "layout": "DeskLayout",
+  "title": "AI hints to read",
+  "access": "verification",
+  "parent": "/admin/verification",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "Hints nobody has answered yet."
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "To check",
+              "to": "/admin/verification"
+            },
+            {
+              "label": "Appeals",
+              "to": "/admin/appeals"
+            },
+            {
+              "label": "Internal",
+              "to": "/admin/pipeline"
+            },
+            {
+              "label": "Boundaries",
+              "to": "/admin/boundary"
+            },
+            {
+              "label": "Decisions",
+              "to": "/admin/verification/decisions"
+            },
+            {
+              "label": "Next steps",
+              "to": "/admin/verification/next-actions"
+            },
+            {
+              "label": "AI hints",
+              "to": "/admin/verification/ai"
+            },
+            {
+              "label": "Score",
+              "to": "/admin/verification/completion"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "AiSuggestions",
+        "entity": "aiSuggestion",
+        "where": {
+          "all": [
+            {
+              "field": "reviewerAction",
+              "op": "empty"
+            },
+            {
+              "field": "state",
+              "op": "in",
+              "value": [
+                "READY",
+                "CONFLICTING",
+                "NO_RECOMMENDATION"
+              ]
+            }
+          ]
+        },
+        "props": {
+          "to": "/admin/ai/suggestions/{id}"
+        }
+      },
+      {
+        "component": "AiSuggestions",
+        "entity": "aiSuggestionView",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

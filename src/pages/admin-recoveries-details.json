@@ -1,0 +1,88 @@
+{
+  "id": "admin-recoveries-details",
+  "route": "/admin/recoveries/:id",
+  "layout": "DetailLayout",
+  "title": "A lost number",
+  "access": "support",
+  "parent": "/admin/recoveries",
+  "record": {
+    "entity": "account",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "account",
+        "param": "id",
+        "props": {
+          "title": "{name}",
+          "eyebrow": "A lost number",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "account",
+        "param": "id",
+        "props": {
+          "steps": [
+            "INVITATION_PENDING",
+            "ACTIVE"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "account",
+        "fields": [
+          "name",
+          "recoveryNewMobile",
+          "recoveryReason",
+          "recoveryRequestedAt",
+          "journeys"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "name",
+            "mobileDisplay",
+            "recoveryNewMobile",
+            "recoveryReason",
+            "recoveryRequestedAt",
+            "journeys"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "account",
+        "param": "id",
+        "props": {
+          "only": [
+            "recover"
+          ],
+          "title": "Move the account only after you have checked the person"
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "account",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

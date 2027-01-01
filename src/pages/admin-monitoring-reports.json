@@ -1,0 +1,107 @@
+{
+  "id": "admin-monitoring-reports",
+  "route": "/admin/monitoring/reports",
+  "layout": "DeskLayout",
+  "title": "Visit reports",
+  "access": "monitoring",
+  "parent": "/admin/monitoring",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "fieldReport",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "adminStatus",
+                "op": "in",
+                "value": [
+                  "PENDING"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " a p p r o v e d",
+              "where": {
+                "field": "adminStatus",
+                "op": "eq",
+                "value": "APPROVED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Plans",
+              "to": "/admin/monitoring"
+            },
+            {
+              "label": "To review",
+              "to": "/admin/field-reports"
+            },
+            {
+              "label": "Reports",
+              "to": "/admin/monitoring/reports"
+            },
+            {
+              "label": "Alerts",
+              "to": "/admin/monitoring/alerts"
+            },
+            {
+              "label": "Visits",
+              "to": "/admin/monitoring/tasks"
+            },
+            {
+              "label": "Areas",
+              "to": "/admin/monitoring/areas"
+            },
+            {
+              "label": "Plan types",
+              "to": "/admin/monitoring/plan-catalog"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/monitoring/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "fieldReport",
+        "fields": [
+          "listingId",
+          "reportKind",
+          "visitDate",
+          "reportedBy",
+          "statusFlags",
+          "geoCheck",
+          "adminStatus"
+        ],
+        "props": {
+          "to": "/admin/monitoring/reports/{id}",
+          "sort": "-visitDate"
+        }
+      }
+    ]
+  }
+}

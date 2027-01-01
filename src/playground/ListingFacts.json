@@ -1,0 +1,16 @@
+[
+  {
+    "name": "Plot map",
+    "block": {
+      "component": "ListingFacts",
+      "entity": "listing",
+      "param": "id",
+      "props": {
+        "compact": true
+      }
+    },
+    "params": {
+      "id": "lst-001"
+    }
+  }
+]

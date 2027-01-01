@@ -1,0 +1,43 @@
+{
+  "id": "aadhaar-check-sent",
+  "route": "/seller/id-check/sent",
+  "layout": "StepLayout",
+  "title": "We are checking your identity",
+  "access": "seller",
+  "parent": "/seller",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        },
+        "entity": "kycReview"
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "seller",
+        "props": {
+          "title": "Aadhaar check done. A person looks at it now",
+          "text": "You get a message when it is decided, usually within 2 working days.",
+          "points": [
+            "You can list your land now.",
+            "It goes live after your identity is approved."
+          ],
+          "actions": [
+            {
+              "label": "List my land",
+              "to": "/seller/listings/new/own"
+            },
+            {
+              "label": "Go to my land",
+              "to": "/seller"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

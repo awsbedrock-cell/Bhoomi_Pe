@@ -1,0 +1,54 @@
+{
+  "id": "field-agent-requests",
+  "route": "/admin/field-agents",
+  "layout": "DeskLayout",
+  "title": "Field agent requests",
+  "access": "access",
+  "parent": "/admin/employees",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "account"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "employee",
+        "props": {
+          "text": "Call the company before you approve. After that the person signs in with the phone number."
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "employee",
+        "fields": [
+          "name",
+          "mobile",
+          "company",
+          "area",
+          "idProof",
+          "status",
+          "createdBy"
+        ],
+        "where": {
+          "field": "employeeType",
+          "op": "eq",
+          "value": "EXTERNAL_FIELD_AGENT"
+        },
+        "props": {
+          "to": "/admin/employees/{id}",
+          "steps": [
+            "approve_agent",
+            "reject_agent",
+            "deactivate"
+          ],
+          "empty": {
+            "title": "Nobody asks to join"
+          }
+        }
+      }
+    ]
+  }
+}

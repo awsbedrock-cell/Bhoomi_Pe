@@ -1,0 +1,12 @@
+[
+  {
+    "name": "Land details",
+    "block": {
+      "component": "ShareSheet",
+      "entity": "buyerShareEvent"
+    },
+    "params": {
+      "id": "lst-001"
+    }
+  }
+]

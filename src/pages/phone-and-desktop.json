@@ -1,0 +1,37 @@
+{
+  "id": "phone-and-desktop",
+  "route": "/admin/devices",
+  "layout": "DeskLayout",
+  "title": "Phone and computer",
+  "access": "adminOverview",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "DevicePreview",
+        "entity": "siteVisit",
+        "where": {
+          "field": "status",
+          "op": "in",
+          "value": [
+            "REQUESTED",
+            "PENDING_READINESS",
+            "SCHEDULED"
+          ]
+        }
+      },
+      {
+        "component": "DevicePreview",
+        "entity": "screen",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

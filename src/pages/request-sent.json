@@ -1,0 +1,135 @@
+{
+  "id": "request-sent",
+  "route": "/buyer/requests/:id/sent",
+  "layout": "StepLayout",
+  "title": "We got your request",
+  "access": "buyer",
+  "parent": "/buyer/activity",
+  "record": {
+    "entity": "buyerLead",
+    "param": "id",
+    "mine": {
+      "field": "mobile",
+      "op": "eq",
+      "value": "ctx.user.mobile"
+    }
+  },
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "entity": "buyerLeadRoutingEvent",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "buyerLead",
+        "param": "id",
+        "props": {
+          "title": "Request sent for {listingId}",
+          "text": "Our support team will call you back to understand your need.",
+          "show": {
+            "field": "actionType",
+            "op": "in",
+            "value": [
+              "CALLBACK",
+              "BOOKING"
+            ]
+          },
+          "points": [
+            "We call from a BhoomiPe number.",
+            "We never ask for money or a code on the phone."
+          ],
+          "actions": [
+            {
+              "label": "See my activity",
+              "to": "/buyer/activity"
+            },
+            {
+              "label": "More land",
+              "to": "/search"
+            }
+          ]
+        }
+      },
+      {
+        "component": "ResultMessage",
+        "entity": "buyerLead",
+        "param": "id",
+        "props": {
+          "title": "Visit asked for",
+          "text": "You asked for {visitSlotAt}. It counts only after we have called you and the owner.",
+          "show": {
+            "field": "actionType",
+            "op": "eq",
+            "value": "SITE_VISIT"
+          },
+          "points": [
+            "We ask the owner or broker if the time fits.",
+            "You get the meeting place by message."
+          ],
+          "actions": [
+            {
+              "label": "See my visits",
+              "to": "/buyer/visits"
+            },
+            {
+              "label": "More land",
+              "to": "/search"
+            }
+          ]
+        }
+      },
+      {
+        "component": "ResultMessage",
+        "entity": "buyerLead",
+        "param": "id",
+        "props": {
+          "title": "We help you with money questions",
+          "text": "Support calls you. BhoomiPe gives no loans and promises none.",
+          "show": {
+            "field": "actionType",
+            "op": "eq",
+            "value": "FINANCING"
+          },
+          "points": [
+            "A few details now make the call shorter."
+          ],
+          "actions": [
+            {
+              "label": "Add details (optional)",
+              "to": "/buyer/financing"
+            },
+            {
+              "label": "Not now",
+              "to": "/buyer/activity"
+            }
+          ]
+        }
+      },
+      {
+        "component": "ResultMessage",
+        "entity": "buyerLead",
+        "param": "id",
+        "props": {
+          "title": "Papers asked for",
+          "show": {
+            "field": "actionType",
+            "op": "eq",
+            "value": "DOCUMENT_ACCESS"
+          },
+          "actions": [
+            {
+              "label": "See my paper requests",
+              "to": "/buyer/document-requests"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "id": "broker-record-a-claim",
+  "route": "/broker/claims/new",
+  "layout": "DeskLayout",
+  "title": "Record a claim",
+  "access": "broker",
+  "parent": "/broker/claims",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "attributionAuditLog",
+        "props": {
+          "text": "Record it on the same day. Up to 10 a day."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "broker",
+        "props": {
+          "tone": "warning",
+          "title": "Your broker profile is not open yet",
+          "text": "You can look around. Recording and sharing open when your identity is approved.",
+          "show": {
+            "field": "ctx.user.brokerId.status",
+            "op": "nin",
+            "value": [
+              "KYC_APPROVED"
+            ]
+          },
+          "action": {
+            "label": "See my broker page",
+            "to": "/broker"
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "listing",
+        "props": {
+          "text": "We check if somebody else recorded the same. You see only your own claims."
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "attributionClaim",
+        "props": {
+          "do": "recordClaim",
+          "label": "Record my claim",
+          "start": {
+            "type": "LAND_SOURCE"
+          },
+          "ask": [
+            {
+              "key": "type",
+              "label": "What did you bring?",
+              "input": "choice",
+              "required": true,
+              "options": [
+                {
+                  "value": "LAND_SOURCE",
+                  "label": "An owner and their land"
+                },
+                {
+                  "value": "BUYER_LEAD",
+                  "label": "A buyer"
+                }
+              ]
+            },
+            {
+              "key": "listingId",
+              "label": "Land on BhoomiPe (if it is listed)",
+              "input": "select"
+            },
+            {
+              "key": "propertyIdentifier",
+              "label": "Plot number and village",
+              "input": "text",
+              "max": 120
+            },
+            {
+              "key": "ownerMobile",
+              "label": "Mobile of the owner",
+              "input": "phone",
+              "if": {
+                "field": "type",
+                "op": "eq",
+                "value": "LAND_SOURCE"
+              }
+            },
+            {
+              "key": "buyerName",
+              "label": "Name of the buyer",
+              "input": "text",
+              "max": 80,
+              "if": {
+                "field": "type",
+                "op": "eq",
+                "value": "BUYER_LEAD"
+              }
+            },
+            {
+              "key": "buyerMobile",
+              "label": "Mobile of the buyer",
+              "input": "phone",
+              "if": {
+                "field": "type",
+                "op": "eq",
+                "value": "BUYER_LEAD"
+              }
+            },
+            {
+              "key": "sourceDescription",
+              "label": "How did you meet them?",
+              "input": "textarea",
+              "required": true,
+              "max": 500
+            },
+            {
+              "key": "consent",
+              "label": "This person agreed that I give their details to BhoomiPe",
+              "input": "checkbox",
+              "required": true
+            }
+          ]
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "buyerLead",
+        "props": {
+          "title": "After you send it",
+          "points": [
+            "You see the exact time it was recorded.",
+            "We tell you when it is recognised or not."
+          ]
+        }
+      }
+    ]
+  }
+}

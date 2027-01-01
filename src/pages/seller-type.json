@@ -1,0 +1,57 @@
+{
+  "id": "seller-type",
+  "route": "/sell/seller-type",
+  "layout": "StepLayout",
+  "title": "Who are you?",
+  "access": "buyer",
+  "parent": "/sell",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "progress": [
+            "type",
+            "address",
+            "id"
+          ],
+          "at": "type"
+        },
+        "entity": "account"
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "seller",
+        "props": {
+          "question": "Who are you?",
+          "key_": "role",
+          "draft": "seller",
+          "choices": [
+            {
+              "value": "OWNER",
+              "label": "I own the land",
+              "icon": "home"
+            },
+            {
+              "value": "DEVELOPER",
+              "label": "I am a developer",
+              "text": "I sell plots of a project",
+              "icon": "grid"
+            },
+            {
+              "value": "REPRESENTATIVE",
+              "label": "The owner asked me to sell",
+              "text": "The owner must confirm before the land goes live",
+              "icon": "user"
+            }
+          ],
+          "do": "sellerType",
+          "cards": true,
+          "help": "Companies, and owners without Aadhaar, cannot sell here in this phase. Talk to us and we tell you when it opens."
+        }
+      }
+    ]
+  }
+}

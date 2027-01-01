@@ -1,0 +1,144 @@
+{
+  "id": "broker-desk",
+  "route": "/admin/brokers",
+  "layout": "DeskLayout",
+  "title": "Broker desk",
+  "access": "brokers",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "Claims, disputes, deals and payouts."
+        }
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "attributionClaim",
+        "props": {
+          "cards": [
+            {
+              "label": "Claims to check",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "SUBMITTED",
+                  "DUPLICATE_REVIEW"
+                ]
+              },
+              "to": "/admin/brokers/claims",
+              "tone": "warning"
+            }
+          ]
+        }
+      },
+      {
+        "component": "StatCards",
+        "entity": "attributionDispute",
+        "props": {
+          "cards": [
+            {
+              "label": "Open disputes",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "OPEN",
+                  "PENDING",
+                  "ESCALATED",
+                  "APPEALED"
+                ]
+              },
+              "to": "/admin/brokers/disputes",
+              "tone": "danger"
+            }
+          ]
+        }
+      },
+      {
+        "component": "StatCards",
+        "entity": "deal",
+        "props": {
+          "cards": [
+            {
+              "label": "Deals running",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "ACTIVE"
+              },
+              "to": "/admin/brokers/deals"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "DeskTiles",
+        "props": {
+          "tiles": [
+            {
+              "label": "Claims",
+              "text": "Who brought whom",
+              "to": "/admin/brokers/claims",
+              "icon": "check"
+            },
+            {
+              "label": "Disputes",
+              "text": "Two people claim the same",
+              "to": "/admin/brokers/disputes",
+              "icon": "shield"
+            },
+            {
+              "label": "Deals",
+              "text": "Stage and blockers",
+              "to": "/admin/brokers/deals",
+              "icon": "grid"
+            },
+            {
+              "label": "Payouts",
+              "text": "Approve and record",
+              "to": "/admin/brokers/payouts",
+              "icon": "sell"
+            },
+            {
+              "label": "Commission rules",
+              "text": "Who gets what",
+              "to": "/admin/brokers/commission-rules",
+              "icon": "doc"
+            },
+            {
+              "label": "Leads",
+              "text": "Which broker got which buyer",
+              "to": "/admin/brokers/routing",
+              "icon": "queue"
+            },
+            {
+              "label": "Shares and messages",
+              "text": "What brokers sent",
+              "to": "/admin/brokers/shares",
+              "icon": "forward",
+              "entity": "brokerShareEvent",
+              "where": {
+                "field": "messageStatus",
+                "op": "eq",
+                "value": "HELD_FOR_REVIEW"
+              }
+            },
+            {
+              "label": "Settings",
+              "text": "Hours and weights",
+              "to": "/admin/brokers/settings",
+              "icon": "grid"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

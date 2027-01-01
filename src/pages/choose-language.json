@@ -1,0 +1,35 @@
+{
+  "id": "choose-language",
+  "route": "/signup/language",
+  "layout": "StepLayout",
+  "title": "Your language",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "Which language do you read best?",
+          "key_": "language",
+          "choicesFrom": {
+            "entity": "language"
+          },
+          "do": "pickLanguage",
+          "to": "/signup/phone",
+          "cards": true
+        }
+      }
+    ],
+    "bottom": []
+  }
+}

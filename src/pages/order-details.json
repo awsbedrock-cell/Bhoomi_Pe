@@ -1,0 +1,163 @@
+{
+  "id": "order-details",
+  "route": "/admin/payments/orders/:id",
+  "layout": "DetailLayout",
+  "title": "Order details",
+  "access": "payments",
+  "parent": "/admin/payments",
+  "record": {
+    "entity": "paidServiceOrder",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "paidServiceOrder",
+        "param": "id",
+        "props": {
+          "title": "{packageName}",
+          "eyebrow": "Order details",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "paidServiceOrder",
+        "param": "id",
+        "props": {
+          "steps": [
+            "AWAITING_PAYMENT",
+            "PENDING_PERMISSION",
+            "READY_TO_DELIVER",
+            "DELIVERED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "paidServiceOrder",
+        "fields": [
+          "packageName",
+          "buyerId",
+          "listingId",
+          "paymentBasis",
+          "status",
+          "serviceType",
+          "amountInr",
+          "waiverReason",
+          "paidAt",
+          "deliveredAt",
+          "packageId",
+          "subjectType",
+          "subjectId",
+          "termsAcceptedAt",
+          "pendingDisclosureAccepted"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "packageName",
+            "buyerId",
+            "listingId",
+            "amountDisplay",
+            "paymentBasis",
+            "status",
+            "serviceType",
+            "amountInr",
+            "waiverReason",
+            "paidAt",
+            "deliveredAt",
+            "packageId",
+            "subjectType",
+            "subjectId",
+            "termsAcceptedAt",
+            "pendingDisclosureAccepted"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "refundCase",
+        "fields": [
+          "orderId",
+          "reason",
+          "amountInr",
+          "status",
+          "decidedBy",
+          "executedBy"
+        ],
+        "where": {
+          "field": "orderId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Refunds",
+          "to": "/admin/payments/refunds/{id}"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "paymentTransaction",
+        "fields": [
+          "orderId",
+          "gatewayRef",
+          "amountInr",
+          "status",
+          "duplicateOf",
+          "initiatedAt",
+          "completedAt"
+        ],
+        "where": {
+          "field": "orderId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Payments",
+          "to": "/admin/payments/transactions/{id}"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "gatewayEvent",
+        "fields": [
+          "gateway",
+          "eventType",
+          "outcome",
+          "receivedAt",
+          "processedAt"
+        ],
+        "where": {
+          "field": "transactionId.orderId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "What the payment service told us"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "paidServiceOrder",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "paymentAuditLog",
+        "where": {
+          "field": "targetId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "suspended-account",
+  "route": "/signed-out/suspended",
+  "layout": "StepLayout",
+  "title": "Your account is on hold",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "ResultMessage",
+        "entity": "account",
+        "props": {
+          "tone": "danger",
+          "title": "You cannot sign in now",
+          "text": "Your account is on hold. Our support team can tell you why and what to do.",
+          "actions": [
+            {
+              "label": "Talk to support",
+              "to": "/contact"
+            },
+            {
+              "label": "Back to the start",
+              "to": "/"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

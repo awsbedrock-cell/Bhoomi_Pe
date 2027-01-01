@@ -1,0 +1,80 @@
+[
+  {
+    "name": "Check your identity",
+    "block": {
+      "component": "Notice",
+      "entity": "kycReview",
+      "props": {
+        "text": "We keep only the last 4 digits. Buyers never see your identity."
+      }
+    }
+  },
+  {
+    "name": "Buyers in my area",
+    "block": {
+      "component": "Notice",
+      "entity": "buyerLead",
+      "props": {
+        "tone": "warning",
+        "title": "Your broker profile is not open yet",
+        "text": "You can look around. Recording and sharing open when your identity is approved.",
+        "show": {
+          "field": "ctx.user.brokerId.status",
+          "op": "nin",
+          "value": [
+            "KYC_APPROVED"
+          ]
+        },
+        "action": {
+          "label": "See my broker page",
+          "to": "/broker"
+        }
+      }
+    }
+  },
+  {
+    "name": "My deal",
+    "block": {
+      "component": "Notice",
+      "entity": "transactionMilestone",
+      "param": "id",
+      "props": {
+        "tone": "danger",
+        "title": "Do not transfer money now",
+        "text": "Pay only after your lawyer has read the papers and the agreement is signed. BhoomiPe never collects the price of the land.",
+        "show": {
+          "field": "stage",
+          "op": "in",
+          "value": [
+            "BOOKING_INITIATED",
+            "NEGOTIATION"
+          ]
+        }
+      }
+    },
+    "params": {
+      "id": "mil-004"
+    }
+  },
+  {
+    "name": "My paper request",
+    "block": {
+      "component": "Notice",
+      "entity": "documentAccessRequest",
+      "param": "id",
+      "props": {
+        "tone": "success",
+        "title": "You can read it until {expiresAt}",
+        "text": "View only, with your name on every page.",
+        "show": {
+          "field": "status",
+          "op": "eq",
+          "value": "APPROVED"
+        }
+      }
+    },
+    "params": {
+      "id": "dar-008"
+    }
+  }
+]

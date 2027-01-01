@@ -16,12 +16,16 @@
     "jsx": "react-jsx",
     "allowImportingTsExtensions": true,
     "paths": {
+      "@mobile/*": ["../src/*"],
       "@shared/*": [
         "../../../src/*"
       ]
     }
   },
   "include": [
+    "pages/*.ts*",
+    "stubs/*.ts*",
+    "../nativewind-env.d.ts",
     "*.ts"
   ]
 }

@@ -1,0 +1,109 @@
+{
+  "id": "admin-monitoring-tasks-details",
+  "route": "/admin/monitoring/tasks/:id",
+  "layout": "DetailLayout",
+  "title": "A field visit",
+  "access": "monitoring",
+  "parent": "/admin/monitoring/tasks",
+  "record": {
+    "entity": "monitoringFieldTask",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "monitoringFieldTask",
+        "param": "id",
+        "props": {
+          "title": "{dueDate}",
+          "eyebrow": "A field visit",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "monitoringFieldTask",
+        "param": "id",
+        "props": {
+          "steps": [
+            "SCHEDULED",
+            "ASSIGNED",
+            "SUBMITTED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "monitoringFieldTask",
+        "fields": [
+          "listingId",
+          "kind",
+          "dueDate",
+          "assignedTo",
+          "status",
+          "requestedByOwner",
+          "outcome",
+          "subscriptionId",
+          "taskType",
+          "assigneeId",
+          "recheckRequestId",
+          "alertId",
+          "sameAgentOverrideReason",
+          "createdBy"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "listingId",
+            "kind",
+            "dueDate",
+            "assignedTo",
+            "status",
+            "timeliness",
+            "requestedByOwner",
+            "outcome",
+            "subscriptionId",
+            "taskType",
+            "assigneeId",
+            "recheckRequestId",
+            "alertId",
+            "sameAgentOverrideReason",
+            "createdBy"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "monitoringFieldTask",
+        "param": "id",
+        "props": {
+          "hide": [
+            "submit"
+          ],
+          "edit": [
+            "dueDate"
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "monitoringFieldTask",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

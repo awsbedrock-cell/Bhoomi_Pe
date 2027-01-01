@@ -1,0 +1,75 @@
+{
+  "id": "aadhaar-check",
+  "route": "/seller/id-check",
+  "layout": "StepLayout",
+  "title": "Check your identity",
+  "access": "seller",
+  "parent": "/seller",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "progress": [
+            "type",
+            "address",
+            "id"
+          ],
+          "at": "id",
+          "text": "We use Aadhaar only to check that you are you."
+        },
+        "entity": "account"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "kycReview",
+        "props": {
+          "text": "We keep only the last 4 digits. Buyers never see your identity."
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "seller",
+        "props": {
+          "question": "What is your Aadhaar number?",
+          "ask": [
+            {
+              "key": "aadhaar",
+              "label": "12 digits",
+              "input": "text",
+              "required": true,
+              "max": 14,
+              "placeholder": "0000 0000 0000"
+            },
+            {
+              "key": "agree",
+              "label": "I agree that BhoomiPe checks my identity with Aadhaar",
+              "input": "checkbox",
+              "required": true
+            }
+          ],
+          "do": "aadhaarStart",
+          "submit": "Send the code",
+          "keep": false,
+          "actions": [
+            {
+              "label": "Do this later",
+              "to": "/seller"
+            }
+          ]
+        }
+      },
+      {
+        "component": "OtpCheck",
+        "entity": "seller",
+        "props": {
+          "from": "aadhaar",
+          "do": "aadhaarDone",
+          "fail": "aadhaarFailed"
+        }
+      }
+    ]
+  }
+}

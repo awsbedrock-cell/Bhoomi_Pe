@@ -1,0 +1,67 @@
+{
+  "id": "match-land-to-a-buyer",
+  "route": "/admin/crm/matches",
+  "layout": "DeskLayout",
+  "title": "Match land to a buyer",
+  "access": "crm",
+  "parent": "/admin/crm",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "listing",
+        "props": {
+          "text": "Live land only, 10 at most, with the reason why it fits."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Requests",
+              "to": "/admin/buyer-requests"
+            },
+            {
+              "label": "Follow up",
+              "to": "/admin/crm"
+            },
+            {
+              "label": "Wishes",
+              "to": "/admin/crm/requirements"
+            },
+            {
+              "label": "Matches",
+              "to": "/admin/crm/matches"
+            },
+            {
+              "label": "Calls planned",
+              "to": "/admin/crm/follow-ups"
+            },
+            {
+              "label": "Interest",
+              "to": "/admin/crm/interest"
+            },
+            {
+              "label": "High demand",
+              "to": "/admin/high-demand"
+            }
+          ]
+        }
+      },
+      {
+        "component": "MatchList",
+        "entity": "buyerRequirement"
+      },
+      {
+        "component": "MatchList",
+        "entity": "leadListingMatch",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

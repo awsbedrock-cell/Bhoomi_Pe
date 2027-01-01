@@ -1,0 +1,74 @@
+{
+  "id": "shared-link-opened",
+  "route": "/s/:shareId",
+  "layout": "DetailLayout",
+  "title": "Shared with you",
+  "access": "public",
+  "parent": "/",
+  "record": {
+    "entity": "brokerShareEvent",
+    "param": "shareId"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "brokerShareClickEvent",
+        "props": {
+          "title": "Somebody shared this land with you",
+          "text": "You see only public details. No account needed.",
+          "back": false,
+          "actions": [
+            {
+              "label": "Open the full page",
+              "to": "/listings/{ctx.params.shareId.listingId}",
+              "tone": "primary"
+            }
+          ],
+          "log": {
+            "listingId": "{ctx.params.shareId.listingId}",
+            "brokerRefId": "{ctx.params.shareId.brokerId}",
+            "resolvedBrokerId": "{ctx.params.shareId.brokerId}",
+            "clickedAt": "now"
+          }
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "PhotoGallery",
+        "entity": "listing",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.shareId.listingId"
+        }
+      },
+      {
+        "component": "ListingFacts",
+        "entity": "listing",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.shareId.listingId"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "ReportSheet",
+        "entity": "reportIntake",
+        "props": {
+          "shared": true
+        }
+      },
+      {
+        "component": "PageHeader",
+        "entity": "buyerShareClickEvent",
+        "props": {
+          "records": true
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "id": "continue-as",
+  "route": "/continue-as",
+  "layout": "StepLayout",
+  "title": "Continue as",
+  "access": "account",
+  "parent": "/",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "entity": "account",
+        "props": {
+          "text": "You use BhoomiPe in more than one way. You can change this any time.",
+          "back": false
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "SwitchAccount",
+        "entity": "savedListing",
+        "where": {
+          "field": "buyerId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "only": [
+            "BUYER"
+          ]
+        }
+      },
+      {
+        "component": "SwitchAccount",
+        "entity": "listing",
+        "where": {
+          "any": [
+            {
+              "all": [
+                {
+                  "field": "sellerId",
+                  "op": "notEmpty"
+                },
+                {
+                  "field": "sellerId",
+                  "op": "eq",
+                  "value": "ctx.user.sellerId"
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "field": "brokerId",
+                  "op": "notEmpty"
+                },
+                {
+                  "field": "brokerId",
+                  "op": "eq",
+                  "value": "ctx.user.brokerId"
+                }
+              ]
+            }
+          ]
+        },
+        "props": {
+          "only": [
+            "SELLER",
+            "BROKER"
+          ]
+        }
+      }
+    ]
+  }
+}

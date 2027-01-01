@@ -1,0 +1,21 @@
+{
+  "id": "notifications",
+  "route": "/notifications",
+  "layout": "DeskLayout",
+  "title": "Messages",
+  "access": "account",
+  "parent": "/dashboard",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "main": [
+      {
+        "component": "NotificationList",
+        "entity": "notification"
+      }
+    ]
+  }
+}

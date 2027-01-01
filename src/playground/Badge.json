@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Good",
+    "block": {
+      "component": "Badge",
+      "props": {
+        "text": "Verified",
+        "tone": "success"
+      }
+    }
+  },
+  {
+    "name": "Waits",
+    "block": {
+      "component": "Badge",
+      "props": {
+        "text": "Being checked",
+        "tone": "warning"
+      }
+    }
+  },
+  {
+    "name": "Bad",
+    "block": {
+      "component": "Badge",
+      "props": {
+        "text": "Not approved",
+        "tone": "danger"
+      }
+    }
+  },
+  {
+    "name": "News",
+    "block": {
+      "component": "Badge",
+      "props": {
+        "text": "New",
+        "tone": "info"
+      }
+    }
+  },
+  {
+    "name": "Quiet",
+    "block": {
+      "component": "Badge",
+      "props": {
+        "text": "Draft",
+        "tone": "neutral"
+      }
+    }
+  }
+]

@@ -1,0 +1,46 @@
+{
+  "id": "my-deals",
+  "route": "/buyer/deals",
+  "layout": "DeskLayout",
+  "title": "My deals",
+  "access": "buyer",
+  "parent": "/buyer/activity",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "What happens next, in plain words."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "transactionMilestone",
+        "fields": [
+          "listingId",
+          "estimatedNextContact"
+        ],
+        "where": {
+          "field": "buyerId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "to": "/buyer/deals/{id}",
+          "empty": {
+            "title": "No deals yet",
+            "text": "A deal starts when our team has talked with you and the seller."
+          },
+          "columns": [
+            "listingId",
+            "buyerStageLabel",
+            "buyerGuidance",
+            "estimatedNextContact"
+          ]
+        }
+      }
+    ]
+  }
+}

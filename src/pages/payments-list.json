@@ -1,0 +1,180 @@
+{
+  "id": "payments-list",
+  "route": "/admin/payments",
+  "layout": "DeskLayout",
+  "title": "Payments list",
+  "access": "payments",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "paidServiceOrder",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "AWAITING_PAYMENT",
+                  "PENDING_PERMISSION",
+                  "READY_TO_DELIVER",
+                  "REFUND_REVIEW",
+                  "ESCALATION"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " d e l i v e r e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "DELIVERED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Orders",
+              "to": "/admin/payments"
+            },
+            {
+              "label": "Refunds",
+              "to": "/admin/payments/refunds"
+            },
+            {
+              "label": "Packages",
+              "to": "/admin/payments/packages"
+            },
+            {
+              "label": "Payments",
+              "to": "/admin/payments/transactions"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "paidServiceOrder",
+        "fields": [
+          "packageName",
+          "buyerId",
+          "listingId",
+          "paymentBasis",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/payments/orders/{id}",
+          "filters": [
+            "status",
+            "serviceType"
+          ],
+          "flags": [
+            {
+              "label": "Paid twice",
+              "where": {
+                "field": "id",
+                "op": "in",
+                "value": {
+                  "list": "paymentTransaction",
+                  "field": "orderId",
+                  "where": {
+                    "field": "duplicateOf",
+                    "op": "notEmpty"
+                  }
+                }
+              }
+            },
+            {
+              "label": "Without a fee",
+              "where": {
+                "field": "waiverReason",
+                "op": "notEmpty"
+              }
+            }
+          ],
+          "columns": [
+            "packageName",
+            "buyerId",
+            "listingId",
+            "amountDisplay",
+            "paymentBasis",
+            "status"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "refundCase",
+        "fields": [
+          "orderId",
+          "reason",
+          "amountInr",
+          "status",
+          "decidedBy",
+          "executedBy"
+        ],
+        "where": {
+          "field": "status",
+          "op": "in",
+          "value": [
+            "REQUESTED",
+            "UNDER_REVIEW",
+            "APPROVED",
+            "FAILED"
+          ]
+        },
+        "props": {
+          "title": "Refunds to decide",
+          "to": "/admin/payments/refunds/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "paymentTransaction",
+        "fields": [
+          "orderId",
+          "gatewayRef",
+          "amountInr",
+          "status",
+          "duplicateOf",
+          "initiatedAt",
+          "completedAt"
+        ],
+        "where": {
+          "field": "status",
+          "op": "in",
+          "value": [
+            "CREATED",
+            "PENDING",
+            "FAILED"
+          ]
+        },
+        "props": {
+          "title": "Payments that failed or wait",
+          "to": "/admin/payments/transactions/{id}"
+        }
+      }
+    ]
+  }
+}

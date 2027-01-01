@@ -1,0 +1,58 @@
+{
+  "id": "map-of-plots",
+  "route": "/map",
+  "layout": "MapLayout",
+  "title": "Land on the map",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "title": "Land on the map",
+          "actions": [
+            {
+              "label": "See as a list",
+              "to": "/search",
+              "icon": "list"
+            }
+          ]
+        },
+        "entity": "mapInteractionEvent"
+      },
+      {
+        "component": "ListingFilters",
+        "entity": "geography",
+        "props": {
+          "compact": true
+        }
+      }
+    ],
+    "map": [
+      {
+        "component": "PlotMap",
+        "entity": "boundaryGeometry",
+        "props": {
+          "filtered": true,
+          "tall": true
+        }
+      }
+    ],
+    "panel": [
+      {
+        "component": "ListingCards",
+        "entity": "listing",
+        "where": {
+          "field": "status",
+          "op": "eq",
+          "value": "VERIFIED"
+        },
+        "props": {
+          "filtered": true,
+          "max": 8
+        }
+      }
+    ]
+  }
+}

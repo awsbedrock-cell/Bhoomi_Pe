@@ -1,0 +1,109 @@
+{
+  "id": "field-assisted-signup",
+  "route": "/field/assisted-signup",
+  "layout": "DeskLayout",
+  "title": "Help a person sign up",
+  "access": "fieldAssist",
+  "parent": "/staff",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "account"
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "invite",
+        "props": {
+          "title": "They sign up themselves",
+          "text": "You type name and number. They get a code on their own phone. Never ask for the code."
+        }
+      },
+      {
+        "component": "EntityForm",
+        "entity": "invite",
+        "props": {
+          "ask": [
+            {
+              "key": "name",
+              "label": "Their name",
+              "input": "text",
+              "required": true,
+              "max": 80
+            },
+            {
+              "key": "mobile",
+              "label": "Their mobile number",
+              "input": "phone",
+              "required": true
+            },
+            {
+              "key": "journey",
+              "label": "What do they want?",
+              "input": "choice",
+              "required": true,
+              "options": [
+                {
+                  "value": "SELLER",
+                  "label": "Sell land"
+                },
+                {
+                  "value": "BROKER",
+                  "label": "Work as a broker"
+                },
+                {
+                  "value": "BUYER",
+                  "label": "Buy land"
+                }
+              ]
+            },
+            {
+              "key": "channel",
+              "label": "Send it by",
+              "input": "choice",
+              "required": true
+            }
+          ],
+          "do": "invite",
+          "label": "Send the invitation"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "invite",
+        "fields": [
+          "name",
+          "journey",
+          "channel",
+          "status",
+          "expiresAt"
+        ],
+        "where": {
+          "any": [
+            {
+              "field": "helperEmployeeId",
+              "op": "eq",
+              "value": "ctx.user.employeeId"
+            },
+            {
+              "field": "ctx.user.role",
+              "op": "eq",
+              "value": "ADMIN"
+            }
+          ]
+        },
+        "props": {
+          "title": "People you invited",
+          "steps": [
+            "cancel"
+          ],
+          "empty": {
+            "title": "Nobody invited yet"
+          }
+        }
+      }
+    ]
+  }
+}

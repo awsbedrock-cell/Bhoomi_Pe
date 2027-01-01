@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Find verified land",
+    "block": {
+      "component": "ListingDeck",
+      "entity": "listing",
+      "where": {
+        "field": "status",
+        "op": "eq",
+        "value": "VERIFIED"
+      }
+    }
+  }
+]

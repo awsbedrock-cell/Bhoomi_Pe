@@ -1,0 +1,53 @@
+[
+  {
+    "name": "Enter the code",
+    "block": {
+      "component": "OtpCheck",
+      "entity": "account",
+      "props": {
+        "from": "signup",
+        "do": "codeRight"
+      }
+    }
+  },
+  {
+    "name": "Details for our partner",
+    "block": {
+      "component": "OtpCheck",
+      "entity": "handoffPacket",
+      "param": "id",
+      "props": {
+        "from": "packet",
+        "do": "openHandoff",
+        "title": "Enter the code we sent you separately",
+        "show": {
+          "field": "revokedAt",
+          "op": "empty"
+        }
+      }
+    },
+    "params": {
+      "id": "hpa-001"
+    }
+  },
+  {
+    "name": "Details for our partner (2)",
+    "block": {
+      "component": "OtpCheck",
+      "entity": "handoffPacket",
+      "param": "id",
+      "props": {
+        "from": "packet",
+        "do": "openHandoff",
+        "title": "Enter the code we sent you separately",
+        "show": {
+          "field": "revokedAt",
+          "op": "empty"
+        }
+      }
+    },
+    "params": {
+      "id": "hpa-003"
+    }
+  }
+]

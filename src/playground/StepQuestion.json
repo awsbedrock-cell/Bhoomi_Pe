@@ -1,0 +1,121 @@
+[
+  {
+    "name": "Check your identity",
+    "block": {
+      "component": "StepQuestion",
+      "entity": "seller",
+      "props": {
+        "question": "What is your Aadhaar number?",
+        "ask": [
+          {
+            "key": "aadhaar",
+            "label": "12 digits",
+            "input": "text",
+            "required": true,
+            "max": 14,
+            "placeholder": "0000 0000 0000"
+          },
+          {
+            "key": "agree",
+            "label": "I agree that BhoomiPe checks my identity with Aadhaar",
+            "input": "checkbox",
+            "required": true
+          }
+        ],
+        "do": "aadhaarStart",
+        "submit": "Send the code",
+        "keep": false,
+        "actions": [
+          {
+            "label": "Do this later",
+            "to": "/seller"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Do more with BhoomiPe",
+    "block": {
+      "component": "StepQuestion",
+      "entity": "account",
+      "props": {
+        "question": "What else do you want to do?",
+        "help": "You keep the same number and the same account.",
+        "key_": "journey",
+        "choices": [
+          {
+            "value": "SELLER",
+            "label": "Sell my land",
+            "icon": "sell"
+          },
+          {
+            "value": "BROKER",
+            "label": "Work as a broker",
+            "icon": "grid"
+          }
+        ],
+        "do": "addJourney",
+        "cards": true
+      }
+    }
+  },
+  {
+    "name": "You are invited",
+    "block": {
+      "component": "StepQuestion",
+      "entity": "account",
+      "props": {
+        "question": "{ctx.params.inviteId.name}, do you want to join BhoomiPe?",
+        "help": "A person of our team invites you. We send a code to your number. Only you can confirm it.",
+        "choices": [
+          {
+            "value": "YES",
+            "label": "Yes, send me the code",
+            "icon": "check"
+          },
+          {
+            "value": "NO",
+            "label": "Not now",
+            "icon": "close",
+            "to": "/welcome"
+          }
+        ],
+        "key_": "answer",
+        "do": "acceptInvite"
+      }
+    },
+    "params": {
+      "inviteId": "inv-001"
+    }
+  },
+  {
+    "name": "You are invited (2)",
+    "block": {
+      "component": "StepQuestion",
+      "entity": "account",
+      "props": {
+        "question": "{ctx.params.inviteId.name}, do you want to join BhoomiPe?",
+        "help": "A person of our team invites you. We send a code to your number. Only you can confirm it.",
+        "choices": [
+          {
+            "value": "YES",
+            "label": "Yes, send me the code",
+            "icon": "check"
+          },
+          {
+            "value": "NO",
+            "label": "Not now",
+            "icon": "close",
+            "to": "/welcome"
+          }
+        ],
+        "key_": "answer",
+        "do": "acceptInvite"
+      }
+    },
+    "params": {
+      "inviteId": "inv-002"
+    }
+  }
+]

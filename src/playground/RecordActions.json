@@ -1,0 +1,36 @@
+[
+  {
+    "name": "Access incident",
+    "block": {
+      "component": "RecordActions",
+      "entity": "accessIncident",
+      "param": "id"
+    },
+    "params": {
+      "id": "aic-001"
+    }
+  },
+  {
+    "name": "A hidden hint",
+    "block": {
+      "component": "RecordActions",
+      "entity": "aiSuppression",
+      "param": "id",
+      "props": {
+        "actions": [
+          {
+            "label": "Show it again",
+            "do": "liftSuppression",
+            "show": {
+              "field": "liftedAt",
+              "op": "empty"
+            }
+          }
+        ]
+      }
+    },
+    "params": {
+      "id": "asi2-003"
+    }
+  }
+]

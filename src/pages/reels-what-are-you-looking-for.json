@@ -1,0 +1,45 @@
+{
+  "id": "reels-what-are-you-looking-for",
+  "route": "/reels/start",
+  "layout": "StepLayout",
+  "title": "What are you looking for?",
+  "access": "public",
+  "parent": "/reels",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "We show you clips that fit. You can skip this."
+        },
+        "entity": "geography"
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "searchEvent",
+        "props": {
+          "question": "Say it in your own words",
+          "draft": "reels",
+          "ask": [
+            {
+              "key": "wish",
+              "label": "For example: farm land near Puri",
+              "input": "textarea",
+              "max": 200
+            }
+          ],
+          "to": "/reels/questions",
+          "submit": "Next",
+          "actions": [
+            {
+              "label": "Skip, show me clips",
+              "to": "/reels"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

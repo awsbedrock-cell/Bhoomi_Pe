@@ -1,0 +1,160 @@
+{
+  "id": "boundary-and-photo-reviews",
+  "route": "/admin/boundary",
+  "layout": "DeskLayout",
+  "title": "Boundary and photo reviews",
+  "access": "boundary",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "boundaryGeometry",
+        "props": {
+          "cards": [
+            {
+              "label": "To approve",
+              "where": {
+                "field": "displayApproved",
+                "op": "eq",
+                "value": false
+              },
+              "tone": "warning"
+            },
+            {
+              "label": "Crosses another plot",
+              "where": {
+                "field": "overlapFlag",
+                "op": "eq",
+                "value": true
+              },
+              "tone": "danger"
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "To check",
+              "to": "/admin/verification"
+            },
+            {
+              "label": "Appeals",
+              "to": "/admin/appeals"
+            },
+            {
+              "label": "Internal",
+              "to": "/admin/pipeline"
+            },
+            {
+              "label": "Boundaries",
+              "to": "/admin/boundary"
+            },
+            {
+              "label": "Decisions",
+              "to": "/admin/verification/decisions"
+            },
+            {
+              "label": "Next steps",
+              "to": "/admin/verification/next-actions"
+            },
+            {
+              "label": "AI hints",
+              "to": "/admin/verification/ai"
+            },
+            {
+              "label": "Score",
+              "to": "/admin/verification/completion"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "boundaryGeometry",
+        "fields": [
+          "listingId",
+          "confidenceLevel",
+          "source",
+          "mismatchSeverity",
+          "overlapFlag",
+          "displayApproved"
+        ],
+        "props": {
+          "to": "/admin/boundary/{id}",
+          "flags": [
+            {
+              "label": "To approve",
+              "where": {
+                "field": "displayApproved",
+                "op": "eq",
+                "value": false
+              }
+            },
+            {
+              "label": "Crosses another plot",
+              "where": {
+                "field": "overlapFlag",
+                "op": "eq",
+                "value": true
+              }
+            },
+            {
+              "label": "Big difference",
+              "where": {
+                "field": "mismatchSeverity",
+                "op": "eq",
+                "value": "MAJOR"
+              }
+            }
+          ],
+          "columns": [
+            "listingId",
+            "confidenceLevel",
+            "source",
+            "mismatchSeverity",
+            "overlapFlag",
+            "displayApproved",
+            "confidenceLabel"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "mediaAsset",
+        "fields": [
+          "caption",
+          "listingId",
+          "mediaType",
+          "view",
+          "hasGeoTag",
+          "reviewStatus"
+        ],
+        "where": {
+          "field": "reviewStatus",
+          "op": "eq",
+          "value": "PENDING"
+        },
+        "props": {
+          "title": "Photos to check",
+          "to": "/admin/boundary/media/{id}"
+        }
+      }
+    ]
+  }
+}

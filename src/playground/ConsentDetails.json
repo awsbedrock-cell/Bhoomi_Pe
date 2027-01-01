@@ -1,0 +1,41 @@
+[
+  {
+    "name": "May we share your details?",
+    "block": {
+      "component": "ConsentDetails",
+      "entity": "partner",
+      "props": {
+        "part": "who"
+      }
+    },
+    "params": {
+      "referralId": "prf-002"
+    }
+  },
+  {
+    "name": "May we share your details? (2)",
+    "block": {
+      "component": "ConsentDetails",
+      "entity": "documentSharingRule",
+      "props": {
+        "part": "what"
+      }
+    },
+    "params": {
+      "referralId": "prf-002"
+    }
+  },
+  {
+    "name": "May we share your details? (3)",
+    "block": {
+      "component": "ConsentDetails",
+      "entity": "referralConsent",
+      "props": {
+        "part": "answer"
+      }
+    },
+    "params": {
+      "referralId": "prf-002"
+    }
+  }
+]

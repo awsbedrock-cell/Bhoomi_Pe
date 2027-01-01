@@ -1,0 +1,126 @@
+{
+  "id": "ai-corrections-and-incidents",
+  "route": "/admin/ai/incidents",
+  "layout": "DeskLayout",
+  "title": "AI corrections and incidents",
+  "access": "ai",
+  "parent": "/admin/ai",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "aiIncident",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "OPEN",
+                  "REVIEWED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " c l o s e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "CLOSED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Rules",
+              "to": "/admin/ai"
+            },
+            {
+              "label": "Hints",
+              "to": "/admin/ai/suggestions"
+            },
+            {
+              "label": "Hidden",
+              "to": "/admin/ai/suppressions"
+            },
+            {
+              "label": "Problems",
+              "to": "/admin/ai/incidents"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "aiIncident",
+        "fields": [
+          "type",
+          "source",
+          "description",
+          "status",
+          "createdAt"
+        ],
+        "props": {
+          "to": "/admin/ai/incidents/{id}",
+          "create": {
+            "label": "Report a problem",
+            "do": "reportAiIncident",
+            "ask": [
+              {
+                "key": "type",
+                "required": true
+              },
+              {
+                "key": "source",
+                "required": true
+              },
+              {
+                "key": "suggestionId"
+              },
+              {
+                "key": "description",
+                "input": "textarea",
+                "required": true,
+                "max": 1000
+              }
+            ]
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "aiSuggestionAction",
+        "fields": [
+          "suggestionId",
+          "action",
+          "actorId",
+          "note",
+          "createdAt"
+        ],
+        "props": {
+          "title": "What people answered to hints"
+        }
+      }
+    ]
+  }
+}

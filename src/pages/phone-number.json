@@ -1,0 +1,57 @@
+{
+  "id": "phone-number",
+  "route": "/signup/phone",
+  "layout": "StepLayout",
+  "title": "Your phone number",
+  "access": "public",
+  "parent": "/signup/language",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "language": true,
+          "progress": [
+            "phone",
+            "code",
+            "name",
+            "intent"
+          ],
+          "at": "phone"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "What is your mobile number?",
+          "help": "We send a 6-digit code to this number. One number is one account.",
+          "signup": true,
+          "ask": [
+            {
+              "key": "mobile",
+              "label": "Mobile number (+91)",
+              "input": "phone",
+              "required": true
+            }
+          ],
+          "do": "sendCode",
+          "to": "/signup/otp",
+          "submit": "Send the code",
+          "actions": [
+            {
+              "label": "I lost this number",
+              "to": "/recover"
+            },
+            {
+              "label": "I work at BhoomiPe",
+              "to": "/staff/sign-in"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

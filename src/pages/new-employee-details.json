@@ -1,0 +1,102 @@
+{
+  "id": "new-employee-details",
+  "route": "/admin/employees/new/details",
+  "layout": "StepLayout",
+  "title": "New employee: details",
+  "access": "access",
+  "parent": "/admin/employees/new/role",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "progress": [
+            "role",
+            "details",
+            "access",
+            "review"
+          ],
+          "at": "details"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "Who is it?",
+          "draft": "employee",
+          "ask": [
+            {
+              "key": "name",
+              "label": "Full name",
+              "input": "text",
+              "required": true,
+              "max": 80
+            },
+            {
+              "key": "employeeType",
+              "label": "Works for",
+              "input": "choice",
+              "required": true,
+              "options": [
+                {
+                  "value": "INTERNAL",
+                  "label": "BhoomiPe"
+                },
+                {
+                  "value": "EXTERNAL_FIELD_AGENT",
+                  "label": "A partner company"
+                }
+              ]
+            },
+            {
+              "key": "companyEmail",
+              "label": "Company email",
+              "input": "email",
+              "required": true,
+              "if": {
+                "field": "employeeType",
+                "op": "eq",
+                "value": "INTERNAL"
+              }
+            },
+            {
+              "key": "mobile",
+              "label": "Mobile number",
+              "input": "phone",
+              "required": true,
+              "if": {
+                "field": "employeeType",
+                "op": "eq",
+                "value": "EXTERNAL_FIELD_AGENT"
+              }
+            },
+            {
+              "key": "company",
+              "label": "Company",
+              "input": "text",
+              "if": {
+                "field": "employeeType",
+                "op": "eq",
+                "value": "EXTERNAL_FIELD_AGENT"
+              },
+              "max": 120
+            },
+            {
+              "key": "personalMobile",
+              "label": "Personal phone, if they are also a customer (optional)",
+              "input": "phone"
+            }
+          ],
+          "start": {
+            "employeeType": "INTERNAL"
+          },
+          "do": "employeeStep",
+          "submit": "Next"
+        }
+      }
+    ]
+  }
+}

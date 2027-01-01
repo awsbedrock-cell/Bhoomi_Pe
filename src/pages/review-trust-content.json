@@ -1,0 +1,132 @@
+{
+  "id": "review-trust-content",
+  "route": "/admin/trust-content/:id",
+  "layout": "DetailLayout",
+  "title": "Review trust content",
+  "access": "trust",
+  "parent": "/admin/trust-content",
+  "record": {
+    "entity": "trustContent",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "trustContent",
+        "param": "id",
+        "props": {
+          "title": "{title}",
+          "eyebrow": "Review trust content",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "trustContent",
+        "param": "id",
+        "props": {
+          "steps": [
+            "DRAFT",
+            [
+              "UNDER_REVIEW",
+              "EDIT_REQUIRED"
+            ],
+            "APPROVED",
+            "PUBLISHED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "trustContent",
+        "fields": [
+          "title",
+          "listingId",
+          "geographyId",
+          "contentType",
+          "language",
+          "status",
+          "durationSeconds",
+          "mediaUrl",
+          "sourceFlagged",
+          "reviewNote",
+          "createdBy",
+          "createdDate",
+          "sourceDescription"
+        ],
+        "param": "id",
+        "props": {
+          "columns": [
+            "title",
+            "listingId",
+            "geographyId",
+            "contentType",
+            "language",
+            "status",
+            "durationSeconds",
+            "mediaUrl",
+            "sourceFlagged",
+            "reviewNote",
+            "createdBy",
+            "createdDate",
+            "sourceDescription",
+            "buyerVisible"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "listing",
+        "fields": [
+          "title",
+          "district",
+          "status"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.listingId"
+        },
+        "props": {
+          "title": "The land: compare with the clip",
+          "columns": [
+            "title",
+            "district",
+            "sizeDisplay",
+            "status"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "trustContent",
+        "param": "id",
+        "props": {
+          "edit": [
+            "title",
+            "sourceDescription",
+            "createdDate",
+            "language",
+            "durationSeconds"
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "trustContentAuditLog",
+        "where": {
+          "field": "contentId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

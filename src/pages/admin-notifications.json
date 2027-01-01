@@ -1,0 +1,92 @@
+{
+  "id": "admin-notifications",
+  "route": "/admin/notifications",
+  "layout": "DeskLayout",
+  "title": "Messages sent",
+  "access": "access",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "notification",
+        "props": {
+          "cards": [
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Requests",
+              "to": "/admin/access"
+            },
+            {
+              "label": "Roles",
+              "to": "/admin/access/roles"
+            },
+            {
+              "label": "Who may what",
+              "to": "/admin/access/matrix"
+            },
+            {
+              "label": "Review",
+              "to": "/admin/access/review"
+            },
+            {
+              "label": "Incidents",
+              "to": "/admin/access/incidents"
+            },
+            {
+              "label": "Staff log",
+              "to": "/admin/audit"
+            },
+            {
+              "label": "Search the log",
+              "to": "/admin/audit-log"
+            },
+            {
+              "label": "Messages",
+              "to": "/admin/notifications"
+            },
+            {
+              "label": "Use",
+              "to": "/admin/analytics"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "notification",
+        "fields": [
+          "title",
+          "recipientRole",
+          "recipientAccountId",
+          "read"
+        ],
+        "props": {
+          "to": "/admin/notifications/{id}",
+          "filters": [
+            "recipientRole",
+            "read"
+          ]
+        }
+      }
+    ]
+  }
+}

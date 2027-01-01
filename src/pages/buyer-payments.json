@@ -1,0 +1,76 @@
+{
+  "id": "buyer-payments",
+  "route": "/buyer/payments",
+  "layout": "DeskLayout",
+  "title": "My payments",
+  "access": "buyer",
+  "parent": "/buyer/activity",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "You pay only for papers and for watching land. Never pay a seller through this app."
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "All",
+              "to": "/buyer/activity"
+            },
+            {
+              "label": "Visits",
+              "to": "/buyer/visits"
+            },
+            {
+              "label": "Papers",
+              "to": "/buyer/document-requests"
+            },
+            {
+              "label": "Payments",
+              "to": "/buyer/payments"
+            },
+            {
+              "label": "Deals",
+              "to": "/buyer/deals"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "paidServiceOrder",
+        "fields": [
+          "packageName",
+          "listingId",
+          "status"
+        ],
+        "where": {
+          "field": "buyerId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "to": "/buyer/payments/{id}",
+          "empty": {
+            "title": "No payments yet"
+          },
+          "columns": [
+            "packageName",
+            "listingId",
+            "amountDisplay",
+            "status",
+            "createdAt"
+          ]
+        }
+      }
+    ]
+  }
+}

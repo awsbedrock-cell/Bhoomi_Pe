@@ -1,0 +1,124 @@
+{
+  "id": "admin-partners-incidents",
+  "route": "/admin/partners/incidents",
+  "layout": "DeskLayout",
+  "title": "Partner incidents",
+  "access": "partners",
+  "parent": "/admin/partners",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "partnerIncident",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "OPEN",
+                  "CONTAINED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " r e s o l v e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "RESOLVED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Referrals",
+              "to": "/admin/partners"
+            },
+            {
+              "label": "Partners",
+              "to": "/admin/partners/all"
+            },
+            {
+              "label": "Incidents",
+              "to": "/admin/partners/incidents"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "partnerIncident",
+        "fields": [
+          "partnerId",
+          "referralId",
+          "kind",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/partners/incidents/{id}",
+          "create": {
+            "label": "Write down an incident",
+            "do": "create",
+            "show": {
+              "field": "ctx.user.role",
+              "op": "eq",
+              "value": "ADMIN"
+            },
+            "set": {
+              "status": "OPEN"
+            },
+            "ask": [
+              {
+                "key": "partnerId",
+                "required": true
+              },
+              "referralId",
+              {
+                "key": "kind",
+                "required": true
+              },
+              {
+                "key": "description",
+                "required": true
+              }
+            ]
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "referralOutbox",
+        "fields": [
+          "eventType",
+          "createdAt",
+          "publishedAt",
+          "attempts"
+        ],
+        "props": {
+          "title": "Messages to partners"
+        }
+      }
+    ]
+  }
+}

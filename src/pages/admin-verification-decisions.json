@@ -1,0 +1,86 @@
+{
+  "id": "admin-verification-decisions",
+  "route": "/admin/verification/decisions",
+  "layout": "DeskLayout",
+  "title": "Decisions made",
+  "access": "verification",
+  "parent": "/admin/verification",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "verificationDecision",
+        "props": {
+          "cards": [
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "To check",
+              "to": "/admin/verification"
+            },
+            {
+              "label": "Appeals",
+              "to": "/admin/appeals"
+            },
+            {
+              "label": "Internal",
+              "to": "/admin/pipeline"
+            },
+            {
+              "label": "Boundaries",
+              "to": "/admin/boundary"
+            },
+            {
+              "label": "Decisions",
+              "to": "/admin/verification/decisions"
+            },
+            {
+              "label": "Next steps",
+              "to": "/admin/verification/next-actions"
+            },
+            {
+              "label": "AI hints",
+              "to": "/admin/verification/ai"
+            },
+            {
+              "label": "Score",
+              "to": "/admin/verification/completion"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "verificationDecision",
+        "fields": [
+          "listingId",
+          "decision",
+          "reason",
+          "adminId",
+          "secondReviewerId",
+          "decidedAt"
+        ],
+        "props": {
+          "to": "/admin/verification/decisions/{id}"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "id": "admin-payments-transactions-details",
+  "route": "/admin/payments/transactions/:id",
+  "layout": "DetailLayout",
+  "title": "A payment",
+  "access": "payments",
+  "parent": "/admin/payments/transactions",
+  "record": {
+    "entity": "paymentTransaction",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "paymentTransaction",
+        "param": "id",
+        "props": {
+          "title": "{gatewayRef}",
+          "eyebrow": "A payment",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "paymentTransaction",
+        "param": "id",
+        "props": {
+          "steps": [
+            "CREATED",
+            "PENDING",
+            "SUCCESS"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "paymentTransaction",
+        "fields": [
+          "orderId",
+          "gatewayRef",
+          "amountInr",
+          "status",
+          "duplicateOf",
+          "initiatedAt",
+          "completedAt",
+          "attemptNo",
+          "gateway",
+          "gatewayOrderId",
+          "gatewayPaymentId",
+          "failureCode",
+          "flags",
+          "isDuplicate",
+          "disputeStatus",
+          "refundedMinor"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "paymentTransaction",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "paymentTransaction",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

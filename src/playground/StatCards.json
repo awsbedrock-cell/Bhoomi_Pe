@@ -1,0 +1,99 @@
+[
+  {
+    "name": "Access requests",
+    "block": {
+      "component": "StatCards",
+      "entity": "permissionChangeRequest",
+      "props": {
+        "cards": [
+          {
+            "label": "To do",
+            "where": {
+              "field": "status",
+              "op": "in",
+              "value": [
+                "PENDING"
+              ]
+            },
+            "tone": "warning"
+          },
+          {
+            "label": "All"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Account recoveries",
+    "block": {
+      "component": "StatCards",
+      "entity": "account",
+      "where": {
+        "field": "recoveryRequestedAt",
+        "op": "notEmpty"
+      },
+      "props": {
+        "cards": [
+          {
+            "label": " a c t i v e",
+            "where": {
+              "field": "status",
+              "op": "eq",
+              "value": "ACTIVE"
+            }
+          },
+          {
+            "label": " i n v i t a t i o n  p e n d i n g",
+            "where": {
+              "field": "status",
+              "op": "eq",
+              "value": "INVITATION_PENDING"
+            }
+          },
+          {
+            "label": "All"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Roles",
+    "block": {
+      "component": "StatCards",
+      "entity": "role",
+      "props": {
+        "cards": [
+          {
+            "label": "All"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "Broker desk",
+    "block": {
+      "component": "StatCards",
+      "entity": "attributionClaim",
+      "props": {
+        "cards": [
+          {
+            "label": "Claims to check",
+            "where": {
+              "field": "status",
+              "op": "in",
+              "value": [
+                "SUBMITTED",
+                "DUPLICATE_REVIEW"
+              ]
+            },
+            "to": "/admin/brokers/claims",
+            "tone": "warning"
+          }
+        ]
+      }
+    }
+  }
+]

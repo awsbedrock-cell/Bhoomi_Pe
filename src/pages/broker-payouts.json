@@ -1,0 +1,146 @@
+{
+  "id": "broker-payouts",
+  "route": "/admin/brokers/payouts",
+  "layout": "DeskLayout",
+  "title": "Broker payouts",
+  "access": "brokers",
+  "parent": "/admin/brokers",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "commissionPayout",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "NOT_YET_ELIGIBLE",
+                  "UNDER_REVIEW",
+                  "ON_HOLD",
+                  "APPROVED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Overview",
+              "to": "/admin/brokers"
+            },
+            {
+              "label": "Claims",
+              "to": "/admin/brokers/claims"
+            },
+            {
+              "label": "Disputes",
+              "to": "/admin/brokers/disputes"
+            },
+            {
+              "label": "Deals",
+              "to": "/admin/brokers/deals"
+            },
+            {
+              "label": "Payouts",
+              "to": "/admin/brokers/payouts"
+            },
+            {
+              "label": "Rules",
+              "to": "/admin/brokers/commission-rules"
+            },
+            {
+              "label": "Leads",
+              "to": "/admin/brokers/routing"
+            },
+            {
+              "label": "Shares",
+              "to": "/admin/brokers/shares"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/brokers/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "commissionPayout",
+        "fields": [
+          "brokerId",
+          "dealId",
+          "amountInr",
+          "status",
+          "paymentReference",
+          "approvedBy"
+        ],
+        "props": {
+          "to": "/admin/brokers/payouts/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "deal",
+        "fields": [
+          "listingId",
+          "brokerId",
+          "stage",
+          "status",
+          "commissionStatus",
+          "blockerCategory"
+        ],
+        "where": {
+          "field": "stage",
+          "op": "eq",
+          "value": "BOOKING"
+        },
+        "props": {
+          "title": "Booked deals",
+          "to": "/admin/brokers/deals/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "attributionClaim",
+        "fields": [
+          "brokerId",
+          "type",
+          "propertyIdentifier",
+          "listingId",
+          "status",
+          "submittedAt"
+        ],
+        "where": {
+          "field": "status",
+          "op": "eq",
+          "value": "VALID"
+        },
+        "props": {
+          "title": "Recognised claims",
+          "to": "/admin/brokers/claims/{id}"
+        }
+      }
+    ]
+  }
+}

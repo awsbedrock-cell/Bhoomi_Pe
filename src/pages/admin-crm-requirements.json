@@ -1,0 +1,82 @@
+{
+  "id": "admin-crm-requirements",
+  "route": "/admin/crm/requirements",
+  "layout": "DeskLayout",
+  "title": "What buyers want",
+  "access": "crm",
+  "parent": "/admin/crm",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "buyerRequirement",
+        "props": {
+          "cards": [
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Requests",
+              "to": "/admin/buyer-requests"
+            },
+            {
+              "label": "Follow up",
+              "to": "/admin/crm"
+            },
+            {
+              "label": "Wishes",
+              "to": "/admin/crm/requirements"
+            },
+            {
+              "label": "Matches",
+              "to": "/admin/crm/matches"
+            },
+            {
+              "label": "Calls planned",
+              "to": "/admin/crm/follow-ups"
+            },
+            {
+              "label": "Interest",
+              "to": "/admin/crm/interest"
+            },
+            {
+              "label": "High demand",
+              "to": "/admin/high-demand"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "buyerRequirement",
+        "fields": [
+          "leadId",
+          "preferredDistrict",
+          "budgetMin",
+          "budgetMax",
+          "landPurpose",
+          "timeline"
+        ],
+        "props": {
+          "to": "/admin/crm/requirements/{id}"
+        }
+      }
+    ]
+  }
+}

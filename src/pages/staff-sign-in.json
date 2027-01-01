@@ -1,0 +1,63 @@
+{
+  "id": "staff-sign-in",
+  "route": "/staff/sign-in",
+  "layout": "StepLayout",
+  "title": "Staff sign in",
+  "access": "public",
+  "parent": "/login",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "entity": "auditLog",
+        "props": {
+          "text": "Every sign-in is written in the audit log."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "employee",
+        "props": {
+          "question": "Who are you?",
+          "help": "Demo: pick a person. Later this is your company login.",
+          "key_": "personaId",
+          "choicesFrom": {
+            "personas": true,
+            "staff": true
+          },
+          "do": "signInStaff"
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "Or with your platform account",
+          "ask": [
+            {
+              "key": "email",
+              "label": "Company email",
+              "input": "email",
+              "required": true
+            },
+            {
+              "key": "password",
+              "label": "Password",
+              "input": "password",
+              "required": true
+            }
+          ],
+          "do": "signInPlatform",
+          "submit": "Sign in",
+          "keep": false,
+          "show": {
+            "field": "ctx.user.live",
+            "op": "truthy"
+          }
+        }
+      }
+    ]
+  }
+}

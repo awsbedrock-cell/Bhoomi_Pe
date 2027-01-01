@@ -1,0 +1,188 @@
+{
+  "id": "lead-routing-list",
+  "route": "/admin/brokers/routing",
+  "layout": "DeskLayout",
+  "title": "Lead routing list",
+  "access": "brokers",
+  "parent": "/admin/brokers",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "buyerLead",
+        "where": {
+          "field": "actionType",
+          "op": "in",
+          "value": [
+            "CALLBACK",
+            "SITE_VISIT",
+            "BOOKING"
+          ]
+        },
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "ROUTING_FAILED",
+                  "SPAM_SUSPECTED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " r o u t e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "ROUTED"
+              }
+            },
+            {
+              "label": " c l o s e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "CLOSED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Overview",
+              "to": "/admin/brokers"
+            },
+            {
+              "label": "Claims",
+              "to": "/admin/brokers/claims"
+            },
+            {
+              "label": "Disputes",
+              "to": "/admin/brokers/disputes"
+            },
+            {
+              "label": "Deals",
+              "to": "/admin/brokers/deals"
+            },
+            {
+              "label": "Payouts",
+              "to": "/admin/brokers/payouts"
+            },
+            {
+              "label": "Rules",
+              "to": "/admin/brokers/commission-rules"
+            },
+            {
+              "label": "Leads",
+              "to": "/admin/brokers/routing"
+            },
+            {
+              "label": "Shares",
+              "to": "/admin/brokers/shares"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/brokers/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "buyerLead",
+        "fields": [
+          "name",
+          "listingId",
+          "routedBrokerId",
+          "routingReason",
+          "status"
+        ],
+        "where": {
+          "field": "actionType",
+          "op": "in",
+          "value": [
+            "CALLBACK",
+            "SITE_VISIT",
+            "BOOKING"
+          ]
+        },
+        "props": {
+          "to": "/admin/brokers/routing/{id}",
+          "flags": [
+            {
+              "label": "Time is over",
+              "where": {
+                "field": "responseStatus",
+                "op": "eq",
+                "value": "MISSED"
+              }
+            },
+            {
+              "label": "No broker",
+              "where": {
+                "field": "routedBrokerId",
+                "op": "empty"
+              }
+            }
+          ],
+          "columns": [
+            "name",
+            "listingId",
+            "routedBrokerId",
+            "routingReason",
+            "responseStatus",
+            "status"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "buyerLeadRoutingEvent",
+        "fields": [
+          "actionType",
+          "routingTarget",
+          "publishedAt",
+          "acknowledgedAt"
+        ],
+        "props": {
+          "title": "Buyer lead routing events"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "routingSetting",
+        "fields": [
+          "responseHours",
+          "dayStartHour",
+          "dayEndHour",
+          "weightResponse",
+          "weightClosure",
+          "weightRating"
+        ],
+        "props": {
+          "title": "Rules in use"
+        }
+      }
+    ]
+  }
+}

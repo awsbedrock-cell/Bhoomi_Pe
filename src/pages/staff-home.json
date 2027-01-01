@@ -1,0 +1,61 @@
+{
+  "id": "staff-home",
+  "route": "/staff",
+  "layout": "DeskLayout",
+  "title": "Staff home",
+  "access": "adminOverview",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "title": "Hello {ctx.user.name}",
+          "back": false,
+          "actions": [
+            {
+              "label": "Find anything",
+              "to": "/admin/find",
+              "icon": "search"
+            },
+            {
+              "label": "My work",
+              "to": "/staff/queue",
+              "icon": "queue"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "employee",
+        "where": {
+          "all": [
+            {
+              "field": "id",
+              "op": "eq",
+              "value": "ctx.user.employeeId"
+            },
+            {
+              "field": "personalMobile",
+              "op": "empty"
+            }
+          ]
+        },
+        "props": {
+          "when": "some",
+          "title": "Do you also use BhoomiPe as a customer?",
+          "text": "Tell us your personal number, so your own records are kept away from your work.",
+          "action": {
+            "label": "Add my number",
+            "to": "/staff/personal-number"
+          }
+        }
+      },
+      {
+        "component": "DeskTiles"
+      }
+    ]
+  }
+}

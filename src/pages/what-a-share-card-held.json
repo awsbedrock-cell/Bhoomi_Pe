@@ -1,0 +1,121 @@
+{
+  "id": "what-a-share-card-held",
+  "route": "/admin/brokers/shares/:id",
+  "layout": "DetailLayout",
+  "title": "What a share card held",
+  "access": "brokers",
+  "parent": "/admin/brokers/shares",
+  "record": {
+    "entity": "brokerShareEvent",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "brokerShareEvent",
+        "param": "id",
+        "props": {
+          "title": "{listingId}",
+          "eyebrow": "What a share card held",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "brokerShareEvent",
+        "param": "id",
+        "props": {
+          "steps": [
+            "HELD_FOR_REVIEW",
+            "APPROVED",
+            "SENT"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "brokerShareEvent",
+        "fields": [
+          "listingId",
+          "brokerId",
+          "channel",
+          "cardLanguage",
+          "messageStatus",
+          "contactName",
+          "clicks",
+          "personalMessage",
+          "heldReason",
+          "contactMobile",
+          "includesBoundary",
+          "brokerIsVerifiedAtShare",
+          "refAttached"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "brokerShareClickEvent",
+        "fields": [
+          "listingId",
+          "resolvedBrokerId",
+          "clickedAt"
+        ],
+        "where": {
+          "all": [
+            {
+              "field": "listingId",
+              "op": "eq",
+              "value": "ctx.params.id.listingId"
+            },
+            {
+              "field": "resolvedBrokerId",
+              "op": "eq",
+              "value": "ctx.params.id.brokerId"
+            }
+          ]
+        },
+        "props": {
+          "title": "Opened"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "brokerShareEvent",
+        "param": "id",
+        "props": {
+          "actions": [
+            {
+              "label": "Check the message",
+              "to": "/admin/brokers/messages/{id}",
+              "show": {
+                "field": "personalMessage",
+                "op": "notEmpty"
+              }
+            }
+          ],
+          "steps": false,
+          "none": "Nothing to do here."
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "brokerShareEvent",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

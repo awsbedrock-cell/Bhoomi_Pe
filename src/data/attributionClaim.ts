@@ -71,6 +71,18 @@ export const attributionClaimMeta: EntityMeta = {
     { action: 'reject', label: 'Reject claim', from: ['SUBMITTED', 'DUPLICATE_REVIEW', 'DISPUTED'], to: 'REJECTED', actors: OPS, inputs: ['adminReason'], guards: [{ field: 'adminReason', op: 'minLength', value: 10, message: 'Record why the claim is rejected' }], tone: 'danger', prdRef: 'Source Attribution §17', effects: [{ kind: 'create', entity: 'notification', values: { recipientBrokerId: { field: 'brokerId' }, title: { literal: 'Your claim was not recognised' }, body: { literal: 'Ask support if you have proof we did not see.' }, link: { template: '/broker/claims/{id}' }, read: { literal: false } } }] },
   ],
   rules: [
+    { kind: 'compute', id: 'clm-broker-label', field: 'brokerLabel', label: 'Status', cases: [
+      { when: [{ field: 'status', op: 'eq', value: 'SUBMITTED' }], value: { literal: "Under Review" } },
+      { when: [{ field: 'status', op: 'eq', value: 'DUPLICATE_REVIEW' }], value: { literal: "Duplicate Check in Progress" } },
+      { when: [{ field: 'status', op: 'eq', value: 'VALID' }], value: { literal: "Recognised" } },
+      { when: [{ field: 'status', op: 'eq', value: 'DISPUTED' }], value: { literal: "Dispute Pending" } },
+    ], otherwise: { literal: "Not Recognised" }, prdRef: 'Source Attribution FR-004' },
+    { kind: 'compute', id: 'clm-broker-note', field: 'brokerNote', label: 'What it means', cases: [
+      { when: [{ field: 'status', op: 'eq', value: 'SUBMITTED' }], value: { literal: "Our team checks the claim. You do not need to do anything." } },
+      { when: [{ field: 'status', op: 'eq', value: 'DUPLICATE_REVIEW' }], value: { literal: "Somebody else recorded the same owner, plot or buyer. Our team compares both." } },
+      { when: [{ field: 'status', op: 'eq', value: 'VALID' }], value: { literal: "You are the recorded source. A payout still depends on the booking and the commission terms." } },
+      { when: [{ field: 'status', op: 'eq', value: 'DISPUTED' }], value: { literal: "Two claims are being compared. We tell you the result." } },
+    ], otherwise: { literal: "You are not the recorded source for this one." }, prdRef: 'Source Attribution FR-004' },
   ],
   prd: ['broker-source-attribution'],
   idPrefix: 'clm',

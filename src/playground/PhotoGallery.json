@@ -1,0 +1,74 @@
+[
+  {
+    "name": "What the buyer sees",
+    "block": {
+      "component": "PhotoGallery",
+      "entity": "listing",
+      "props": {
+        "of": "buyer"
+      }
+    },
+    "params": {
+      "id": "acc-001"
+    }
+  },
+  {
+    "name": "Visit report",
+    "block": {
+      "component": "PhotoGallery",
+      "entity": "fieldReportPhoto",
+      "where": {
+        "field": "reportId",
+        "op": "eq",
+        "value": "ctx.params.id"
+      },
+      "props": {
+        "title": "Photos",
+        "empty": "No photos in this report."
+      }
+    },
+    "params": {}
+  },
+  {
+    "name": "Listing verification decision",
+    "block": {
+      "component": "PhotoGallery",
+      "entity": "mediaAsset",
+      "where": {
+        "field": "listingId",
+        "op": "eq",
+        "value": "ctx.params.id"
+      },
+      "props": {
+        "title": "Photos"
+      }
+    },
+    "params": {
+      "id": "lst-001"
+    }
+  },
+  {
+    "name": "Land details",
+    "block": {
+      "component": "PhotoGallery",
+      "entity": "mediaAsset",
+      "where": {
+        "all": [
+          {
+            "field": "listingId",
+            "op": "eq",
+            "value": "ctx.params.id"
+          },
+          {
+            "field": "reviewStatus",
+            "op": "eq",
+            "value": "APPROVED"
+          }
+        ]
+      }
+    },
+    "params": {
+      "id": "lst-001"
+    }
+  }
+]

@@ -1,0 +1,75 @@
+{
+  "id": "admin-verification-next-actions-details",
+  "route": "/admin/verification/next-actions/:id",
+  "layout": "DetailLayout",
+  "title": "A next step",
+  "access": "verification",
+  "parent": "/admin/verification/next-actions",
+  "record": {
+    "entity": "verificationNextAction",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "verificationNextAction",
+        "param": "id",
+        "props": {
+          "title": "{action}",
+          "eyebrow": "A next step",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "verificationNextAction",
+        "param": "id",
+        "props": {
+          "steps": [
+            "OPEN",
+            "DONE"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "verificationNextAction",
+        "fields": [
+          "listingId",
+          "decision",
+          "action",
+          "ownerRole",
+          "dueAt",
+          "status",
+          "decisionId",
+          "ownerId"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "verificationNextAction",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "verificationNextAction",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

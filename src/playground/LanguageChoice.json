@@ -1,0 +1,9 @@
+[
+  {
+    "name": "Three languages",
+    "block": {
+      "component": "LanguageChoice",
+      "props": {}
+    }
+  }
+]

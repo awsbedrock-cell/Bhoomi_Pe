@@ -176,6 +176,14 @@ export const siteVisitMeta: EntityMeta = {
   ],
   rules: [
     { kind: 'compute', id: 'visit-readiness', field: 'readiness', label: 'Readiness', cases: [{ when: [{ field: 'locationClear', op: 'truthy' }, { field: 'hostAgreed', op: 'truthy' }, { field: 'coordinatorAvailable', op: 'truthy' }], value: { literal: 'Ready' } }], otherwise: { literal: 'Not ready' }, prdRef: 'Site Visit readiness checks' },
+    { kind: 'compute', id: 'visit-buyer-label', field: 'buyerLabel', label: 'Status', cases: [
+      { when: [{ field: 'status', op: 'in', value: ["REQUESTED","PENDING_READINESS"] }], value: { literal: "Requested" } },
+      { when: [{ field: 'status', op: 'eq', value: 'SCHEDULED' }], value: { literal: "Scheduled" } },
+      { when: [{ field: 'status', op: 'eq', value: 'COMPLETED' }], value: { literal: "Visit done" } },
+      { when: [{ field: 'status', op: 'eq', value: 'NO_SHOW' }], value: { literal: "Visit missed" } },
+      { when: [{ field: 'status', op: 'eq', value: 'RESCHEDULED' }], value: { literal: "Moved to a new time" } },
+      { when: [{ field: 'status', op: 'eq', value: 'CANCELLED' }], value: { literal: "Cancelled" } },
+    ], otherwise: { literal: "Could not take place" }, prdRef: 'Site Visit TR-016' },
   ],
   prd: ['admin-site-visit'],
   idPrefix: 'vis',

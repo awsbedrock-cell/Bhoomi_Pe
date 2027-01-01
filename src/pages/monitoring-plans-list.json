@@ -1,0 +1,166 @@
+{
+  "id": "monitoring-plans-list",
+  "route": "/admin/monitoring",
+  "layout": "DeskLayout",
+  "title": "Monitoring plans list",
+  "access": "monitoring",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "monitoringSubscription",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "PENDING_SETUP",
+                  "AUTHORITY_PENDING",
+                  "PAYMENT_PENDING"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " a c t i v e",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "ACTIVE"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Plans",
+              "to": "/admin/monitoring"
+            },
+            {
+              "label": "To review",
+              "to": "/admin/field-reports"
+            },
+            {
+              "label": "Reports",
+              "to": "/admin/monitoring/reports"
+            },
+            {
+              "label": "Alerts",
+              "to": "/admin/monitoring/alerts"
+            },
+            {
+              "label": "Visits",
+              "to": "/admin/monitoring/tasks"
+            },
+            {
+              "label": "Areas",
+              "to": "/admin/monitoring/areas"
+            },
+            {
+              "label": "Plan types",
+              "to": "/admin/monitoring/plan-catalog"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/monitoring/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "monitoringSubscription",
+        "fields": [
+          "listingId",
+          "ownerUserId",
+          "planName",
+          "visitFrequency",
+          "ownershipStatus",
+          "status"
+        ],
+        "props": {
+          "to": "/admin/monitoring/plans/{id}",
+          "filters": [
+            "status",
+            "ownershipStatus"
+          ],
+          "create": {
+            "label": "Add for an owner who called",
+            "do": "addMonitoring",
+            "ask": [
+              {
+                "key": "ownerUserId",
+                "required": true
+              },
+              {
+                "key": "listingId",
+                "required": true
+              },
+              {
+                "key": "planId",
+                "label": "Plan",
+                "input": "select",
+                "required": true,
+                "options": "@plans"
+              },
+              {
+                "key": "visitFrequency",
+                "required": true
+              }
+            ]
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "fieldReport",
+        "fields": [
+          "listingId",
+          "reportKind",
+          "visitDate",
+          "reportedBy",
+          "statusFlags",
+          "geoCheck",
+          "adminStatus"
+        ],
+        "props": {
+          "title": "Newest reports",
+          "to": "/admin/monitoring/reports/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "fieldReportPhoto",
+        "fields": [
+          "reportId",
+          "capturedAt",
+          "geoLat",
+          "geoLng"
+        ],
+        "props": {
+          "title": "Newest photos"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+[
+  {
+    "name": "home",
+    "block": {
+      "component": "Icon",
+      "props": {
+        "name": "home"
+      }
+    }
+  },
+  {
+    "name": "search",
+    "block": {
+      "component": "Icon",
+      "props": {
+        "name": "search"
+      }
+    }
+  },
+  {
+    "name": "map",
+    "block": {
+      "component": "Icon",
+      "props": {
+        "name": "map"
+      }
+    }
+  },
+  {
+    "name": "heart",
+    "block": {
+      "component": "Icon",
+      "props": {
+        "name": "heart"
+      }
+    }
+  },
+  {
+    "name": "sell",
+    "block": {
+      "component": "Icon",
+      "props": {
+        "name": "sell"
+      }
+    }
+  },
+  {
+    "name": "bell",
+    "block": {
+      "component": "Icon",
+      "props": {
+        "name": "bell"
+      }
+    }
+  },
+  {
+    "name": "menu",
+    "block": {
+      "component": "Icon",
+      "props": {
+        "name": "menu"
+      }
+    }
+  },
+  {
+    "name": "phone",
+    "block": {
+      "component": "Icon",
+      "props": {
+        "name": "phone"
+      }
+    }
+  },
+  {
+    "name": "shield",
+    "block": {
+      "component": "Icon",
+      "props": {
+        "name": "shield"
+      }
+    }
+  },
+  {
+    "name": "play",
+    "block": {
+      "component": "Icon",
+      "props": {
+        "name": "play"
+      }
+    }
+  }
+]

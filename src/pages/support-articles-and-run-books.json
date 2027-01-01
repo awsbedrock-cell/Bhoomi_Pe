@@ -1,0 +1,160 @@
+{
+  "id": "support-articles-and-run-books",
+  "route": "/admin/complaints/knowledge",
+  "layout": "DeskLayout",
+  "title": "Support articles and run books",
+  "access": "complaints",
+  "parent": "/admin/complaints",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "knowledgeArticle",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "DRAFT"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " a p p r o v e d",
+              "where": {
+                "field": "status",
+                "op": "eq",
+                "value": "APPROVED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Complaints",
+              "to": "/admin/complaints"
+            },
+            {
+              "label": "Articles",
+              "to": "/admin/complaints/knowledge"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "knowledgeArticle",
+        "fields": [
+          "title",
+          "category",
+          "status",
+          "draftedBy",
+          "approvedBy"
+        ],
+        "props": {
+          "to": "/admin/complaints/knowledge/{id}",
+          "create": {
+            "label": "Write an article",
+            "do": "create",
+            "set": {
+              "status": "DRAFT",
+              "draftedBy": "{ctx.user.employeeId}",
+              "version": 1
+            },
+            "ask": [
+              {
+                "key": "title",
+                "input": "text",
+                "required": true
+              },
+              {
+                "key": "category",
+                "required": true
+              },
+              {
+                "key": "body",
+                "label": "Text",
+                "input": "textarea",
+                "required": true
+              }
+            ]
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "runBook",
+        "fields": [
+          "title",
+          "situation",
+          "status",
+          "approvedBy"
+        ],
+        "props": {
+          "title": "What to do when…",
+          "steps": true,
+          "create": {
+            "label": "Write a run book",
+            "do": "create",
+            "set": {
+              "status": "DRAFT",
+              "createdBy": "{ctx.user.employeeId}"
+            },
+            "ask": [
+              {
+                "key": "title",
+                "input": "text",
+                "required": true
+              },
+              {
+                "key": "situation",
+                "input": "textarea",
+                "required": true
+              },
+              {
+                "key": "steps",
+                "input": "textarea",
+                "required": true
+              }
+            ]
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "outcomeTemplate",
+        "fields": [
+          "templateKey",
+          "outcomeKind",
+          "language",
+          "status",
+          "approvedBy"
+        ],
+        "props": {
+          "title": "Messages we may send",
+          "steps": true
+        }
+      }
+    ]
+  }
+}

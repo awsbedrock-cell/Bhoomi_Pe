@@ -1,0 +1,48 @@
+[
+  {
+    "name": "Change my listing",
+    "block": {
+      "component": "PinPicker",
+      "entity": "listing",
+      "param": "id",
+      "props": {
+        "title": "Move the pin"
+      }
+    },
+    "params": {
+      "id": "lst-001"
+    }
+  },
+  {
+    "name": "Field check",
+    "block": {
+      "component": "PinPicker",
+      "entity": "listing",
+      "where": {
+        "field": "id",
+        "op": "eq",
+        "value": "ctx.params.id.listingId"
+      },
+      "props": {
+        "title": "Is the pin right? Tap to move it"
+      }
+    },
+    "params": {
+      "id": "fct-001"
+    }
+  },
+  {
+    "name": "List your land",
+    "block": {
+      "component": "PinPicker",
+      "entity": "listing",
+      "props": {
+        "step": "location",
+        "title": "Drop a pin where the land is"
+      }
+    },
+    "params": {
+      "step": "location"
+    }
+  }
+]

@@ -1,0 +1,118 @@
+{
+  "id": "admin-monitoring-alerts",
+  "route": "/admin/monitoring/alerts",
+  "layout": "DeskLayout",
+  "title": "Encroachment alerts",
+  "access": "monitoring",
+  "parent": "/admin/monitoring",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "encroachmentAlert",
+        "props": {
+          "cards": [
+            {
+              "label": "To do",
+              "where": {
+                "field": "reviewStatus",
+                "op": "in",
+                "value": [
+                  "PENDING",
+                  "SUSPECTED"
+                ]
+              },
+              "tone": "warning"
+            },
+            {
+              "label": " c o n f i r m e d",
+              "where": {
+                "field": "reviewStatus",
+                "op": "eq",
+                "value": "CONFIRMED"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Plans",
+              "to": "/admin/monitoring"
+            },
+            {
+              "label": "To review",
+              "to": "/admin/field-reports"
+            },
+            {
+              "label": "Reports",
+              "to": "/admin/monitoring/reports"
+            },
+            {
+              "label": "Alerts",
+              "to": "/admin/monitoring/alerts"
+            },
+            {
+              "label": "Visits",
+              "to": "/admin/monitoring/tasks"
+            },
+            {
+              "label": "Areas",
+              "to": "/admin/monitoring/areas"
+            },
+            {
+              "label": "Plan types",
+              "to": "/admin/monitoring/plan-catalog"
+            },
+            {
+              "label": "Settings",
+              "to": "/admin/monitoring/settings"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "encroachmentAlert",
+        "fields": [
+          "listingId",
+          "urgent",
+          "reviewStatus",
+          "sourceReportId",
+          "createdAt"
+        ],
+        "props": {
+          "to": "/admin/monitoring/alerts/{id}"
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "monitoringOutbox",
+        "fields": [
+          "eventType",
+          "createdAt",
+          "publishedAt",
+          "attempts"
+        ],
+        "props": {
+          "title": "Messages to owners"
+        }
+      }
+    ]
+  }
+}

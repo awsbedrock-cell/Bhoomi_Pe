@@ -1,0 +1,64 @@
+{
+  "id": "new-employee-access",
+  "route": "/admin/employees/new/access",
+  "layout": "StepLayout",
+  "title": "New employee: access",
+  "access": "access",
+  "parent": "/admin/employees/new/details",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "progress": [
+            "role",
+            "details",
+            "access",
+            "review"
+          ],
+          "at": "access"
+        },
+        "entity": "permission"
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "userPermissionGrant",
+        "props": {
+          "question": "Anything more than the team may do?",
+          "help": "Most people need nothing here. Extra access ends on a date and names who agreed.",
+          "draft": "employee",
+          "ask": [
+            {
+              "key": "permissionId",
+              "label": "Extra permission (optional)",
+              "input": "select"
+            },
+            {
+              "key": "expiresAt",
+              "label": "Until",
+              "input": "date",
+              "if": {
+                "field": "permissionId",
+                "op": "notEmpty"
+              }
+            },
+            {
+              "key": "grantReason",
+              "label": "Why?",
+              "input": "textarea",
+              "if": {
+                "field": "permissionId",
+                "op": "notEmpty"
+              },
+              "max": 300
+            }
+          ],
+          "do": "employeeStep",
+          "submit": "Next"
+        }
+      }
+    ]
+  }
+}

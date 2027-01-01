@@ -1,0 +1,79 @@
+{
+  "id": "admin-audit-details",
+  "route": "/admin/audit/:id",
+  "layout": "DetailLayout",
+  "title": "One log entry",
+  "access": "access",
+  "parent": "/admin/audit",
+  "record": {
+    "entity": "auditLog",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "auditLog",
+        "param": "id",
+        "props": {
+          "eyebrow": "One log entry",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "auditLog",
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "auditLog",
+        "fields": [
+          "action",
+          "actorLabel",
+          "actorRole",
+          "targetId",
+          "result",
+          "detail",
+          "createdAt",
+          "targetType",
+          "fromState",
+          "toState",
+          "occurredAt",
+          "module",
+          "sensitivity",
+          "reasonCode",
+          "actorId",
+          "actorType"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "auditLog",
+        "param": "id",
+        "props": {
+          "none": "The log cannot be changed."
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "auditLog",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

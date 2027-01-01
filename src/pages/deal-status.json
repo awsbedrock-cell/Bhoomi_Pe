@@ -1,0 +1,143 @@
+{
+  "id": "deal-status",
+  "route": "/buyer/deals/:id",
+  "layout": "DetailLayout",
+  "title": "My deal",
+  "access": "buyer",
+  "parent": "/buyer/deals",
+  "record": {
+    "entity": "transactionMilestone",
+    "param": "id",
+    "mine": {
+      "field": "buyerId",
+      "op": "eq",
+      "value": "ctx.user.id"
+    }
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "transactionMilestone",
+        "param": "id",
+        "props": {
+          "title": "{listingId}",
+          "text": "{buyerGuidance}"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "transactionMilestone",
+        "param": "id",
+        "props": {
+          "tone": "danger",
+          "title": "Do not transfer money now",
+          "text": "Pay only after your lawyer has read the papers and the agreement is signed. BhoomiPe never collects the price of the land.",
+          "show": {
+            "field": "stage",
+            "op": "in",
+            "value": [
+              "BOOKING_INITIATED",
+              "NEGOTIATION"
+            ]
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "milestoneGateCheck",
+        "where": {
+          "all": [
+            {
+              "field": "milestoneId",
+              "op": "eq",
+              "value": "ctx.params.id"
+            },
+            {
+              "field": "visitGate",
+              "op": "in",
+              "value": [
+                "WARN",
+                "FAIL"
+              ]
+            }
+          ]
+        },
+        "props": {
+          "tone": "warning",
+          "title": "We have no visit on record",
+          "text": "See the land yourself before you agree on anything.",
+          "when": "some"
+        }
+      },
+      {
+        "component": "StatusSteps",
+        "entity": "transactionMilestone",
+        "param": "id",
+        "props": {
+          "label": "buyerStageLabel",
+          "steps": [
+            "INTERESTED",
+            "SITE_VISIT_DONE",
+            "NEGOTIATION",
+            "BOOKING_INITIATED",
+            "AGREEMENT",
+            "REGISTERED",
+            "CLOSED"
+          ],
+          "labels": [
+            "Interested",
+            "Visited",
+            "Talking about the price",
+            "Booking",
+            "Agreement",
+            "Registered",
+            "Done"
+          ]
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "AgreedPrice",
+        "entity": "transactionMilestone",
+        "param": "id"
+      },
+      {
+        "component": "Notice",
+        "entity": "milestoneTransitionLog",
+        "where": {
+          "field": "milestoneId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Last change",
+          "text": "{toStage} · {createdAt}",
+          "when": "some"
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "Notice",
+        "entity": "transactionMilestone",
+        "param": "id",
+        "props": {
+          "title": "We call you again on {estimatedNextContact}",
+          "text": "Questions before that? Use “Talk to us”.",
+          "show": {
+            "field": "estimatedNextContact",
+            "op": "notEmpty"
+          },
+          "action": {
+            "label": "Talk to us",
+            "to": "/contact"
+          }
+        }
+      }
+    ]
+  }
+}

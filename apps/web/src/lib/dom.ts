@@ -151,3 +151,41 @@ export function downloadText(fileName: string, text: string, mime = 'text/csv'):
 export function elementById(id: string): HTMLElement | null {
   return typeof document === 'undefined' ? null : document.getElementById(id)
 }
+
+/** Keeps the keyboard inside a window while it is open; the returned function gives the focus back. */
+export function focusInside(box: HTMLElement | null): () => void {
+  if (typeof document === 'undefined' || !box) return () => undefined
+  const before = document.activeElement as HTMLElement | null
+  const all = () => [...box.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input,select,textarea')]
+  ;(all().find((x) => /INPUT|SELECT|TEXTAREA/.test(x.tagName)) ?? box).focus()
+  const keep = (e: KeyboardEvent) => {
+    if (e.key !== 'Tab') return
+    const list = all()
+    if (!list.length) return
+    const edge = e.shiftKey ? list[0] : list[list.length - 1]
+    if (document.activeElement === edge || !box.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? list[list.length - 1] : list[0]).focus() }
+  }
+  document.addEventListener('keydown', keep)
+  return () => { document.removeEventListener('keydown', keep); before?.focus?.() }
+}
+/** The heading of a new page gets the focus, so a screen reader says where the person is now. */
+export function focusHeading(): void {
+  if (typeof document !== 'undefined') document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
+}
+/** Asks for a photo and, when allowed, the place it is taken. Nothing is asked for before the tap. */
+export function pickImage(): Promise<{ file: File; geoLat: number | null; geoLng: number | null } | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = 'image/*'
+    input.oncancel = () => resolve(null)
+    input.onchange = () => {
+      const file = input.files?.[0]
+      if (!file) return resolve(null)
+      const without = () => resolve({ file, geoLat: null, geoLng: null })
+      if (!navigator.geolocation) return without()
+      navigator.geolocation.getCurrentPosition((p) => resolve({ file, geoLat: p.coords.latitude, geoLng: p.coords.longitude }), without, { timeout: 4000 })
+    }
+    input.click()
+  })
+}

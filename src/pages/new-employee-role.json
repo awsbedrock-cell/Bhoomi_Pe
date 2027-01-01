@@ -1,0 +1,124 @@
+{
+  "id": "new-employee-role",
+  "route": "/admin/employees/new/role",
+  "layout": "StepLayout",
+  "title": "New employee: team",
+  "access": "access",
+  "parent": "/admin/employees",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "progress": [
+            "role",
+            "details",
+            "access",
+            "review"
+          ],
+          "at": "role"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "role",
+        "props": {
+          "question": "Which team? People and land",
+          "key_": "role",
+          "draft": "employee",
+          "choices": [
+            {
+              "value": "VERIFIER",
+              "label": "Land checks",
+              "text": "Papers, boundary and photos"
+            },
+            {
+              "value": "VERIFICATION_LEAD",
+              "label": "Land checks: lead",
+              "text": "Decides with a second person"
+            },
+            {
+              "value": "FIELD_AGENT",
+              "label": "Field team",
+              "text": "Visits and photos on the land"
+            }
+          ],
+          "do": "employeeStep"
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "employee",
+        "props": {
+          "question": "Customers",
+          "key_": "role",
+          "draft": "employee",
+          "choices": [
+            {
+              "value": "SUPPORT",
+              "label": "Support",
+              "text": "Buyers, visits, deals and complaints"
+            },
+            {
+              "value": "BROKER_OPS",
+              "label": "Broker team",
+              "text": "Claims, disputes and deals"
+            },
+            {
+              "value": "CONTENT_ADMIN",
+              "label": "Content",
+              "text": "Reels and clips"
+            }
+          ],
+          "do": "employeeStep"
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "employee",
+        "props": {
+          "question": "Money and law",
+          "key_": "role",
+          "draft": "employee",
+          "choices": [
+            {
+              "value": "FINANCE",
+              "label": "Finance",
+              "text": "Payments, refunds and payouts"
+            },
+            {
+              "value": "LEGAL_RISK",
+              "label": "Legal and risk",
+              "text": "Appeals, suspensions, articles"
+            }
+          ],
+          "do": "employeeStep"
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "employee",
+        "props": {
+          "question": "Management",
+          "key_": "role",
+          "draft": "employee",
+          "choices": [
+            {
+              "value": "ADMIN",
+              "label": "Admin",
+              "text": "Everything. A second Admin must agree"
+            },
+            {
+              "value": "LEADERSHIP",
+              "label": "Leadership",
+              "text": "Reads, and decides escalations"
+            }
+          ],
+          "do": "employeeStep"
+        }
+      }
+    ]
+  }
+}

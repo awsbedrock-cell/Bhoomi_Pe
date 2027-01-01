@@ -1,0 +1,61 @@
+{
+  "id": "buyers-page-as-support-sees-it",
+  "route": "/admin/accounts/:id/buyer-view",
+  "layout": "BrowseLayout",
+  "title": "What the buyer sees",
+  "access": "support",
+  "parent": "/admin/accounts/:id",
+  "record": {
+    "entity": "account",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "Use it on the phone with the buyer: you both look at the same page."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Notice",
+        "entity": "listing",
+        "props": {
+          "title": "You see what {ctx.params.id.name} sees",
+          "text": "This is the last land they asked about. No hidden fields. Nothing can be changed here."
+        }
+      },
+      {
+        "component": "ListingFacts",
+        "entity": "listing",
+        "props": {
+          "of": "buyer"
+        }
+      },
+      {
+        "component": "PhotoGallery",
+        "entity": "listing",
+        "props": {
+          "of": "buyer"
+        }
+      },
+      {
+        "component": "TrustContentList",
+        "entity": "trustContent",
+        "props": {
+          "of": "buyer"
+        }
+      },
+      {
+        "component": "DocumentList",
+        "entity": "documentSummary",
+        "props": {
+          "mode": "read",
+          "of": "buyer"
+        }
+      }
+    ]
+  }
+}

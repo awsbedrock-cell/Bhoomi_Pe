@@ -1,0 +1,72 @@
+{
+  "id": "admin-verification-completion-details",
+  "route": "/admin/verification/completion/:id",
+  "layout": "DetailLayout",
+  "title": "A part of the score",
+  "access": "verification",
+  "parent": "/admin/verification/completion",
+  "record": {
+    "entity": "completionItem",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "completionItem",
+        "param": "id",
+        "props": {
+          "title": "{label}",
+          "eyebrow": "A part of the score",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "completionItem",
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "completionItem",
+        "fields": [
+          "label",
+          "points",
+          "active",
+          "key"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "completionItem",
+        "param": "id",
+        "props": {
+          "edit": [
+            "label",
+            "points",
+            "active"
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "completionItem",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

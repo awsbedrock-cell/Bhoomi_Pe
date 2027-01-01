@@ -1,0 +1,28 @@
+{
+  "id": "splash",
+  "route": "/welcome",
+  "layout": "StepLayout",
+  "title": "Welcome",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "main": [
+      {
+        "component": "BrandSplash",
+        "props": {
+          "actions": [
+            {
+              "label": "Start",
+              "to": "/signup/language",
+              "icon": "forward"
+            },
+            {
+              "label": "Look around first",
+              "to": "/"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

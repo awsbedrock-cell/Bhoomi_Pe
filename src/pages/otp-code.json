@@ -1,0 +1,35 @@
+{
+  "id": "otp-code",
+  "route": "/signup/otp",
+  "layout": "StepLayout",
+  "title": "Enter the code",
+  "access": "public",
+  "parent": "/signup/phone",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "language": true,
+          "progress": [
+            "phone",
+            "code",
+            "name",
+            "intent"
+          ],
+          "at": "code"
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "OtpCheck",
+        "entity": "account",
+        "props": {
+          "from": "signup",
+          "do": "codeRight"
+        }
+      }
+    ]
+  }
+}

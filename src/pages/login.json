@@ -1,0 +1,78 @@
+{
+  "id": "login",
+  "route": "/login",
+  "layout": "StepLayout",
+  "title": "Sign in",
+  "access": "public",
+  "parent": "/",
+  "slots": {
+    "main": [
+      {
+        "component": "BrandSplash",
+        "entity": "account",
+        "props": {
+          "text": "Sign in with your phone number. We send you a code.",
+          "actions": [
+            {
+              "label": "Sign in with my phone",
+              "to": "/signup/phone",
+              "icon": "phone"
+            },
+            {
+              "label": "Continue with Google",
+              "do": "signInGoogle"
+            },
+            {
+              "label": "New here? Make an account",
+              "to": "/signup/language"
+            },
+            {
+              "label": "Staff sign in",
+              "to": "/staff/sign-in"
+            }
+          ]
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "persona",
+        "props": {
+          "question": "Demo: try it as…",
+          "key_": "personaId",
+          "choicesFrom": {
+            "personas": true
+          },
+          "do": "signInDemo"
+        }
+      },
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "Staff with a platform account",
+          "ask": [
+            {
+              "key": "email",
+              "label": "Company email",
+              "input": "email",
+              "required": true
+            },
+            {
+              "key": "password",
+              "label": "Password",
+              "input": "password",
+              "required": true
+            }
+          ],
+          "do": "signInPlatform",
+          "submit": "Sign in",
+          "keep": false,
+          "show": {
+            "field": "ctx.user.live",
+            "op": "truthy"
+          }
+        }
+      }
+    ]
+  }
+}

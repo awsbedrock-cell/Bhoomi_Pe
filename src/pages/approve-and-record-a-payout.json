@@ -1,0 +1,176 @@
+{
+  "id": "approve-and-record-a-payout",
+  "route": "/admin/brokers/payouts/:id",
+  "layout": "DetailLayout",
+  "title": "Approve and record a payout",
+  "access": "brokers",
+  "parent": "/admin/brokers/payouts",
+  "record": {
+    "entity": "commissionPayout",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "commissionPayout",
+        "param": "id",
+        "props": {
+          "title": "{dealId}",
+          "eyebrow": "Approve and record a payout",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "commissionPayout",
+        "param": "id",
+        "props": {
+          "steps": [
+            "NOT_YET_ELIGIBLE",
+            [
+              "UNDER_REVIEW",
+              "ON_HOLD"
+            ],
+            "APPROVED",
+            "PAID"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "commissionPayout",
+        "fields": [
+          "brokerId",
+          "dealId",
+          "amountInr",
+          "status",
+          "paymentReference",
+          "approvedBy",
+          "claimId",
+          "ruleId",
+          "saleValueInr",
+          "claimValid",
+          "brokerVerified",
+          "financeNote"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "deal",
+        "fields": [
+          "listingId",
+          "brokerId",
+          "stage",
+          "status",
+          "commissionStatus",
+          "blockerCategory"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.dealId"
+        },
+        "props": {
+          "title": "The deal",
+          "to": "/admin/brokers/deals/{id}"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "attributionClaim",
+        "fields": [
+          "brokerId",
+          "type",
+          "propertyIdentifier",
+          "listingId",
+          "status",
+          "submittedAt"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.claimId"
+        },
+        "props": {
+          "title": "The claim",
+          "to": "/admin/brokers/claims/{id}"
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "broker",
+        "fields": [
+          "name",
+          "mobileNumber",
+          "operatingDistrict",
+          "status",
+          "assigneeId",
+          "rating"
+        ],
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id.brokerId"
+        },
+        "props": {
+          "title": "The broker",
+          "to": "/admin/kyc/brokers/{id}",
+          "columns": [
+            "name",
+            "mobileNumber",
+            "operatingDistrict",
+            "status",
+            "dueLabel",
+            "assigneeId",
+            "rating"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "attributionDispute",
+        "fields": [
+          "listingId",
+          "claimIds",
+          "triggerType",
+          "status",
+          "outcome"
+        ],
+        "where": {
+          "field": "claimIds",
+          "op": "eq",
+          "value": "ctx.params.id.claimId"
+        },
+        "props": {
+          "title": "Disputes about it",
+          "to": "/admin/brokers/disputes/{id}"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "commissionPayout",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "commissionPayout",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "id": "decide-an-appeal",
+  "route": "/admin/appeals/:id",
+  "layout": "DetailLayout",
+  "title": "Decide an appeal",
+  "access": "verification",
+  "parent": "/admin/appeals",
+  "record": {
+    "entity": "listing",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "listing",
+        "param": "id",
+        "props": {
+          "title": "{title}",
+          "eyebrow": "Decide an appeal",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "listing",
+        "param": "id",
+        "props": {
+          "steps": [
+            "DRAFT",
+            "SUBMITTED",
+            [
+              "UNDER_REVIEW",
+              "PENDING_INFO",
+              "HOLD",
+              "INTERNAL_APPROVED"
+            ],
+            "VERIFIED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "listing",
+        "fields": [
+          "listingId",
+          "title",
+          "district",
+          "appealReason",
+          "decisionReason",
+          "rejectedBy",
+          "appealCount",
+          "status"
+        ],
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "verificationDecision",
+        "fields": [
+          "listingId",
+          "decision",
+          "reason",
+          "adminId",
+          "secondReviewerId",
+          "decidedAt"
+        ],
+        "where": {
+          "field": "listingId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Decisions before"
+        }
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "listing",
+        "param": "id",
+        "props": {
+          "actions": [
+            {
+              "label": "Open the full check",
+              "to": "/admin/verification/{id}",
+              "tone": "primary"
+            }
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "listing",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

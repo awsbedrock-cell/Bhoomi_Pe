@@ -1,0 +1,74 @@
+{
+  "id": "access-incident",
+  "route": "/admin/access/incidents/:id",
+  "layout": "DetailLayout",
+  "title": "Access incident",
+  "access": "access",
+  "parent": "/admin/access/incidents",
+  "record": {
+    "entity": "accessIncident",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "accessIncident",
+        "param": "id",
+        "props": {
+          "title": "{incidentType}",
+          "eyebrow": "Access incident",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "accessIncident",
+        "param": "id",
+        "props": {
+          "steps": [
+            "OPEN",
+            "CONTAINED",
+            "RESOLVED"
+          ]
+        }
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "accessIncident",
+        "fields": [
+          "incidentType",
+          "description",
+          "status",
+          "createdAt",
+          "auditEventIds",
+          "actionsTaken",
+          "openedBy",
+          "closedBy",
+          "updatedAt"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "accessIncident",
+        "param": "id"
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "auditLog",
+        "where": {
+          "field": "targetId",
+          "op": "eq",
+          "value": "ctx.params.id"
+        }
+      }
+    ]
+  }
+}

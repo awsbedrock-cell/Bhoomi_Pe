@@ -1,0 +1,57 @@
+{
+  "id": "recover-a-lost-number",
+  "route": "/recover",
+  "layout": "StepLayout",
+  "title": "Lost your number?",
+  "access": "public",
+  "parent": "/signup/phone",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "We check that it is really you, then we move your account to your new number."
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "Which number did you lose?",
+          "ask": [
+            {
+              "key": "name",
+              "label": "Your name",
+              "input": "text",
+              "required": true,
+              "max": 80
+            },
+            {
+              "key": "oldMobile",
+              "label": "Old number",
+              "input": "phone",
+              "required": true
+            },
+            {
+              "key": "newMobile",
+              "label": "New number",
+              "input": "phone",
+              "required": true
+            },
+            {
+              "key": "reason",
+              "label": "What happened? (optional)",
+              "input": "textarea",
+              "max": 300
+            }
+          ],
+          "do": "recover",
+          "submit": "Ask for help",
+          "keep": false
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "id": "deals-for-support",
+  "route": "/admin/deals",
+  "layout": "DeskLayout",
+  "title": "Deals for support",
+  "access": "bookings",
+  "parent": "/admin",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader"
+      }
+    ],
+    "stats": [
+      {
+        "component": "StatCards",
+        "entity": "transactionMilestone",
+        "props": {
+          "cards": [
+            {
+              "label": " n e g o t i a t i o n",
+              "where": {
+                "field": "stage",
+                "op": "eq",
+                "value": "NEGOTIATION"
+              }
+            },
+            {
+              "label": " s i t e  v i s i t  d o n e",
+              "where": {
+                "field": "stage",
+                "op": "eq",
+                "value": "SITE_VISIT_DONE"
+              }
+            },
+            {
+              "label": "All"
+            }
+          ]
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "Money help",
+              "to": "/admin/financing"
+            },
+            {
+              "label": "Report",
+              "to": "/admin/financing/report"
+            },
+            {
+              "label": "Deals",
+              "to": "/admin/deals"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "transactionMilestone",
+        "fields": [
+          "listingId",
+          "buyerId",
+          "stage",
+          "estimatedNextContact",
+          "paymentGate"
+        ],
+        "props": {
+          "to": "/admin/deals/{id}",
+          "flags": [
+            {
+              "label": "Price in dispute",
+              "where": {
+                "field": "priceDisputed",
+                "op": "eq",
+                "value": true
+              }
+            },
+            {
+              "label": "Something blocks it",
+              "where": {
+                "field": "blockers",
+                "op": "notEmpty"
+              }
+            }
+          ],
+          "columns": [
+            "listingId",
+            "buyerId",
+            "stage",
+            "staleLabel",
+            "estimatedNextContact",
+            "paymentGate"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "whose-land-is-it",
+  "route": "/signup/land",
+  "layout": "StepLayout",
+  "title": "Whose land is it?",
+  "access": "buyer",
+  "parent": "/signup/intent",
+  "slots": {
+    "top": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "language": true
+        },
+        "entity": "seller"
+      }
+    ],
+    "main": [
+      {
+        "component": "StepQuestion",
+        "entity": "account",
+        "props": {
+          "question": "Whose land do you want to sell?",
+          "key_": "sellIntent",
+          "choices": [
+            {
+              "value": "OWN_LAND",
+              "label": "My own land",
+              "icon": "home"
+            },
+            {
+              "value": "ON_BEHALF_OF_OWNER",
+              "label": "Land of someone who asked me",
+              "text": "Family or a friend: the owner must confirm",
+              "icon": "user"
+            },
+            {
+              "value": "AS_BROKER",
+              "label": "I am a broker",
+              "text": "I bring owners and buyers together",
+              "icon": "grid"
+            }
+          ],
+          "do": "whoseLand",
+          "cards": true
+        }
+      }
+    ]
+  }
+}

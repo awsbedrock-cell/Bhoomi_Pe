@@ -1,0 +1,72 @@
+{
+  "id": "admin-monitoring-areas-details",
+  "route": "/admin/monitoring/areas/:id",
+  "layout": "DetailLayout",
+  "title": "An area",
+  "access": "monitoring",
+  "parent": "/admin/monitoring/areas",
+  "record": {
+    "entity": "monitoringServiceArea",
+    "param": "id"
+  },
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "entity": "monitoringServiceArea",
+        "param": "id",
+        "props": {
+          "title": "An area",
+          "eyebrow": "An area",
+          "status": true
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "StatusSteps",
+        "entity": "monitoringServiceArea",
+        "param": "id"
+      },
+      {
+        "component": "RecordDetail",
+        "entity": "monitoringServiceArea",
+        "fields": [
+          "districtId",
+          "talukaId",
+          "serviceable",
+          "effectiveFrom",
+          "createdBy"
+        ],
+        "param": "id"
+      }
+    ],
+    "side": [
+      {
+        "component": "RecordActions",
+        "entity": "monitoringServiceArea",
+        "param": "id",
+        "props": {
+          "edit": [
+            "serviceable",
+            "effectiveFrom"
+          ]
+        }
+      }
+    ],
+    "bottom": [
+      {
+        "component": "RecordHistory",
+        "entity": "monitoringServiceArea",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.params.id"
+        },
+        "props": {
+          "title": "Recorded"
+        }
+      }
+    ]
+  }
+}

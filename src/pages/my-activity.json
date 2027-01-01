@@ -1,0 +1,123 @@
+{
+  "id": "my-activity",
+  "route": "/buyer/activity",
+  "layout": "DeskLayout",
+  "title": "My activity",
+  "access": "buyer",
+  "parent": "/account",
+  "slots": {
+    "header": [
+      {
+        "component": "PageHeader",
+        "props": {
+          "text": "Everything you asked for, in one place."
+        }
+      }
+    ],
+    "tabs": [
+      {
+        "component": "TabBar",
+        "props": {
+          "tabs": [
+            {
+              "label": "All",
+              "to": "/buyer/activity"
+            },
+            {
+              "label": "Visits",
+              "to": "/buyer/visits"
+            },
+            {
+              "label": "Papers",
+              "to": "/buyer/document-requests"
+            },
+            {
+              "label": "Payments",
+              "to": "/buyer/payments"
+            },
+            {
+              "label": "Deals",
+              "to": "/buyer/deals"
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "EntityTable",
+        "entity": "siteVisit",
+        "fields": [
+          "listingId",
+          "requestedSlotAt"
+        ],
+        "where": {
+          "field": "buyerId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "title": "Visits",
+          "to": "/buyer/visits",
+          "empty": {
+            "title": "No visits yet",
+            "text": "Ask for a visit on the page of a land."
+          },
+          "columns": [
+            "listingId",
+            "buyerLabel",
+            "requestedSlotAt"
+          ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "documentAccessRequest",
+        "fields": [
+          "docId",
+          "listingId",
+          "status",
+          "expiresAt"
+        ],
+        "where": {
+          "field": "buyerId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "title": "Papers",
+          "to": "/buyer/document-requests/{id}",
+          "empty": {
+            "title": "No papers asked for yet"
+          }
+        }
+      },
+      {
+        "component": "EntityTable",
+        "entity": "transactionMilestone",
+        "fields": [
+          "listingId",
+          "estimatedNextContact"
+        ],
+        "where": {
+          "field": "buyerId",
+          "op": "eq",
+          "value": "ctx.user.id"
+        },
+        "props": {
+          "title": "Deals",
+          "to": "/buyer/deals/{id}",
+          "empty": {
+            "title": "No deals yet"
+          },
+          "columns": [
+            "listingId",
+            "buyerStageLabel",
+            "buyerGuidance",
+            "estimatedNextContact"
+          ]
+        }
+      }
+    ]
+  }
+}
