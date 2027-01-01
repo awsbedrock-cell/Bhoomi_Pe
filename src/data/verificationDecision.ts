@@ -3,7 +3,7 @@ import type { EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
 import type { Entity } from '../lib/mock-api'
 
-export const DECISIONS = ['VERIFIED', 'PENDING_INFO', 'HOLD', 'REJECTED', 'INTERNAL_APPROVED'] as const
+export const DECISIONS = ['VERIFIED', 'PENDING_INFO', 'HOLD', 'REJECTED', 'INTERNAL_APPROVED', 'HOLD_CLEARED'] as const
 
 export type VerificationDecision = {
   id: string

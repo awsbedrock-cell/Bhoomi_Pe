@@ -4,7 +4,7 @@ import type { EntityMeta } from '../lib/entity'
 import type { Entity } from '../lib/mock-api'
 
 export const MFT_STATUSES = ['SCHEDULED', 'ASSIGNED', 'SUBMITTED', 'CANCELLED'] as const
-export const MFT_KINDS = ['ROUTINE', 'SETUP_WALK', 'RECHECK'] as const
+export const MFT_KINDS = ['ROUTINE', 'SETUP_WALK', 'RECHECK', 'SITE_CHECK'] as const
 
 export type MonitoringFieldTask = {
   id: string

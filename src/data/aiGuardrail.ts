@@ -82,8 +82,8 @@ export const aiGuardrailMeta: EntityMeta = {
     { key: 'createdAt', input: 'datetime', locked: true },
   ],
   transitions: [
-    { action: 'approve', label: 'Approve guardrails', from: ['DRAFT'], to: 'APPROVED', actors: ['ADMIN'], inputs: ['approvedBy'], guards: [{ field: 'approvedBy', op: 'truthy', message: 'Record the approver' }, { field: 'approvedBy', op: 'neqField', other: 'draftedBy', message: 'The approver must be different from the person who drafted it' }], tone: 'primary', prdRef: 'AI Assist BR-007, approved_by ≠ drafted_by' },
-    { action: 'disable', label: 'Disable / suppress', from: ['APPROVED'], to: 'DISABLED', actors: ['ADMIN'], inputs: ['disabledReason'], guards: [{ field: 'disabledReason', op: 'minLength', value: 20, message: 'Give a reason of at least 20 characters' }], tone: 'danger', prdRef: 'AI Assist FR-008 (unsafe or biased output can be suppressed)' },
+    { action: 'approve', label: 'Approve guardrails', from: ['DRAFT'], to: 'APPROVED', actors: ['ADMIN'], guards: [{ field: 'draftedBy', op: 'neqField', other: '_actorId', message: 'Another Admin must approve, not the one who wrote it' }], tone: 'primary', prdRef: 'AI Assist BR-007, approved_by ≠ drafted_by', set: { approvedBy: { field: '_actorId' }, approvedAt: { now: true } } },
+    { action: 'disable', label: 'Disable / suppress', from: ['APPROVED'], to: 'DISABLED', actors: ['ADMIN'], inputs: ['disabledReason'], guards: [{ field: 'disabledReason', op: 'minLength', value: 20, message: 'Give a reason of at least 20 characters' }], tone: 'danger', prdRef: 'AI Assist FR-008 (unsafe or biased output can be suppressed)', set: { disabledBy: { field: '_actorId' }, disabledAt: { now: true } } },
   ],
   rules: [
   ],

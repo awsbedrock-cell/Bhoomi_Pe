@@ -121,6 +121,18 @@ function ownsRecord(actor: Actor, record: EntityRecord): boolean {
   return direct || viaSeller || viaBroker
 }
 
+/** Values of an effect, with any `snapshot` filled from the other records as they are now. */
+function effectValues(e: Effect, src: EntityRecord, at: State): Record<string, unknown> {
+  const out = resolveValues(e.values, src)
+  for (const [k, v] of Object.entries(e.values)) {
+    if (!('snapshot' in v)) continue
+    const parts = v.own.map((f) => `${f}: ${String(src[f] ?? '')}`)
+    for (const s of v.snapshot) for (const r of relatedRows({ foreignKey: s.foreignKey }, src, at[s.entity] ?? [])) parts.push(`${s.entity} ${r.id} ${s.fields.map((f) => `${f}=${String(r[f] ?? '')}`).join(' ')}`)
+    out[k] = parts.join('; ')
+  }
+  return out
+}
+
 /** Applies a transition's declared effects (create / update other records) inside the same commit. */
 function applyEffects(start: State, effects: readonly Effect[] | undefined, source: EntityRecord, actor: Actor): State {
   let next = start
@@ -128,7 +140,7 @@ function applyEffects(start: State, effects: readonly Effect[] | undefined, sour
   for (const e of effects ?? []) {
     if (!allHold(e.when, src)) continue
     if (e.ifRelated && !relatedRows(e.ifRelated, src, next[e.ifRelated.entity] ?? []).some((r) => r.id !== src.id)) continue
-    const values = resolveValues(e.values, src)
+    const values = effectValues(e, src, next)
     if (e.kind === 'create') {
       const meta = metaOf(e.entity)
       const sources = e.forEach
@@ -137,12 +149,15 @@ function applyEffects(start: State, effects: readonly Effect[] | undefined, sour
       for (const s of sources) {
         const rec: EntityRecord = { createdAt: nowIso(), ...(e.forEach ? resolveValues(e.values, s) : values), id: newId(meta.idPrefix) }
         const ruled = applySaveRules(e.entity, rec).record
+        if (e.saveAs) src[e.saveAs] = ruled.id
         next = withAudit({ ...next, [e.entity]: [ruled, ...(next[e.entity] ?? [])] }, audit(actor, `${e.entity}.create`, e.entity, ruled.id, 'ALLOWED', 'effect'))
       }
     } else {
-      const targets = new Set(relatedRows({ foreignKey: e.foreignKey ?? 'id', localKey: e.localKey, match: e.match, where: e.where }, src, next[e.entity] ?? []).map((r) => r.id))
+      const via = e.through
+      const from = via ? { ...src, _through: (next[via.entity] ?? []).find((r) => r.id === src[via.localKey])?.[via.field] } : src
+      const targets = new Set(relatedRows({ foreignKey: e.foreignKey ?? 'id', localKey: via ? '_through' : e.localKey, match: e.match, where: e.where }, from, next[e.entity] ?? []).map((r) => r.id))
       if (!targets.size) continue
-      next = { ...next, [e.entity]: (next[e.entity] ?? []).map((r) => (targets.has(r.id) ? { ...r, ...values } : r)) }
+      next = { ...next, [e.entity]: (next[e.entity] ?? []).map((r) => (targets.has(r.id) ? { ...r, ...values, ...Object.fromEntries(Object.entries(e.copy ?? {}).map(([to, from]) => [to, r[from]])) } : r)) }
       for (const tid of targets) next = withAudit(next, audit(actor, `${e.entity}.update`, e.entity, String(tid), 'ALLOWED', 'effect'))
     }
   }
@@ -202,16 +217,18 @@ export const db = {
       return { ok: false, fieldErrors: {}, errors: [CONFLICT_MESSAGE] }
     }
     // `_actor*` keys let guards and set-rules see who is acting (e.g. appeal reviewer ≠ decider); they are never stored.
-    const moved = applyTransition(current, t, meta.statusField, { ...inputs, _actorId: actor.id ?? '', _actorRole: actor.role })
+    const before = Object.fromEntries(Object.entries(current).map(([k, x]) => [`_before_${k}`, x]))
+    const extra = { ...before, ...Object.fromEntries(Object.entries(inputs).filter(([k]) => k.startsWith('_'))), _actorId: actor.id ?? '', _actorRole: actor.role, _actorLabel: actor.label }
+    const moved = applyTransition(current, t, meta.statusField, { ...inputs, ...extra })
     if (moved.errors.length) return { ok: false, fieldErrors: {}, errors: moved.errors }
     const clean = Object.fromEntries(Object.entries(moved.record).filter(([k]) => !k.startsWith('_'))) as EntityRecord
     const v = validate(key, clean)
     if (Object.keys(v.fieldErrors).length || v.errors.length) return { ok: false, fieldErrors: v.fieldErrors, errors: v.errors }
-    const relatedErrors = checkRelated(t.related, v.record, (e) => state[e] ?? [])
+    const relatedErrors = checkRelated(t.related, { ...v.record, ...extra }, (e) => state[e] ?? [])
     if (relatedErrors.length) return { ok: false, fieldErrors: {}, errors: relatedErrors }
     const to = String(v.record[meta.statusField] ?? '')
     let next: State = { ...state, [key]: state[key].map((r) => (r.id === id ? v.record : r)) }
-    next = applyEffects(next, t.effects, v.record, actor)
+    next = applyEffects(next, t.effects, { ...v.record, ...extra } as EntityRecord, actor)
     commit(withAudit(next, audit(actor, `${key}.${action}`, key, id, 'ALLOWED', t.prdRef, from, to)))
     return { ok: true, record: v.record }
   },

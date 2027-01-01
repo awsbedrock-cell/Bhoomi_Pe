@@ -24,6 +24,8 @@ export type Op =
   | 'olderThanDays'
   /** Empty, or a date within the last N days. */
   | 'notOlderThanDays'
+  /** Text that holds none of the words in `value`. */
+  | 'withoutWords'
 
 export interface Condition {
   field: string
@@ -44,6 +46,8 @@ export type ValueExpr =
   | { daysFromNow: number }
   /** A date field plus a number of days (e.g. retention from a report date). Empty if the field is empty. */
   | { daysAfter: string; days: number }
+  /** What the related records said at this moment, kept as text (filled in by the store, which knows the other records). */
+  | { snapshot: readonly { entity: string; foreignKey: string; fields: readonly string[] }[]; own: readonly string[] }
 
 /**
  * A guard that looks at OTHER records: rows of `entity` whose `foreignKey` relates to this record's
@@ -61,6 +65,12 @@ export interface RelatedGuard {
   sameAs?: readonly string[]
   /** Leave the record itself out (when the related entity is the same as the record's). */
   excludeSelf?: boolean
+  /** Leave out the row whose id is in this field of the record. */
+  excludeId?: string
+  /** Leave out rows whose field holds the person who is acting (a second person must have written them). */
+  notByActor?: string
+  /** Ask this question only when these hold on the record. */
+  when?: readonly Condition[]
   expect: 'none' | 'some' | 'all'
   message: string
 }
@@ -78,10 +88,24 @@ export interface Effect {
   where?: readonly Condition[]
   /** Only run the effect when these hold on the moved record. */
   when?: readonly Condition[]
+  /** create only: the new record's id, as a name the next effects can read (starts with `_`, never stored). */
+  saveAs?: string
+  /** update only: the rows belong to another record this one points at (e.g. an issue → its visit → the visit's listing). */
+  through?: { entity: string; localKey: string; field: string }
+  /** update only: target field ← another field of the same target row (e.g. remember or restore its status). */
+  copy?: Readonly<Record<string, string>>
   /** Only run when related rows exist (same matching as RelatedGuard; the record itself never counts). */
   ifRelated?: { entity: string; foreignKey: string; localKey?: string; match?: 'eq' | 'contains' | 'in'; where?: readonly Condition[] }
   /** create only: one new record per related row; its fields are available as `rel_<field>`. */
   forEach?: { entity: string; foreignKey: string; localKey?: string; match?: 'eq' | 'contains' | 'in'; where?: readonly Condition[] }
+}
+
+/** An answer a step needs that is not a field of the record: it starts with `_` and is only passed on. */
+export interface Ask {
+  key: string
+  label: string
+  input: 'text' | 'textarea' | 'date' | 'datetime' | 'select' | 'checkbox'
+  options?: readonly string[]
 }
 
 export interface Transition {
@@ -94,6 +118,9 @@ export interface Transition {
   guards?: readonly Condition[]
   /** Fields the actor must fill in (validated by the entity spec + guards) before the move. */
   inputs?: readonly string[]
+  ask?: readonly Ask[]
+  /** Offer the step only while these hold (e.g. closing a critical ticket is another step than closing a normal one). */
+  show?: readonly Condition[]
   set?: Readonly<Record<string, ValueExpr>>
   tone?: 'primary' | 'danger' | 'neutral'
   related?: readonly RelatedGuard[]
@@ -169,6 +196,12 @@ export function toCanonical(c: Condition, r: Rec, now: number = nowMs()): { cond
     case 'notOlderThanDays':
       view[`${f}__ms`] = time(v)
       return { cond: emptyOr({ field: `${f}__ms`, op: 'gte', value: now - num(c.value) * 86_400_000 }), view }
+    case 'withoutWords': {
+      const words = Array.isArray(c.value) ? c.value.map((w) => String(w).toLowerCase()) : []
+      const text = ` ${String(v ?? '').toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, ' ')} `
+      view[`${f}__bad`] = words.some((w) => text.includes(` ${w} `))
+      return { cond: { field: `${f}__bad`, op: 'eq', value: false }, view }
+    }
     case 'neqField':
       return { cond: emptyOr({ field: f, op: 'neq', value: r[other] }), view }
     case 'gteField': case 'lteField':
@@ -294,7 +327,8 @@ export function relatedRows(link: { foreignKey: string; localKey?: string; match
 export function checkRelated(guards: readonly RelatedGuard[] | undefined, record: Rec, rowsOf: (entity: string) => readonly Rec[], now?: number): string[] {
   const errors: string[] = []
   for (const g of guards ?? []) {
-    const linked = relatedRows({ ...g, where: undefined }, record, rowsOf(g.entity), now).filter((r) => (!g.excludeSelf || r.id !== record.id) && (g.sameAs ?? []).every((f) => r[f] === record[f]))
+    if (!allHold(g.when, record, now)) continue
+    const linked = relatedRows({ ...g, where: undefined }, record, rowsOf(g.entity), now).filter((r) => (!g.excludeSelf || r.id !== record.id) && (!g.excludeId || r.id !== record[g.excludeId]) && (!g.notByActor || r[g.notByActor] !== record._actorId) && (g.sameAs ?? []).every((f) => r[f] === record[f]))
     const hits = linked.filter((r) => allHold(g.where, r, now))
     const ok = g.expect === 'none' ? hits.length === 0 : g.expect === 'some' ? hits.length > 0 : linked.length > 0 && hits.length === linked.length
     if (!ok) errors.push(g.message)

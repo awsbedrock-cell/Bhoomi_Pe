@@ -55,7 +55,10 @@ export const accessIncidentMeta: EntityMeta = {
     { key: 'createdAt', input: 'datetime', locked: true },
     { key: 'updatedAt', input: 'datetime', locked: true },
   ],
-  transitions: [],
+  transitions: [
+    { action: 'resolve', label: 'Resolve', from: ['OPEN', 'CONTAINED'], to: 'RESOLVED', actors: ['ADMIN'], inputs: ['actionsTaken'], guards: [{ field: 'actionsTaken', op: 'minLength', value: 10, message: 'Write what you did (at least 10 characters)' }], set: { updatedAt: { now: true }, closedBy: { field: '_actorId' } }, tone: 'primary', prdRef: 'Access Control TR-016' },
+    { action: 'contain', label: 'Mark as contained', from: ['OPEN'], to: 'CONTAINED', actors: ['ADMIN'], inputs: ['actionsTaken'], guards: [{ field: 'actionsTaken', op: 'minLength', value: 10, message: 'Write what you did (at least 10 characters)' }], set: { updatedAt: { now: true } }, prdRef: 'Access Control TR-016' },
+  ],
   rules: [],
   prd: ['access-control-and-audit'],
   idPrefix: 'aic',

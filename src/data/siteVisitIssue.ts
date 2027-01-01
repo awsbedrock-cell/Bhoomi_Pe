@@ -8,7 +8,7 @@ import type { EntityMeta } from '../lib/entity'
 import type { Entity } from '../lib/mock-api'
 
 export const SITE_VISIT_ISSUE_TYPES = ['PROPERTY_MISMATCH', 'SERIOUS_COMPLAINT', 'OPERATIONAL'] as const
-export const SITE_VISIT_ISSUE_HOLD_DECISIONS = ['HOLD', 'NO_HOLD'] as const
+export const SITE_VISIT_ISSUE_HOLD_DECISIONS = ['PENDING', 'HOLD', 'NO_HOLD'] as const
 
 export type SiteVisitIssue = {
   id: string
@@ -52,6 +52,7 @@ export const siteVisitIssueMeta: EntityMeta = {
   label: "Site visit issue",
   labelPlural: "Site visit issues",
   titleField: 'type',
+  statusField: 'holdDecision',
   spec: siteVisitIssueSpec,
   fields: [
     { key: 'visitId', input: 'ref', ref: 'siteVisit' },
@@ -69,7 +70,10 @@ export const siteVisitIssueMeta: EntityMeta = {
     { key: 'holdReason', input: 'textarea', locked: true },
     { key: 'decidedBy', input: 'ref', ref: 'employee', locked: true },
   ],
-  transitions: [],
+  transitions: [
+    { action: 'no_hold', label: 'No hold needed', from: ['PENDING'], to: 'NO_HOLD', actors: ['ADMIN'], inputs: ['holdDecisionReason'], guards: [{ field: 'holdDecisionReason', op: 'minLength', value: 20, message: 'Give a reason of at least 20 characters' }], set: { holdReason: { field: 'holdDecisionReason' }, holdDecidedBy: { field: '_actorId' }, holdDecidedAt: { now: true }, decidedBy: { field: '_actorId' } }, prdRef: 'Site Visit TR-014' },
+    { action: 'hold', label: 'Hold the listing', from: ['PENDING'], to: 'HOLD', actors: ['ADMIN'], inputs: ['holdDecisionReason'], guards: [{ field: 'holdDecisionReason', op: 'minLength', value: 20, message: 'Give a reason of at least 20 characters' }], set: { holdReason: { field: 'holdDecisionReason' }, holdDecidedBy: { field: '_actorId' }, holdDecidedAt: { now: true }, decidedBy: { field: '_actorId' } }, effects: [{ kind: 'create', entity: 'notification', saveAs: '_n', forEach: { entity: 'siteVisit', foreignKey: 'id', localKey: 'visitId' }, values: { recipientRole: { literal: 'VERIFICATION_LEAD' }, title: { literal: 'A listing is on hold after a site visit' }, body: { field: 'holdDecisionReason' }, link: { template: '/admin/verification/{rel_listingId}' }, read: { literal: false } } }, { kind: 'update', entity: 'listing', foreignKey: 'id', through: { entity: 'siteVisit', localKey: 'visitId', field: 'listingId' }, where: [{ field: 'status', op: 'notIn', value: ['ARCHIVED', 'REJECTED'] }], values: { status: { literal: 'HOLD' }, statusReasonCategory: { literal: 'TRUST_OR_LEGAL_RISK' } } }], tone: 'danger', prdRef: 'Site Visit TR-014' },
+  ],
   rules: [],
   prd: ['site-visit-coordination'],
   idPrefix: 'svi',

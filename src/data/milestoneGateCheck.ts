@@ -8,7 +8,7 @@ import type { EntityMeta } from '../lib/entity'
 import type { Entity } from '../lib/mock-api'
 
 export const MILESTONE_GATE_CHECK_DOCUMENT_GATES = ['PASS', 'WARN', 'FAIL'] as const
-export const MILESTONE_GATE_CHECK_DISPUTE_GATES = ['PASS', 'FAIL'] as const
+export const MILESTONE_GATE_CHECK_DISPUTE_GATES = ['PASS', 'WARN', 'FAIL'] as const
 export const MILESTONE_GATE_CHECK_VISIT_GATES = ['PASS', 'WARN'] as const
 export const MILESTONE_GATE_CHECK_PAYMENT_GATES = ['APPROVED', 'BLOCKED'] as const
 

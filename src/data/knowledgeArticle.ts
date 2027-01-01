@@ -58,7 +58,7 @@ export const knowledgeArticleMeta: EntityMeta = {
     { key: 'approvedAt', input: 'datetime', locked: true },
   ],
   transitions: [
-    { action: 'approve', label: 'Approve', from: ['DRAFT'], to: 'APPROVED', actors: ['LEGAL_RISK', 'ADMIN'], inputs: ['approvedBy'], guards: [{ field: 'approvedBy', op: 'truthy', message: 'Record the approver' }, { field: 'approvedBy', op: 'neqField', other: 'draftedBy', message: 'The approver must be different from the author' }], prdRef: 'KnowledgeArticle.approved_by ≠ drafted_by' },
+    { action: 'approve', label: 'Approve', from: ['DRAFT'], to: 'APPROVED', actors: ['LEGAL_RISK', 'ADMIN'], guards: [{ field: 'draftedBy', op: 'neqField', other: '_actorId', message: 'Someone else must approve, not the author' }], prdRef: 'KnowledgeArticle.approved_by ≠ drafted_by', set: { approvedBy: { field: '_actorId' }, approvedAt: { now: true } } },
     { action: 'retire', label: 'Retire', from: ['APPROVED'], to: 'RETIRED', actors: ['LEGAL_RISK', 'ADMIN'], tone: 'danger', prdRef: 'KnowledgeArticle.status' },
   ],
   rules: [],

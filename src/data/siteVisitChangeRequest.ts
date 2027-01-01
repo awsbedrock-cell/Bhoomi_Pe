@@ -59,7 +59,7 @@ export const siteVisitChangeRequestMeta: EntityMeta = {
     { key: 'handledAt', input: 'datetime', locked: true },
   ],
   transitions: [
-    { action: 'handle', label: 'Mark handled (called buyer)', from: ['OPEN'], to: 'HANDLED', actors: ['SUPPORT', 'ADMIN'], prdRef: 'Site Visit FR-007 (Support follows up by call)' },
+    { action: 'handle', label: 'Mark handled (called buyer)', from: ['OPEN'], to: 'HANDLED', actors: ['SUPPORT', 'ADMIN'], prdRef: 'Site Visit FR-007 (Support follows up by call)', set: { handledBy: { field: '_actorId' }, handledAt: { now: true } } },
   ],
   rules: [
     { kind: 'guard', id: 'svc-slot', when: [{ field: 'kind', op: 'eq', value: 'RESCHEDULE' }], require: [{ field: 'preferredSlot', op: 'future' }], message: 'Pick a preferred new slot in the future', prdRef: 'Site Visit FR-007' },

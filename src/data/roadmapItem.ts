@@ -41,9 +41,9 @@ export const roadmapItemMeta: EntityMeta = {
     { key: 'activationReason', input: 'textarea', locked: true },
   ],
   transitions: [
-    { action: 'request', label: 'Request activation', from: ['NOT_REQUESTED', 'REFUSED'], to: 'REQUESTED', actors: ['ADMIN'], inputs: ['activationReason'], guards: [{ field: 'activationReason', op: 'minLength', value: 20, message: 'Explain why this should start now (at least 20 characters)' }], prdRef: 'Deferred PRDs: *Activation REQUESTED' },
-    { action: 'approve', label: 'Approve activation', from: ['REQUESTED'], to: 'APPROVED', actors: ['LEADERSHIP'], prdRef: 'Deferred PRDs: *Activation APPROVED' },
-    { action: 'refuse', label: 'Refuse activation', from: ['REQUESTED'], to: 'REFUSED', actors: ['LEADERSHIP'], tone: 'danger', prdRef: 'Deferred PRDs: *Activation REFUSED' },
+    { action: 'request', label: 'Request activation', from: ['NOT_REQUESTED', 'REFUSED'], to: 'REQUESTED', actors: ['SYSTEM'], inputs: ['activationReason'], guards: [{ field: 'activationReason', op: 'minLength', value: 20, message: 'Explain why this should start now (at least 20 characters)' }], prdRef: 'Deferred PRDs: *Activation REQUESTED' },
+    { action: 'approve', label: 'Approve activation', from: ['REQUESTED'], to: 'APPROVED', actors: ['SYSTEM'], prdRef: 'Deferred PRDs: *Activation APPROVED' },
+    { action: 'refuse', label: 'Refuse activation', from: ['REQUESTED'], to: 'REFUSED', actors: ['SYSTEM'], tone: 'danger', prdRef: 'Deferred PRDs: *Activation REFUSED' },
   ],
   rules: [],
   prd: ['partner-marketplace', 'pricing-intelligence', 'satellite-drone-monitoring'],

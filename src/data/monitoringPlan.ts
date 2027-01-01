@@ -66,7 +66,10 @@ export const monitoringPlanMeta: EntityMeta = {
     { key: 'approvedAt', input: 'datetime', locked: true },
     { key: 'draftedBy', input: 'ref', ref: 'employee', locked: true },
   ],
-  transitions: [],
+  transitions: [
+    { action: 'retire', label: 'Retire', from: ['APPROVED'], to: 'RETIRED', actors: ['ADMIN'], tone: 'danger', prdRef: 'Monitoring TR-005' },
+    { action: 'approve', label: 'Approve', from: ['DRAFT'], to: 'APPROVED', actors: ['ADMIN'], guards: [{ field: 'draftedBy', op: 'neqField', other: '_actorId', message: 'Someone else must approve, not the person who wrote it' }], set: { approvedBy: { field: '_actorId' }, approvedAt: { now: true } }, tone: 'primary', prdRef: 'Monitoring TR-005' },
+  ],
   rules: [],
   prd: ['remote-monitoring-operations'],
   idPrefix: 'mpo',

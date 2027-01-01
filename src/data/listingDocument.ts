@@ -69,7 +69,7 @@ export const listingDocumentMeta: EntityMeta = {
       { kind: 'create', entity: 'notification', forEach: { entity: 'notifySubscription', foreignKey: 'docId', where: [{ field: 'status', op: 'eq', value: 'ACTIVE' }] }, values: { recipientAccountId: { field: 'rel_accountId' }, title: { literal: 'A document you asked about is now available' }, body: { template: '{documentType} for this listing has been reviewed.' }, link: { template: '/listings/{listingId}' }, read: { literal: false } } },
       { kind: 'update', entity: 'notifySubscription', foreignKey: 'docId', where: [{ field: 'status', op: 'eq', value: 'ACTIVE' }], values: { status: { literal: 'SENT' } } },
     ], prdRef: 'Document Access TR-002 (UC-04 review), FR-005 notify-me' },
-    { action: 'reject', label: 'Reject document', from: ['UNDER_REVIEW', 'APPROVED'], to: 'REJECTED', actors: ['ADMIN', 'VERIFIER', 'VERIFICATION_LEAD'], tone: 'danger', prdRef: 'Document Access TR-002' },
+    { action: 'reject', label: 'Reject document', from: ['UNDER_REVIEW', 'APPROVED'], to: 'REJECTED', actors: ['ADMIN', 'VERIFIER', 'VERIFICATION_LEAD'], tone: 'danger', prdRef: 'Document Access TR-002', inputs: [], related: [{ entity: 'aiSuggestion', foreignKey: 'subjectId', where: [{ field: 'suggestionType', op: 'eq', value: 'DOCUMENT_FLAG' }, { field: 'state', op: 'eq', value: 'READY' }, { field: 'reviewerAction', op: 'falsy' }], expect: 'none', message: 'Answer the AI flag on this document first: confirm or dismiss it' }] },
   ],
   rules: [
     { kind: 'compute', id: 'doc-availability', field: 'availabilityLabel', label: 'Availability', cases: [

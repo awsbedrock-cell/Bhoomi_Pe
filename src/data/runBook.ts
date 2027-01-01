@@ -51,7 +51,10 @@ export const runBookMeta: EntityMeta = {
     { key: 'approvedBy', input: 'ref', ref: 'employee', locked: true },
     { key: 'approvedAt', input: 'datetime', locked: true },
   ],
-  transitions: [],
+  transitions: [
+    { action: 'retire', label: 'Retire', from: ['APPROVED'], to: 'RETIRED', actors: ['ADMIN', 'LEADERSHIP'], tone: 'danger', prdRef: 'Complaints TR-017' },
+    { action: 'approve', label: 'Approve', from: ['DRAFT'], to: 'APPROVED', actors: ['ADMIN', 'LEADERSHIP'], guards: [{ field: 'createdBy', op: 'neqField', other: '_actorId', message: 'Someone else must approve, not the person who wrote it' }], set: { approvedBy: { field: '_actorId' }, approvedAt: { now: true } }, tone: 'primary', prdRef: 'Complaints TR-017' },
+  ],
   rules: [],
   prd: ['complaint-management'],
   idPrefix: 'rbu',

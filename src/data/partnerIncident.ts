@@ -7,7 +7,7 @@ export type PartnerIncident = {
   id: string
   partnerId: string
   referralId: string
-  kind: 'OVER_SHARING' | 'MISUSE' | 'UNRESPONSIVE' | 'OTHER'
+  kind: 'OVER_SHARING' | 'DATA_REQUEST_BLOCKED' | 'MISUSE' | 'UNRESPONSIVE' | 'OTHER'
   description: string
   status: 'OPEN' | 'CONTAINED' | 'RESOLVED'
   createdAt: string
@@ -20,7 +20,7 @@ export type PartnerIncident = {
 
 export const partnerIncidentSpec: EntitySpec = {
   partnerId: { label: 'Partner', required: true },
-  kind: { label: 'Incident type', required: true, enum: ['OVER_SHARING', 'MISUSE', 'UNRESPONSIVE', 'OTHER'] },
+  kind: { label: 'Incident type', required: true, enum: ['OVER_SHARING', 'DATA_REQUEST_BLOCKED', 'MISUSE', 'UNRESPONSIVE', 'OTHER'] },
   description: { label: 'What happened', required: true, min: 10, max: 2000 },
   incidentType: { label: "Incident type" },
   actionsTaken: { label: "Actions taken" },
@@ -44,7 +44,7 @@ export const partnerIncidentMeta: EntityMeta = {
   fields: [
     { key: 'partnerId', input: 'ref', ref: 'partner' },
     { key: 'referralId', input: 'ref', ref: 'partnerReferral' },
-    { key: 'kind', input: 'select', options: ['OVER_SHARING', 'MISUSE', 'UNRESPONSIVE', 'OTHER'] },
+    { key: 'kind', input: 'select', options: ['OVER_SHARING', 'DATA_REQUEST_BLOCKED', 'MISUSE', 'UNRESPONSIVE', 'OTHER'] },
     { key: 'description', input: 'textarea' },
     { key: 'status', input: 'readonly', locked: true },
     { key: 'incidentType', input: 'text', locked: true },
@@ -55,7 +55,7 @@ export const partnerIncidentMeta: EntityMeta = {
   ],
   transitions: [
     { action: 'contain', label: 'Contain (suspend partner)', from: ['OPEN'], to: 'CONTAINED', actors: ['ADMIN'], effects: [{ kind: 'update', entity: 'partner', foreignKey: 'id', localKey: 'partnerId', where: [{ field: 'status', op: 'eq', value: 'REVIEWED' }], values: { status: { literal: 'SUSPENDED' }, suspendedReason: { template: 'Incident {id}: {description}' } } }], tone: 'danger', prdRef: 'Partner Panel FR-006 (stopped and reviewed)' },
-    { action: 'resolve', label: 'Resolve', from: ['OPEN', 'CONTAINED'], to: 'RESOLVED', actors: ['ADMIN'], prdRef: 'PartnerIncident.status' },
+    { action: 'resolve', label: 'Resolve', from: ['OPEN', 'CONTAINED'], to: 'RESOLVED', actors: ['ADMIN'], prdRef: 'PartnerIncident.status', inputs: ['actionsTaken'], guards: [{ field: 'actionsTaken', op: 'minLength', value: 10, message: 'Write what you did (at least 10 characters)' }], set: { closedBy: { field: '_actorId' }, updatedAt: { now: true } } },
   ],
   rules: [],
   prd: ['admin-partner-panel'],

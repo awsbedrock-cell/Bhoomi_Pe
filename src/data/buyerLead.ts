@@ -13,7 +13,7 @@ export const LEAD_SOURCES = ['APP_PDP', 'APP_SEARCH', 'ADMIN_MANUAL', 'WHATSAPP_
 export const DUPLICATE_WINDOW_HOURS = 24
 /** More than this many hub requests from one mobile in an hour = spam suspected (Request Hub FR-005). */
 export const SPAM_LIMIT_PER_HOUR = 5
-export const LEAD_STATUSES = ['ROUTED', 'ROUTING_FAILED', 'SPAM_SUSPECTED', 'CLOSED'] as const
+export const LEAD_STATUSES = ['ROUTED', 'ROUTING_FAILED', 'SPAM_SUSPECTED', 'CLOSED', 'BLOCKED'] as const
 export const INTENT_LEVELS = ['CASUAL', 'INTERESTED', 'SERIOUS', 'BOOKING_STAGE'] as const
 
 export type BuyerLead = {
@@ -122,6 +122,8 @@ export const buyerLeadMeta: EntityMeta = {
     { key: 'intentChangedBy', input: 'readonly', locked: true },
   ],
   transitions: [
+    { action: 'set_intent', label: 'Change how serious the buyer is', from: ['ROUTED', 'ROUTING_FAILED'], to: { field: 'status' }, actors: ['SUPPORT', 'ADMIN'], inputs: ['intentLevel', 'intentReason'], guards: [{ field: 'intentLevel', op: 'truthy', message: 'Pick how serious the buyer is' }, { field: 'intentReason', op: 'minLength', value: 5, message: 'Say what the buyer told you (at least 5 characters)' }], set: { intentChangedAt: { now: true }, intentChangedBy: { field: '_actorLabel' } }, prdRef: 'CRM US-003' },
+    { action: 'block', label: 'Block this lead', from: ['ROUTED', 'ROUTING_FAILED', 'SPAM_SUSPECTED'], to: 'BLOCKED', actors: ['SUPPORT', 'ADMIN'], inputs: ['blockReason'], guards: [{ field: 'blockReason', op: 'minLength', value: 5, message: 'Give a reason (at least 5 characters)' }], tone: 'danger', prdRef: 'CRM FR-002' },
     { action: 'mark_spam', label: 'Mark as spam', from: ['ROUTED', 'ROUTING_FAILED'], to: 'SPAM_SUSPECTED', actors: ['SUPPORT', 'ADMIN', 'SYSTEM'], tone: 'danger', prdRef: 'Request Hub §17' },
     { action: 'reroute', label: 'Route again', from: ['ROUTING_FAILED', 'SPAM_SUSPECTED'], to: 'ROUTED', actors: ['SUPPORT', 'ADMIN'], prdRef: 'Request Hub §17' },
     { action: 'route_site_visit', label: 'Route to site visit', from: ['ROUTED'], to: 'ROUTED', actors: ['SUPPORT', 'ADMIN'], guards: [{ field: 'intentLevel', op: 'in', value: ['SERIOUS', 'BOOKING_STAGE'], message: 'Only serious or booking-stage buyers are routed (CRM FR-006)' }, { field: 'listingId', op: 'truthy', message: 'Pick the listing first' }], effects: [{ kind: 'create', entity: 'siteVisit', values: { listingId: { field: 'listingId' }, leadId: { field: 'id' }, buyerId: { field: 'buyerAccountId' }, source: { literal: 'CRM_ROUTED' }, status: { literal: 'REQUESTED' }, requestedSlotAt: { daysFromNow: 3 }, locationClear: { literal: false }, hostAgreed: { literal: false }, hostParty: { literal: '' }, coordinatorAvailable: { literal: false }, buyerConfirmed: { literal: false }, hostConfirmed: { literal: false }, mismatchFlag: { literal: false }, complaintFlag: { literal: false } } }], prdRef: 'CRM FR-006 → Site Visit Coordination' },

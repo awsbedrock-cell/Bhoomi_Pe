@@ -45,7 +45,10 @@ export const recheckRequestMeta: EntityMeta = {
     { key: 'createdAt', input: 'datetime', locked: true },
     { key: 'updatedAt', input: 'datetime', locked: true },
   ],
-  transitions: [],
+  transitions: [
+    { action: 'cancel', label: 'Cancel', from: ['SUBMITTED', 'SCHEDULED'], to: 'CANCELLED', actors: ['SUPPORT', 'ADMIN'], set: { updatedAt: { now: true } }, tone: 'danger', prdRef: 'Monitoring US-004' },
+    { action: 'plan', label: 'Plan the visit', from: ['SUBMITTED'], to: 'SCHEDULED', actors: ['SUPPORT', 'ADMIN'], set: { updatedAt: { now: true } }, effects: [{ kind: 'create', entity: 'notification', values: { recipientAccountId: { field: 'ownerId' }, title: { literal: 'Your extra visit is planned' }, body: { literal: 'We will send a report after the visit.' }, link: { literal: '/buyer/monitoring' }, read: { literal: false } } }], tone: 'primary', prdRef: 'Monitoring US-004' },
+  ],
   rules: [],
   prd: ['post-purchase-monitoring-reports'],
   idPrefix: 'rre',

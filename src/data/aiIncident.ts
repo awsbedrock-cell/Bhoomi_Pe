@@ -63,7 +63,10 @@ export const aiIncidentMeta: EntityMeta = {
     { key: 'resolutionNote', input: 'textarea' },
     { key: 'createdAt', input: 'datetime', locked: true },
   ],
-  transitions: [],
+  transitions: [
+    { action: 'close', label: 'Close', from: ['REVIEWED'], to: 'CLOSED', actors: ['ADMIN'], tone: 'primary', prdRef: 'AI Assist TR-017' },
+    { action: 'review', label: 'Mark as reviewed', from: ['OPEN'], to: 'REVIEWED', actors: ['ADMIN'], inputs: ['resolutionNote'], guards: [{ field: 'resolutionNote', op: 'minLength', value: 10, message: 'Write what you found (at least 10 characters)' }], set: { reviewedBy: { field: '_actorId' } }, prdRef: 'AI Assist TR-017' },
+  ],
   rules: [],
   prd: ['ai-assistance-for-internal-review'],
   idPrefix: 'aii',
