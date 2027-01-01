@@ -45,7 +45,13 @@
             }
           ],
           "do": "intent",
-          "cards": true
+          "cards": true,
+          "actions": [
+            {
+              "label": "Not now",
+              "to": "/"
+            }
+          ]
         }
       }
     ]

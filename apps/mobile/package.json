@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit && tsc --noEmit -p tests/tsconfig.json && eslint . --max-warnings=0",
     "test": "vitest run",
-    "test:e2e": "node scripts/e2e-web.mjs"
+    "test:e2e": "node ../../scripts/check-app.mjs mobile"
   },
   "dependencies": {
     "@expo/metro-runtime": "58.0.19",

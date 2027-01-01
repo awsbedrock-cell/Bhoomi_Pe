@@ -13,7 +13,7 @@ try {
   const bridge = await win.evaluate(() => ({ api: typeof globalThis.desktopApi, node: typeof globalThis.require, proc: typeof globalThis.process }))
   if (bridge.api !== 'object') fail.push('desktopApi bridge missing')
   if (bridge.node !== 'undefined' || bridge.proc !== 'undefined') fail.push('Node APIs leaked into the renderer')
-  for (const route of ['#/listings', '#/signup/language', '#/login']) {
+  for (const route of ['#/search', '#/signup/language', '#/login']) {
     await win.evaluate((r) => { location.hash = r.slice(1) }, route)
     await win.waitForTimeout(800)
     const text = await win.locator('main').innerText()

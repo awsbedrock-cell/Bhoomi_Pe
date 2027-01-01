@@ -386,7 +386,8 @@ export const HANDLERS: Record<string, Handler> = {
     const closed = brokerClosed(broker)
     if (!broker || closed) return no(closed)
     if (values.consent !== true) return { ok: false, errors: [], fieldErrors: { consent: 'Please confirm that the person agreed.' } }
-    const { consent: _, ...data } = values
+    const data = { ...values }
+    delete data.consent
     const r = flow.submitClaim(broker, { ...data, ownerMobile: values.ownerMobile ? mobileOf(values.ownerMobile) : '', buyerMobile: values.buyerMobile ? mobileOf(values.buyerMobile) : '' }, currentActor())
     return out(r, { to: r.ok ? `/broker/claims/${r.record.id}/recorded` : undefined })
   },
@@ -589,7 +590,8 @@ export const HANDLERS: Record<string, Handler> = {
   editGuardrail: ({ values, row, ctx }) => {
     if (!row) return no('Record not found')
     if (row.status === 'DRAFT') return out(db.update('aiGuardrail', row.id, values, currentActor()), { message: 'Saved.' })
-    const { id: _, ...old } = row
+    const old: Partial<Row> = { ...row }
+    delete old.id
     const r = db.create('aiGuardrail', { ...old, ...values, version: Number(row.version ?? 1) + 1, status: 'DRAFT', draftedBy: ctx.user.employeeId, approvedBy: '', approvedAt: '', disabledBy: '', disabledAt: '', disabledReason: '' }, currentActor())
     return out(r, { message: 'Saved as a new draft. The rule in use stays until another Admin approves the draft.', to: r.ok ? `/admin/ai/features/${r.record.id}` : undefined })
   },

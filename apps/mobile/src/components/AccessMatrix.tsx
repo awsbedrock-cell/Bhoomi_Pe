@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
-import type { BlockProps } from '@shared/view/types'
 import { t } from '@shared/lib/i18n'
 import { useMatrix } from '@shared/view/parts'
 import { SMALL, STRONG } from '@mobile/lib/look'
@@ -10,7 +9,7 @@ import Field from './Field'
 import Icon from './Icon'
 
 /** Pick a team, then read what it may open: a wide table does not fit a phone. */
-export default function AccessMatrix(_: BlockProps) {
+export default function AccessMatrix() {
   const m = useMatrix()
   const [team, setTeam] = useState(m.roles[0]?.key ?? '')
   const at = Math.max(0, m.roles.findIndex((r) => r.key === team))

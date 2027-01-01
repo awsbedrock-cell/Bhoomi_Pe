@@ -25,7 +25,7 @@ export type MilestoneGateCheck = {
 
 export const milestoneGateCheckSpec: EntitySpec = {
   milestoneId: { label: "Milestone", required: true },
-  transitionId: { label: "Transition", required: true },
+  transitionId: { label: "Transition" },
   documentGate: { label: "Document gate", required: true, enum: MILESTONE_GATE_CHECK_DOCUMENT_GATES },
   disputeGate: { label: "Dispute gate", required: true, enum: MILESTONE_GATE_CHECK_DISPUTE_GATES },
   visitGate: { label: "Visit gate", required: true, enum: MILESTONE_GATE_CHECK_VISIT_GATES },
