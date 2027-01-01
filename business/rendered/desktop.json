@@ -1,0 +1,1627 @@
+{
+  "source": "4b8dcfa55b649c31f668dba306996e18954ce3eb6c19c29fb4948a1c0735f244",
+  "pages": {
+    "12-month-number-check": {
+      "1024": true,
+      "1440": true
+    },
+    "aadhaar-check": {
+      "1024": true,
+      "1440": true
+    },
+    "aadhaar-check-failed": {
+      "1024": true,
+      "1440": true
+    },
+    "aadhaar-check-sent": {
+      "1024": true,
+      "1440": true
+    },
+    "access-incident": {
+      "1024": true,
+      "1440": true
+    },
+    "access-incidents": {
+      "1024": true,
+      "1440": true
+    },
+    "access-requests": {
+      "1024": true,
+      "1440": true
+    },
+    "account-deleted": {
+      "1024": true,
+      "1440": true
+    },
+    "access-review": {
+      "1024": true,
+      "1440": true
+    },
+    "account-recoveries": {
+      "1024": true,
+      "1440": true
+    },
+    "add-a-commission-rule": {
+      "1024": true,
+      "1440": true
+    },
+    "add-a-journey": {
+      "1024": true,
+      "1440": true
+    },
+    "add-a-lead-by-hand": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-access-matrix": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-ai-incidents-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-access-roles": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-ai-suggestions": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-ai-suggestions-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-ai-suppressions-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-analytics": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-analytics-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-audit-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-boundary-media": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-boundary-media-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-complaints-knowledge-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-crm-follow-ups": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-crm-follow-ups-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-crm-interest-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-crm-interest": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-crm-requirements": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-documents": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-documents-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-documents-more-info": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-documents-more-info-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-documents-notify": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-documents-notify-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-kyc-brokers": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-kyc-brokers-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-monitoring-alerts": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-monitoring-areas": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-monitoring-areas-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-monitoring-reports": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-monitoring-tasks": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-monitoring-tasks-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-notifications-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-notifications": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-partners-all": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-partners-incidents": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-payments-packages-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-payments-refunds": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-payments-transactions": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-payments-transactions-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-recoveries-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-sharing-rules-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-site-visits-changes": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-verification-ai": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-site-visits-changes-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-verification-completion-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-verification-completion": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-verification-decisions-details": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-verification-decisions": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-verification-next-actions": {
+      "1024": true,
+      "1440": true
+    },
+    "admin-verification-next-actions-details": {
+      "1024": true,
+      "1440": true
+    },
+    "ai-corrections-and-incidents": {
+      "1024": true,
+      "1440": true
+    },
+    "ai-safety-rules-overview": {
+      "1024": true,
+      "1440": true
+    },
+    "ai-suggestions-for-a-review": {
+      "1024": true,
+      "1440": true
+    },
+    "approve-and-record-a-payout": {
+      "1024": true,
+      "1440": true
+    },
+    "approve-or-switch-off-an-ai-feature": {
+      "1024": true,
+      "1440": true
+    },
+    "ask-for-an-access-change": {
+      "1024": true,
+      "1440": true
+    },
+    "assisted-invite": {
+      "1024": true,
+      "1440": true
+    },
+    "boundary-and-photo-reviews": {
+      "1024": true,
+      "1440": true
+    },
+    "audit-log-search-and-export": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-claim-details": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-claim-recorded": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-claims-list": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-deal-details": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-deals-for-staff": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-desk": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-disputes-list": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-lead-details": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-leads-in-my-area": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-my-area": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-my-claims": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-my-commission": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-my-deals": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-my-work": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-operating-area": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-payouts": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-record-a-claim": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-settings": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-share-a-plot": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-shares-and-clicks": {
+      "1024": true,
+      "1440": true
+    },
+    "broker-space": {
+      "1024": true,
+      "1440": true
+    },
+    "buy-or-sell": {
+      "1024": true,
+      "1440": true
+    },
+    "buyer-demand": {
+      "1024": true,
+      "1440": true
+    },
+    "buyer-document-requests": {
+      "1024": true,
+      "1440": true
+    },
+    "buyer-follow-up-list": {
+      "1024": true,
+      "1440": true
+    },
+    "buyer-payments": {
+      "1024": true,
+      "1440": true
+    },
+    "buyer-lead-details": {
+      "1024": true,
+      "1440": true
+    },
+    "buyer-request-details": {
+      "1024": true,
+      "1440": true
+    },
+    "buyer-requests": {
+      "1024": true,
+      "1440": true
+    },
+    "buyers-page-as-support-sees-it": {
+      "1024": true,
+      "1440": true
+    },
+    "change-a-broker-deal": {
+      "1024": true,
+      "1440": true
+    },
+    "change-employee-access": {
+      "1024": true,
+      "1440": true
+    },
+    "check-a-brokers-message": {
+      "1024": true,
+      "1440": true
+    },
+    "change-phone-number": {
+      "1024": true,
+      "1440": true
+    },
+    "check-a-buyer-lead": {
+      "1024": true,
+      "1440": true
+    },
+    "choose-language": {
+      "1024": true,
+      "1440": true
+    },
+    "commission-rule-details": {
+      "1024": true,
+      "1440": true
+    },
+    "commission-rules": {
+      "1024": true,
+      "1440": true
+    },
+    "complaint-details": {
+      "1024": true,
+      "1440": true
+    },
+    "complaints-list": {
+      "1024": true,
+      "1440": true
+    },
+    "contact": {
+      "1024": true,
+      "1440": true
+    },
+    "continue-as": {
+      "1024": true,
+      "1440": true
+    },
+    "customer-account-details": {
+      "1024": true,
+      "1440": true
+    },
+    "customer-accounts": {
+      "1024": true,
+      "1440": true
+    },
+    "customer-consent": {
+      "1024": true,
+      "1440": true
+    },
+    "dashboard": {
+      "1024": true,
+      "1440": true
+    },
+    "deal-stage-checks-and-blockers": {
+      "1024": true,
+      "1440": true
+    },
+    "deal-status": {
+      "1024": true,
+      "1440": true
+    },
+    "deals-for-support": {
+      "1024": true,
+      "1440": true
+    },
+    "decide-a-broker-claim": {
+      "1024": true,
+      "1440": true
+    },
+    "decide-a-broker-dispute": {
+      "1024": true,
+      "1440": true
+    },
+    "decide-a-document-request": {
+      "1024": true,
+      "1440": true
+    },
+    "decide-a-refund": {
+      "1024": true,
+      "1440": true
+    },
+    "decide-an-appeal": {
+      "1024": true,
+      "1440": true
+    },
+    "decide-an-access-request": {
+      "1024": true,
+      "1440": true
+    },
+    "delete-account": {
+      "1024": true,
+      "1440": true
+    },
+    "do-a-field-task": {
+      "1024": true,
+      "1440": true
+    },
+    "document-bundle-and-payment": {
+      "1024": true,
+      "1440": true
+    },
+    "document-request-status": {
+      "1024": true,
+      "1440": true
+    },
+    "document-requests": {
+      "1024": true,
+      "1440": true
+    },
+    "edit-listing": {
+      "1024": true,
+      "1440": true
+    },
+    "document-sharing-rules": {
+      "1024": true,
+      "1440": true
+    },
+    "employee-details": {
+      "1024": true,
+      "1440": true
+    },
+    "employees": {
+      "1024": true,
+      "1440": true
+    },
+    "field-agent-approved": {
+      "1024": true,
+      "1440": true
+    },
+    "field-agent-link-who-you-are": {
+      "1024": true,
+      "1440": true
+    },
+    "field-agent-link-work-details": {
+      "1024": true,
+      "1440": true
+    },
+    "field-agent-rejected": {
+      "1024": true,
+      "1440": true
+    },
+    "field-agent-requests": {
+      "1024": true,
+      "1440": true
+    },
+    "field-agent-waiting-for-admin": {
+      "1024": true,
+      "1440": true
+    },
+    "field-assisted-signup": {
+      "1024": true,
+      "1440": true
+    },
+    "field-check-list": {
+      "1024": true,
+      "1440": true
+    },
+    "field-check-send-boundary-and-photos": {
+      "1024": true,
+      "1440": true
+    },
+    "field-report": {
+      "1024": true,
+      "1440": true
+    },
+    "field-reports-and-alerts": {
+      "1024": true,
+      "1440": true
+    },
+    "financing-details": {
+      "1024": true,
+      "1440": true
+    },
+    "financing-demand-report": {
+      "1024": true,
+      "1440": true
+    },
+    "financing-need-details": {
+      "1024": true,
+      "1440": true
+    },
+    "financing-needs": {
+      "1024": true,
+      "1440": true
+    },
+    "find-anything": {
+      "1024": true,
+      "1440": true
+    },
+    "hide-ai-suggestions": {
+      "1024": true,
+      "1440": true
+    },
+    "high-demand-listings": {
+      "1024": true,
+      "1440": true
+    },
+    "home-and-search": {
+      "1024": true,
+      "1440": true
+    },
+    "internal-pipeline": {
+      "1024": true,
+      "1440": true
+    },
+    "invite-sent": {
+      "1024": true,
+      "1440": true
+    },
+    "invite-someone": {
+      "1024": true,
+      "1440": true
+    },
+    "kyc-decision": {
+      "1024": true,
+      "1440": true
+    },
+    "kyc-reviews": {
+      "1024": true,
+      "1440": true
+    },
+    "land-not-available": {
+      "1024": true,
+      "1440": true
+    },
+    "lead-routing-details": {
+      "1024": true,
+      "1440": true
+    },
+    "list-land-form": {
+      "1024": true,
+      "1440": true
+    },
+    "lead-routing-list": {
+      "1024": true,
+      "1440": true
+    },
+    "listing-appeals": {
+      "1024": true,
+      "1440": true
+    },
+    "listing-reviews": {
+      "1024": true,
+      "1440": true
+    },
+    "listing-status": {
+      "1024": true,
+      "1440": true
+    },
+    "listing-submitted": {
+      "1024": true,
+      "1440": true
+    },
+    "listing-verification-decision": {
+      "1024": true,
+      "1440": true
+    },
+    "login": {
+      "1024": true,
+      "1440": true
+    },
+    "map-of-plots": {
+      "1024": true,
+      "1440": true
+    },
+    "match-land-to-a-buyer": {
+      "1024": true,
+      "1440": true
+    },
+    "monitoring-plan-catalog": {
+      "1024": true,
+      "1440": true
+    },
+    "monitoring-plan-details": {
+      "1024": true,
+      "1440": true
+    },
+    "monitoring-plans-list": {
+      "1024": true,
+      "1440": true
+    },
+    "monitoring-settings": {
+      "1024": true,
+      "1440": true
+    },
+    "my-activity": {
+      "1024": true,
+      "1440": true
+    },
+    "my-deals": {
+      "1024": true,
+      "1440": true
+    },
+    "my-field-tasks": {
+      "1024": true,
+      "1440": true
+    },
+    "my-land-monitoring": {
+      "1024": true,
+      "1440": true
+    },
+    "my-lands": {
+      "1024": true,
+      "1440": true
+    },
+    "my-payment": {
+      "1024": true,
+      "1440": true
+    },
+    "my-visits": {
+      "1024": true,
+      "1440": true
+    },
+    "new-employee-access": {
+      "1024": true,
+      "1440": true
+    },
+    "name-and-terms": {
+      "1024": true,
+      "1440": true
+    },
+    "new-employee-created": {
+      "1024": true,
+      "1440": true
+    },
+    "new-employee-details": {
+      "1024": true,
+      "1440": true
+    },
+    "new-employee-review": {
+      "1024": true,
+      "1440": true
+    },
+    "new-employee-role": {
+      "1024": true,
+      "1440": true
+    },
+    "new-referral": {
+      "1024": true,
+      "1440": true
+    },
+    "notifications": {
+      "1024": true,
+      "1440": true
+    },
+    "operations-desk": {
+      "1024": true,
+      "1440": true
+    },
+    "order-details": {
+      "1024": true,
+      "1440": true
+    },
+    "otp-code": {
+      "1024": true,
+      "1440": true
+    },
+    "owners-documents": {
+      "1024": true,
+      "1440": true
+    },
+    "packages-and-prices": {
+      "1024": true,
+      "1440": true
+    },
+    "partner-details": {
+      "1024": true,
+      "1440": true
+    },
+    "partner-handoff": {
+      "1024": true,
+      "1440": true
+    },
+    "partner-referrals-list": {
+      "1024": true,
+      "1440": true
+    },
+    "partner-incident": {
+      "1024": true,
+      "1440": true
+    },
+    "payments-list": {
+      "1024": true,
+      "1440": true
+    },
+    "phone-and-desktop": {
+      "1024": true,
+      "1440": true
+    },
+    "phone-number": {
+      "1024": true,
+      "1440": true
+    },
+    "phone-number-changed": {
+      "1024": true,
+      "1440": true
+    },
+    "plot-map": {
+      "1024": true,
+      "1440": true
+    },
+    "profile": {
+      "1024": true,
+      "1440": true
+    },
+    "property-page": {
+      "1024": true,
+      "1440": true
+    },
+    "record-a-visit-outcome": {
+      "1024": true,
+      "1440": true
+    },
+    "record-the-agreed-price": {
+      "1024": true,
+      "1440": true
+    },
+    "recover-a-lost-number": {
+      "1024": true,
+      "1440": true
+    },
+    "recovery-requested": {
+      "1024": true,
+      "1440": true
+    },
+    "reels-questions": {
+      "1024": true,
+      "1440": true
+    },
+    "reels": {
+      "1024": true,
+      "1440": true
+    },
+    "reels-what-are-you-looking-for": {
+      "1024": true,
+      "1440": true
+    },
+    "referral-details": {
+      "1024": true,
+      "1440": true
+    },
+    "request-access": {
+      "1024": true,
+      "1440": true
+    },
+    "request-sent": {
+      "1024": true,
+      "1440": true
+    },
+    "review-a-boundary-and-photos": {
+      "1024": true,
+      "1440": true
+    },
+    "review-a-monitoring-report": {
+      "1024": true,
+      "1440": true
+    },
+    "review-a-report-or-alert": {
+      "1024": true,
+      "1440": true
+    },
+    "review-an-encroachment-alert": {
+      "1024": true,
+      "1440": true
+    },
+    "review-trust-content": {
+      "1024": true,
+      "1440": true
+    },
+    "roadmap": {
+      "1024": true,
+      "1440": true
+    },
+    "same-plot-listed-twice": {
+      "1024": true,
+      "1440": true
+    },
+    "saved-plots": {
+      "1024": true,
+      "1440": true
+    },
+    "search": {
+      "1024": true,
+      "1440": true
+    },
+    "sell": {
+      "1024": true,
+      "1440": true
+    },
+    "second-admin-approvals": {
+      "1024": true,
+      "1440": true
+    },
+    "seller-address": {
+      "1024": true,
+      "1440": true
+    },
+    "seller-space": {
+      "1024": true,
+      "1440": true
+    },
+    "seller-type": {
+      "1024": true,
+      "1440": true
+    },
+    "shared-link-opened": {
+      "1024": true,
+      "1440": true
+    },
+    "sign-ups-paused": {
+      "1024": true,
+      "1440": true
+    },
+    "signed-in-on-another-phone": {
+      "1024": true,
+      "1440": true
+    },
+    "site-visit-details": {
+      "1024": true,
+      "1440": true
+    },
+    "site-visit-settings": {
+      "1024": true,
+      "1440": true
+    },
+    "site-visits-list": {
+      "1024": true,
+      "1440": true
+    },
+    "splash": {
+      "1024": true,
+      "1440": true
+    },
+    "staff-access-switched-off": {
+      "1024": true,
+      "1440": true
+    },
+    "staff-audit-log": {
+      "1024": true,
+      "1440": true
+    },
+    "staff-home": {
+      "1024": true,
+      "1440": true
+    },
+    "staff-personal-number": {
+      "1024": true,
+      "1440": true
+    },
+    "staff-session-ended": {
+      "1024": true,
+      "1440": true
+    },
+    "staff-work-queue": {
+      "1024": true,
+      "1440": true
+    },
+    "staff-sign-in": {
+      "1024": true,
+      "1440": true
+    },
+    "suspended-account": {
+      "1024": true,
+      "1440": true
+    },
+    "support-articles-and-run-books": {
+      "1024": true,
+      "1440": true
+    },
+    "trust-content-list": {
+      "1024": true,
+      "1440": true
+    },
+    "updated-terms": {
+      "1024": true,
+      "1440": true
+    },
+    "view-a-document": {
+      "1024": true,
+      "1440": true
+    },
+    "upload-trust-content": {
+      "1024": true,
+      "1440": true
+    },
+    "visit-window-setting": {
+      "1024": true,
+      "1440": true
+    },
+    "what-a-role-can-do": {
+      "1024": true,
+      "1440": true
+    },
+    "what-a-share-card-held": {
+      "1024": true,
+      "1440": true
+    },
+    "what-the-buyer-wants": {
+      "1024": true,
+      "1440": true
+    },
+    "whose-land-is-it": {
+      "1024": true,
+      "1440": true
+    }
+  },
+  "components": {
+    "PageHeader": true,
+    "StepQuestion": true,
+    "ListingFilters": true,
+    "ResultMessage": true,
+    "ListingDeck": true,
+    "PhotoGallery": true,
+    "PlotMap": true,
+    "PhotoPlan": true,
+    "DocumentList": true,
+    "RequestSheet": true,
+    "ShareSheet": true,
+    "RecordDetail": true,
+    "AgreedPrice": true,
+    "RecordHistory": true,
+    "EntityTable": true,
+    "StatCards": true,
+    "DemandTrend": true,
+    "ProfileMenu": true,
+    "AiSuggestions": true,
+    "MatchList": true,
+    "AskAnything": true,
+    "DevicePreview": true,
+    "Icon": true,
+    "Field": true,
+    "Card": true,
+    "Loader": true,
+    "DateTimeChoice": true,
+    "BottomBar": true,
+    "Notice": true,
+    "OtpCheck": true,
+    "ListingCards": true,
+    "BrandSplash": true,
+    "VideoFeed": true,
+    "ListingFacts": true,
+    "PinPicker": true,
+    "DocumentViewer": true,
+    "TrustContentList": true,
+    "ReportSheet": true,
+    "PriceBox": true,
+    "StatusSteps": true,
+    "RecordActions": true,
+    "EntityForm": true,
+    "TabBar": true,
+    "DeskTiles": true,
+    "NotificationList": true,
+    "AccessMatrix": true,
+    "ConsentDetails": true,
+    "ReviewChecklist": true,
+    "SwitchAccount": true,
+    "Button": true,
+    "Badge": true,
+    "Modal": true,
+    "EmptyState": true,
+    "ChoiceList": true,
+    "SideMenu": true,
+    "LanguageChoice": true
+  },
+  "journeys": {
+    "assisted-sign-up": {
+      "send": true,
+      "sent": true,
+      "open": true,
+      "later": true,
+      "phone": true,
+      "otp": true,
+      "terms": true
+    },
+    "lost-number-or-suspended": {
+      "phone": true,
+      "susp": true,
+      "recover": true,
+      "requested": true,
+      "queue": true,
+      "decide": true
+    },
+    "first-sign-up": {
+      "splash": true,
+      "language": true,
+      "paused": true,
+      "phone": true,
+      "otp": true,
+      "name": true,
+      "intent": true,
+      "land": true,
+      "seller-branch": true,
+      "broker-branch": true,
+      "home": true
+    },
+    "field-agent-joining": {
+      "who": true,
+      "work": true,
+      "wait": true,
+      "review": true,
+      "no": true,
+      "ok": true,
+      "signin": true,
+      "tasks": true
+    },
+    "returning-person": {
+      "login": true,
+      "otp": true,
+      "blocked": true,
+      "terms": true,
+      "recheck": true,
+      "pick": true,
+      "home": true,
+      "other": true,
+      "add": true,
+      "change": true,
+      "changed": true,
+      "delete": true,
+      "mylands": true,
+      "deleted": true
+    },
+    "seller-profile-and-id-check": {
+      "type": true,
+      "address": true,
+      "space": true,
+      "list": true,
+      "aadhaar": true,
+      "failed": true,
+      "sent": true,
+      "review": true,
+      "notify": true,
+      "approved": true,
+      "rejected": true
+    },
+    "admin-adds-offline-broker": {
+      "add": true,
+      "exists": true,
+      "invite": true,
+      "notnow": true,
+      "active": true
+    },
+    "live-listing-care": {
+      "lands": true,
+      "status": true,
+      "edit": true,
+      "paused": true,
+      "docs": true,
+      "demand": true,
+      "nudge": true,
+      "done": true,
+      "gone": true
+    },
+    "lead-to-area-broker": {
+      "ask": true,
+      "nobroker": true,
+      "leads": true,
+      "detail": true,
+      "contact": true,
+      "miss": true,
+      "stays": true
+    },
+    "broker-joins-and-gets-verified": {
+      "choose": true,
+      "area": true,
+      "limited": true,
+      "held": true,
+      "dupdecide": true,
+      "merged": true,
+      "review": true,
+      "more": true,
+      "rejected": true,
+      "stopped": true,
+      "approved": true
+    },
+    "broker-claim-and-dispute": {
+      "work": true,
+      "record": true,
+      "refused": true,
+      "recorded": true,
+      "status": true,
+      "decide": true,
+      "dispute": true,
+      "outcome": true,
+      "appeal": true,
+      "done": true
+    },
+    "support-finds-and-checks": {
+      "find": true,
+      "unclear": true,
+      "giveup": true,
+      "results": true,
+      "prep": true,
+      "saved": true
+    },
+    "deal-and-commission": {
+      "rule": true,
+      "list": true,
+      "deal": true,
+      "move": true,
+      "pay": true,
+      "mine": true
+    },
+    "guest-finds-land": {
+      "open": true,
+      "search": true,
+      "bad": true,
+      "none": true,
+      "leave": true,
+      "notnow": true,
+      "map": true,
+      "card": true,
+      "stale": true,
+      "read": true
+    },
+    "check-the-boundary": {
+      "page": true,
+      "plot": true,
+      "fail": true,
+      "done": true
+    },
+    "share-a-plot": {
+      "pick": true,
+      "warn": true,
+      "cancel": true,
+      "held": true,
+      "no": true,
+      "open": true,
+      "report": true,
+      "live": true,
+      "gone": true
+    },
+    "list-land-and-review": {
+      "form": true,
+      "draft": true,
+      "dup": true,
+      "submitted": true,
+      "status": true,
+      "info": true,
+      "review": true,
+      "live": true,
+      "reject": true,
+      "appeal": true,
+      "gone": true
+    },
+    "save-and-share-with-family": {
+      "page": true,
+      "failed": true,
+      "prompt": true,
+      "signin": true,
+      "later": true,
+      "back": true,
+      "share": true,
+      "open": true,
+      "view": true,
+      "gone": true
+    },
+    "publish-trust-content": {
+      "new": true,
+      "review": true,
+      "edit": true,
+      "reject": true,
+      "pub": true,
+      "live": true,
+      "bad": true
+    },
+    "support-qualifies-a-lead": {
+      "queue": true,
+      "add": true,
+      "lead": true,
+      "spam": true,
+      "unreach": true,
+      "stop": true,
+      "req": true,
+      "match": true,
+      "none": true,
+      "intent": true,
+      "nurture": true,
+      "visit": true
+    },
+    "guest-buys-document-pack": {
+      "summary": true,
+      "notify": true,
+      "not-now": true,
+      "open-bundle": true,
+      "sign-in": true,
+      "request": true,
+      "pay": true
+    },
+    "ask-for-help-on-a-plot": {
+      "hub": true,
+      "noconsent": true,
+      "signin": true,
+      "later": true,
+      "guest": true,
+      "confirm": true,
+      "skip": true,
+      "visit": true,
+      "docs": true,
+      "wait": true,
+      "change": true,
+      "sched": true
+    },
+    "document-request-review-and-return": {
+      "list": true,
+      "waiting": true,
+      "not-now": true,
+      "queue": true,
+      "decide": true,
+      "rejected": true,
+      "approved": true,
+      "expired-open": true,
+      "buy-again": true
+    },
+    "financing-need-capture": {
+      "ask": true,
+      "sent": true,
+      "later": true,
+      "details": true,
+      "queue": true,
+      "call": true,
+      "handoff": true,
+      "close": true,
+      "report": true
+    },
+    "deal-booking-to-registration": {
+      "deals": true,
+      "status": true,
+      "wait": true,
+      "price": true,
+      "buyer-check": true,
+      "dispute": true,
+      "paid-outside": true,
+      "support": true,
+      "override": true,
+      "progress": true,
+      "drop": true
+    },
+    "paying-for-a-service": {
+      "open": true,
+      "cancel": true,
+      "failed": true,
+      "pending": true,
+      "not-now": true,
+      "success": true,
+      "ready": true,
+      "view": true,
+      "refund-review": true,
+      "refunded": true,
+      "denied": true
+    },
+    "staff-review-monitoring": {
+      "queue": true,
+      "report": true,
+      "shown": true,
+      "hidden": true,
+      "alert": true,
+      "confirmed": true,
+      "dismissed": true
+    },
+    "finance-refunds-and-packages": {
+      "list": true,
+      "order": true,
+      "none": true,
+      "waived": true,
+      "decide": true,
+      "denied": true,
+      "execute": true,
+      "package": true
+    },
+    "owner-monitoring": {
+      "home": true,
+      "request": true,
+      "refused": true,
+      "pay": true,
+      "pending": true,
+      "delayed": true,
+      "alert": true,
+      "reports": true,
+      "done": true,
+      "recheck": true
+    },
+    "appeal-decided": {
+      "appeals": true,
+      "decide": true,
+      "self": true,
+      "approve": true,
+      "reject-again": true
+    },
+    "verifier-decides-listing": {
+      "queue": true,
+      "review": true,
+      "blocked": true,
+      "fix-boundary": true,
+      "approve": true,
+      "more-info": true,
+      "hold": true,
+      "reject": true,
+      "internal": true
+    },
+    "boundary-and-media-review": {
+      "list": true,
+      "open": true,
+      "approve": true,
+      "weak": true,
+      "field": true,
+      "wait": true,
+      "mismatch": true,
+      "photos": true
+    },
+    "access-change": {
+      "ask": true,
+      "own": true,
+      "applied": true,
+      "pending": true,
+      "approve": true,
+      "reject": true,
+      "expire": true,
+      "cancel": true
+    },
+    "ai-assisted-review": {
+      "task": true,
+      "see": true,
+      "respond": true,
+      "flag": true,
+      "report": true,
+      "manual": true,
+      "decide": true
+    },
+    "blocked-staff-asks": {
+      "blocked": true,
+      "stop": true,
+      "request": true,
+      "decide": true
+    },
+    "admin-investigates": {
+      "search": true,
+      "done": true,
+      "incident": true
+    },
+    "report-a-listing": {
+      "see": true,
+      "login": true,
+      "form": true,
+      "limit": true,
+      "leave": true,
+      "sent": true,
+      "told": true
+    },
+    "field-agent-visit-and-admin-hold": {
+      "mine": true,
+      "open": true,
+      "outcome": true,
+      "issue": true,
+      "admin-review": true,
+      "retry": true,
+      "held": true,
+      "no-hold": true,
+      "done": true
+    },
+    "support-coordinates-visit": {
+      "queue": true,
+      "readiness": true,
+      "pending": true,
+      "schedule": true,
+      "blocked": true,
+      "scheduled": true,
+      "outcome": true,
+      "new-visit": true,
+      "cancel": true,
+      "closed": true
+    },
+    "buyer-site-visit": {
+      "open-plot": true,
+      "sign-in": true,
+      "not-now": true,
+      "not-live": true,
+      "pick-slot": true,
+      "sent": true,
+      "waiting": true,
+      "scheduled": true,
+      "ask-change": true,
+      "change-open": true,
+      "cancelled": true,
+      "result": true
+    },
+    "partner-opens-details": {
+      "link": true,
+      "code": true,
+      "locked": true,
+      "dead": true,
+      "view": true,
+      "ack": true
+    },
+    "customer-consent": {
+      "told": true,
+      "see": true,
+      "later": true,
+      "expired": true,
+      "changed": true,
+      "decline": true,
+      "agree": true,
+      "shared": true,
+      "withdraw": true,
+      "fine": true
+    },
+    "handle-a-complaint": {
+      "queue": true,
+      "take": true,
+      "merge": true,
+      "investigate": true,
+      "escalate": true,
+      "decide": true,
+      "follow-up": true,
+      "tell": true,
+      "close": true,
+      "reopen": true,
+      "run-book": true,
+      "closed": true
+    },
+    "owner-requests-monitoring": {
+      "open": true,
+      "later": true,
+      "accept": true,
+      "exists": true,
+      "area": true,
+      "unserved": true,
+      "waiting": true,
+      "proof": true,
+      "pay": true,
+      "active": true
+    },
+    "admin-refers-to-partner": {
+      "list": true,
+      "add-partner": true,
+      "waiting-review": true,
+      "new": true,
+      "refused": true,
+      "select": true,
+      "no-partner": true,
+      "ask": true,
+      "wait": true,
+      "declined": true,
+      "handoff": true,
+      "progress": true,
+      "stop": true,
+      "stopped": true,
+      "done": true
+    },
+    "landowner-without-listing": {
+      "open": true,
+      "create": true,
+      "decide": true,
+      "proof": true,
+      "stop": true,
+      "set": true
+    },
+    "staff-activate-plan": {
+      "list": true,
+      "detail": true,
+      "activate": true,
+      "blocked": true,
+      "wait": true,
+      "walk": true,
+      "running": true
+    },
+    "field-agent-visit": {
+      "tasks": true,
+      "task": true,
+      "novisit": true,
+      "draft": true,
+      "send": true,
+      "rework": true,
+      "done": true
+    },
+    "admin-review-report": {
+      "queue": true,
+      "review": true,
+      "held": true,
+      "alert": true,
+      "pending": true,
+      "reject": true,
+      "access": true,
+      "ticket": true,
+      "approve": true
+    },
+    "owner-reads-and-rechecks": {
+      "open": true,
+      "none": true,
+      "report": true,
+      "done": true,
+      "recheck": true
+    },
+    "encroachment-alert": {
+      "list": true,
+      "look": true,
+      "dismiss": true,
+      "assign": true,
+      "check": true,
+      "decide": true,
+      "confirm": true,
+      "ticket": true,
+      "owner": true
+    }
+  }
+}
