@@ -84,7 +84,7 @@ export function otpView(mobile: string, now: number = nowMs()): OtpView {
     secondsLeft,
     expired: !Number.isNaN(sentAt) && secondsLeft === 0,
     locked,
-    lockMinutesLeft: locked ? Math.ceil((lockedUntil - now) / 60_000) : 0,
+    lockMinutesLeft: locked ? Math.min(OTP_RULES.lockMinutes, Math.ceil((lockedUntil - now) / 60_000)) : 0,
     sendsLeft: Math.max(0, OTP_RULES.maxSendsPerHour - inLastHour(s.sends, now).length),
     callsLeft: Math.max(0, OTP_RULES.maxCallsPerHour - inLastHour(s.calls, now).length),
     wrong: s.wrong,

@@ -86,6 +86,32 @@
             "name",
             "inclusions",
             "accessPeriodDays"
+          ],
+          "actions": [
+            {
+              "label": "Write a new version",
+              "do": "newPackageVersion",
+              "show": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "ACTIVE",
+                  "RETIRED"
+                ]
+              },
+              "ask": [
+                {
+                  "key": "amountInr",
+                  "label": "New price",
+                  "input": "money",
+                  "required": true
+                },
+                {
+                  "key": "inclusions",
+                  "required": true
+                }
+              ]
+            }
           ]
         }
       }

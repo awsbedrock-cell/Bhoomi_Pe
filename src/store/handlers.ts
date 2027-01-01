@@ -11,7 +11,7 @@ import type { EntityRecord } from '../lib/entity'
 import { clearDraft, draftNow, sendOtp, updateDraft, verifyOtp } from './onboarding'
 import { draftOf, dropDraft, saveDraft } from './draft'
 import { currentActor, currentPersona, returnPath, setReturnTo, signInAgent, signInLive, signInPersona, signOut, takeReturnTo } from './session'
-import { db, inOneStep, type WriteResult } from './store'
+import { db, inOneStep, nothingLost, type WriteResult } from './store'
 import { auth } from '../config/auth'
 import { liveGoogle, liveGoogleOn, liveOn, livePassword, liveSend } from './live-sign-in'
 import type { EntityKey } from './registry'
@@ -103,18 +103,49 @@ export const HANDLERS: Record<string, Handler> = {
   recordPrice: ({ values, row, ctx }) => (row && !sellsIt(row, ctx) ? no('Only the owner or the broker of this land records the price.') : row ? out(flow.recordAgreedPrice(row as EntityRecord, Number(values.agreedPriceInr), s(values.agreedOn), ctx.user.id || ctx.user.employeeId, currentActor()), { message: 'The price is recorded. The buyer can see it.' }) : no('Record not found')),
   disputePrice: ({ values, row }) => (row ? out(flow.disputeAgreedPrice(row as EntityRecord, s(values.note), currentActor()), { message: 'Support checks the price before the deal moves on.' }) : no('Record not found')),
   requestMonitoring: ({ values, ctx }) => out(flow.requestMonitoring(s(values.listingId), ctx.user.id, currentActor(), s(values.planId), values.scopeAccepted === true), { message: 'Request received. Our team will confirm the area and set up visits.' }),
-  openRefund: ({ values, ctx }) => {
-    const order = db.get('paidServiceOrder', s(values.orderId))
+  /** From the list of refunds, or from the order itself: the order stops and the case is opened together. */
+  openRefund: ({ values, row, ctx }) => inOneStep(() => {
+    const order = db.get('paidServiceOrder', s(values.orderId) || s(row?.id))
     if (order?.paymentBasis !== 'PAID') return { ok: false, errors: [], fieldErrors: { orderId: 'Nothing was paid for this order, so nothing can be given back.' } }
     if (!(Number(values.amountInr) > 0) || Number(values.amountInr) > Number(order.amountInr)) return { ok: false, errors: [], fieldErrors: { amountInr: `The buyer paid ${Number(order.amountInr)} INR. You cannot give back more.` } }
     if (db.all('refundCase').some((r) => r.orderId === order.id && r.status !== 'DENIED')) return { ok: false, errors: [], fieldErrors: { orderId: 'This order has a refund case already.' } }
     const tx = db.all('paymentTransaction').find((t) => t.orderId === order.id && t.status === 'SUCCESS')
-    return out(db.create('refundCase', { ...values, status: 'REQUESTED', decidedBy: '', executedBy: '', decisionReason: '', requestedBy: ctx.user.employeeId, transactionId: s(tx?.id) }, currentActor()), { message: 'Refund case opened.' })
-  },
+    const made = db.create('refundCase', { ...values, orderId: order.id, status: 'REQUESTED', decidedBy: '', executedBy: '', decisionReason: '', requestedBy: ctx.user.employeeId, transactionId: s(tx?.id) }, currentActor())
+    if (!made.ok) return out(made)
+    if (['PENDING_PERMISSION', 'READY_TO_DELIVER', 'DELIVERED'].includes(s(order.status))) {
+      const held = db.transition('paidServiceOrder', order.id, 'refund_review', {}, currentActor())
+      if (!held.ok) return out(held)
+    }
+    return { ok: true, id: made.record.id, message: 'Refund case opened.', to: row ? `/admin/payments/refunds/${made.record.id}` : undefined }
+  }),
+  /** A price never changes on a version somebody bought: a new one is written, and another person puts it on sale. */
+  newPackageVersion: ({ values, row }) => inOneStep(() => {
+    if (!row) return no('Record not found')
+    const key = s(row.packageKey) || row.id
+    if (!row.packageKey) { const r = db.update('servicePackage', row.id, { packageKey: key }, currentActor()); if (!r.ok) return out(r) }
+    const top = Math.max(...db.all('servicePackage').filter((p) => p.packageKey === key).map((p) => Number(p.version) || 1))
+    const r = db.create('servicePackage', { name: row.name, serviceType: row.serviceType, accessPeriodDays: row.accessPeriodDays, currency: row.currency, packageKey: key, amountInr: Number(values.amountInr), priceMinor: Number(values.amountInr) * 100, inclusions: s(values.inclusions), version: top + 1, status: 'DRAFT' }, currentActor())
+    return out(r, { to: r.ok ? `/admin/payments/packages/${r.record.id}` : undefined })
+  }),
   /** Support adds land for an owner who called (Monitoring FR-001); the plan brings its name and how often we visit. */
   addMonitoring: ({ values, ctx }) => {
     return inOneStep(() => {
-      const r = flow.requestMonitoring(s(values.listingId), s(values.ownerUserId), currentActor(), s(values.planId))
+      let listingId = s(values.listingId)
+      if (!listingId) {
+        // Land that was never listed stays private: a draft that only staff and the owner see.
+        const need = Object.fromEntries([['village', 'Write the village.'], ['district', 'Pick the district.'], ['landSizeValue', 'Write how big the land is.']].filter(([k]) => !values[k]))
+        if (Object.keys(need).length) return { ok: false, errors: [], fieldErrors: need }
+        let owner = db.all('seller').find((x) => x.accountId === values.ownerUserId)
+        if (!owner) {
+          const made = db.create('seller', { accountId: s(values.ownerUserId), role: 'OWNER', kycStatus: 'KYC_PENDING', assistedOnboarding: true, agentId: ctx.user.employeeId, district: s(values.district), address: `${s(values.village)} – told us by phone`, aadhaarMaskedReference: '', rejectionCount: 0, reapplyAllowedAt: '', kycSubmittedAt: '', sellerReasonCategory: '', internalReason: '' }, currentActor())
+          if (!made.ok) return out(made)
+          owner = made.record
+        }
+        const land = db.create('listing', { title: `Private land in ${s(values.village)}`, locationText: s(values.village), village: s(values.village), district: s(values.district), landSizeValue: Number(values.landSizeValue), landSizeUnit: 'ACRE', plotRefs: s(values.plotRefs), propertyType: 'AGRICULTURAL_LAND', submitterRole: 'OWNER', source: 'INTERNAL_ENTRY', status: 'DRAFT', sellerId: owner.id, submittedByUserId: s(values.ownerUserId), priceVisible: false }, currentActor())
+        if (!land.ok) return out(land)
+        listingId = land.record.id
+      }
+      const r = flow.requestMonitoring(listingId, s(values.ownerUserId), currentActor(), s(values.planId))
       if (!r.ok) return out(r)
       // The owner reads and accepts what monitoring covers; support cannot do it for them.
       const u = db.update('monitoringSubscription', r.record.id, { source: 'SUPPORT_CREATED', requestedBy: ctx.user.employeeId, scopeAckAt: '', scopeAckVersion: '' }, currentActor())
@@ -133,7 +164,10 @@ export const HANDLERS: Record<string, Handler> = {
       return out(db.create('recheckRequest', { listingId: sub.listingId, ownerId: sub.ownerUserId, note: s(values.note), status: 'SUBMITTED' }, currentActor()), { message: 'Recheck asked for. You will see the report here after review.' })
     })
   },
-  recheckHere: ({ values, ctx }) => HANDLERS.recheck({ values, ctx, row: db.get('fieldReport', s(ctx.params.id)) }),
+  recheckHere: ({ values, ctx }) => {
+    const r = HANDLERS.recheck({ values, ctx, row: db.get('fieldReport', s(ctx.params.id)) })
+    return r.ok ? { ...r, to: '/buyer/monitoring' } : r
+  },
   addOwnershipProof: ({ values, row }) => out(db.create('ownershipProofDocument', { subscriptionId: row?.id, docType: s(values.docType), gcsPath: s(values.photo) || `gs://bhoomipe-private/proof/${nowMs()}.jpg`, sha256: String(s(values.photo).length), uploadedBy: me().accountId, uploadedAt: nowIso() }, currentActor()), { message: 'Paper added. Our team checks it.' }),
   /** Demo payment: the buyer chooses how the payment service answers. TODO(real): gateway checkout. */
   pay: ({ values, row }) => {
@@ -144,7 +178,7 @@ export const HANDLERS: Record<string, Handler> = {
       const open = db.all('paymentTransaction').find((t) => t.orderId === row.id && ['CREATED', 'PENDING'].includes(s(t.status)))
       const at = result === 'PENDING' ? '' : nowIso()
       const tx = open ? db.update('paymentTransaction', open.id, { status: result, completedAt: at, lastCheckedAt: nowIso(), failureCode: result === 'FAILED' ? 'DECLINED' : '' }, currentActor())
-        : db.create('paymentTransaction', { orderId: row.id, gatewayRef: `demo-${nowMs().toString(36)}`, amountInr: row.amountInr, status: result, duplicateOf: '', attemptNo: db.all('paymentTransaction').filter((t) => t.orderId === row.id).length + 1, initiatedAt: nowIso(), completedAt: at, failureCode: result === 'FAILED' ? 'DECLINED' : '' }, currentActor())
+        : db.create('paymentTransaction', { orderId: row.id, gatewayRef: `DEMO-${nowMs().toString(36).toUpperCase()}`, amountInr: row.amountInr, status: result, duplicateOf: '', attemptNo: db.all('paymentTransaction').filter((t) => t.orderId === row.id).length + 1, initiatedAt: nowIso(), completedAt: at, failureCode: result === 'FAILED' ? 'DECLINED' : '' }, currentActor())
       if (!tx.ok) return out(tx)
       if (result === 'FAILED') return { ok: true, message: 'The payment did not go through. No money was taken. You can try again.' }
       if (result === 'PENDING') return { ok: true, message: 'The bank has not answered yet. Press “Check again” in a minute.' }
@@ -456,16 +490,20 @@ export const HANDLERS: Record<string, Handler> = {
     const r = db.create('fieldReport', { listingId: row.listingId, subscriptionId: row.subscriptionId, reportKind: s(row.kind), reportedBy: ctx.user.employeeId, visitDate: today.slice(0, 10), statusFlags: flags, geoCheck, siteCheckOutcome: s(values.siteCheckOutcome), fieldNotes: s(values.fieldNotes), boundaryWalkOutcome: s(values.boundaryWalkOutcome), summary: '', adminStatus: 'PENDING', reviewedBy: '', rejectReason: '', submittedAt: today, mediaRetainUntil: '', taskId: row.id }, currentActor())
     if (!r.ok) return out(r)
     for (const [n, p] of photos.entries()) {
-      const x = db.create('fieldReportPhoto', { reportId: r.record.id, gcsPath: p.src, geoLat: p.geoLat, geoLng: p.geoLng, geoAccuracyM: null, capturedAt: today, sha256: `${p.src.length}-${n}`, sizeBytes: p.src.length, contentType: 'image/jpeg', duplicateOfPhotoId: '', retentionUntil: '', purgedAt: '' }, currentActor())
+      const x = db.create('fieldReportPhoto', { reportId: r.record.id, gcsPath: p.src, geoLat: p.geoLat, geoLng: p.geoLng, geoAccuracyM: null, capturedAt: today, sha256: `${p.src.length}-${n}`, sizeBytes: p.src.length, contentType: 'image/jpeg', duplicateOfPhotoId: '', retentionUntil: new Date(nowMs() + 1095 * 86_400_000).toISOString(), purgedAt: '' }, currentActor())
       if (!x.ok) return out(x)
     }
-    if (flags.includes('ENCROACHMENT_SUSPECTED')) {
+    // A site check answers an open alert; it does not open a second one.
+    if (flags.includes('ENCROACHMENT_SUSPECTED') && row.kind !== 'SITE_CHECK') {
       const a = db.create('encroachmentAlert', { listingId: row.listingId, reviewStatus: 'PENDING', subscriptionId: row.subscriptionId, sourceReportId: r.record.id, urgent: true, siteCheckReportId: '', reviewNote: '' }, currentActor())
       if (!a.ok) return out(a)
       db.notify({ recipientRole: 'ADMIN', title: 'Possible encroachment reported', body: s(db.get('listing', s(row.listingId))?.title), link: `/admin/monitoring/alerts/${a.record.id}` })
     }
     const done = db.transition('monitoringFieldTask', row.id, 'submit', {}, currentActor())
     if (!done.ok) return out(done)
+    const outcome = s(values.siteCheckOutcome) || (flags.includes('NOT_VISITED') ? 'NOT_VISITED' : flags.includes('ACCESS_ISSUE') ? 'ACCESS_ISSUE' : 'DONE')
+    const kept = db.update('monitoringFieldTask', row.id, { outcome }, currentActor())
+    if (!kept.ok) return out(kept)
     dropDraft(`photos:${row.id}`)
     return { ok: true, to: '/field/tasks', message: 'Report sent for review.' }
   }),
@@ -548,7 +586,7 @@ export const HANDLERS: Record<string, Handler> = {
   linkArticle: ({ values, row, ctx }) => out(db.create('complaintKnowledgeLink', { complaintId: row?.id, articleId: s(values.articleId), linkedBy: ctx.user.employeeId, linkedAt: nowIso() }, currentActor()), { message: 'Article linked.' }),
   requestAccess: ({ values, ctx }) => {
     const e = db.get('employee', ctx.user.employeeId)
-    const r = db.create('permissionChangeRequest', { employeeId: ctx.user.employeeId, fromRole: s(e?.role), toRole: s(values.toRole), reason: s(values.reason), requestedBy: ctx.user.employeeId, approvedBy: '', status: 'PENDING', isAdminLevel: values.toRole === 'ADMIN' }, currentActor())
+    const r = db.create('permissionChangeRequest', { employeeId: ctx.user.employeeId, fromRole: s(e?.role), toRole: s(values.toRole), reason: s(values.reason), tempEndAt: s(values.tempEndAt), expiresAt: new Date(nowMs() + 7 * 86_400_000).toISOString(), requestedBy: ctx.user.employeeId, approvedBy: '', status: 'PENDING', isAdminLevel: values.toRole === 'ADMIN' }, currentActor())
     if (r.ok) db.notify({ recipientRole: 'ADMIN', title: 'Somebody asks for more access', body: `${ctx.user.name}: ${s(values.reason)}`, link: `/admin/access/requests/${r.record.id}` })
     return out(r, { message: 'Sent to the Admins. You get a notice when they decide.' })
   },
@@ -556,7 +594,7 @@ export const HANDLERS: Record<string, Handler> = {
     const e = db.get('employee', s(values.employeeId))
     if (values.employeeId === ctx.user.employeeId) return { ok: false, errors: [], fieldErrors: { employeeId: 'You cannot ask for a change of your own access here.' } }
     const admin = values.toRole === 'ADMIN' || e?.role === 'ADMIN'
-    const r = db.create('permissionChangeRequest', { ...values, fromRole: s(e?.role), requestedBy: ctx.user.employeeId, approvedBy: '', status: 'PENDING', isAdminLevel: admin }, currentActor())
+    const r = db.create('permissionChangeRequest', { ...values, fromRole: s(e?.role), expiresAt: new Date(nowMs() + 7 * 86_400_000).toISOString(), requestedBy: ctx.user.employeeId, approvedBy: '', status: 'PENDING', isAdminLevel: admin }, currentActor())
     // Only a change to or from Admin waits for a second Admin (User Onboarding PD-019).
     if (r.ok && !admin && ctx.user.role === 'ADMIN') return out(db.transition('permissionChangeRequest', r.record.id, 'apply', {}, { role: 'ADMIN', label: 'System' }), { message: 'Done. The person has the new team now.', to: `/admin/access/requests/${r.record.id}` })
     return out(r, { to: r.ok ? `/admin/access/requests/${r.record.id}` : undefined })
@@ -723,7 +761,7 @@ function landSave(ctx: Ctx, d: Values, send: boolean): Outcome {
 export function runHandler(name: string, call: Call): Outcome {
   const h = HANDLERS[name]
   if (!h) throw new Error(`handlers: no function "${name}"`)
-  return h(call)
+  return nothingLost(name, () => h(call))
 }
 /** The photos a form keeps before it is sent. */
 export const photosOf = (name: string): DraftPhoto[] => (draftOf(name).photos as DraftPhoto[] | undefined) ?? []

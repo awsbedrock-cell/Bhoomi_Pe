@@ -84,7 +84,7 @@ class Walk {
   async load(at) {
     // Only the part after # changes on the web, so the app is really opened again.
     await this.page.goto('about:blank').catch(() => {})
-    await this.page.goto(this.link(at), { waitUntil: 'load' })
+    await this.page.goto(this.link(at), { waitUntil: 'load', timeout: 40000 })
     await this.page.waitForSelector(this.mark(), { state: 'attached', timeout: 20000 })
     await this.still()
   }
@@ -208,7 +208,7 @@ class Walk {
     this.making = false
     try {
       await tab.addInitScript(() => localStorage.setItem('app:language', '"HI"'))
-      await tab.goto(this.link(at), { waitUntil: 'load' })
+      await tab.goto(this.link(at), { waitUntil: 'load', timeout: 40000 })
       await tab.waitForSelector(this.mark(), { state: 'attached', timeout: 15000 })
       await tab.waitForTimeout(phone ? 400 : 150)
       const [id, text] = await tab.evaluate((phone) => { const box = phone ? [...document.querySelectorAll('[data-testid^="page-"]')].filter((e) => e.getBoundingClientRect().width > 0).pop() : document.querySelector('[data-page]'); return [phone ? box?.dataset.testid.slice(5) : box?.dataset.page, box?.innerText ?? ''] }, phone)

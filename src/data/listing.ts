@@ -239,7 +239,7 @@ export const listingMeta: EntityMeta = {
     ], prdRef: 'Land Listing Submission §17, BR-001, FR-005, FR-006, FR-007' },
     { action: 'delete_draft', label: 'Delete draft', from: ['DRAFT'], to: 'ARCHIVED', actors: ['SELLER'], tone: 'danger', prdRef: 'Land Listing Submission §17' },
     { action: 'withdraw', label: 'Withdraw listing', from: ['SUBMITTED', 'UNDER_REVIEW', 'PENDING_INFO', 'HOLD', 'INTERNAL_APPROVED', 'VERIFIED', 'REJECTED', 'PAUSED'], to: 'ARCHIVED', actors: ['SELLER', 'BROKER'], tone: 'danger', prdRef: 'Land Listing Submission §17 — removed from buyers at once, record kept' },
-    { action: 'appeal', label: 'Appeal rejection', from: ['REJECTED'], to: 'UNDER_REVIEW', actors: ['SELLER', 'BROKER'], inputs: ['appealReason'], guards: [
+    { action: 'appeal', label: 'Appeal rejection', show: [{ field: 'finalRejection', op: 'falsy' }], from: ['REJECTED'], to: 'UNDER_REVIEW', actors: ['SELLER', 'BROKER'], inputs: ['appealReason'], guards: [
       { field: 'appealReason', op: 'minLength', value: 20, message: 'Explain your appeal in at least 20 characters' },
       { field: 'finalRejection', op: 'falsy', message: 'This rejection is final (the land was found fake, unauthorised or disputed) and cannot be appealed' },
       { field: 'appealCount', op: 'lt', value: 2, message: 'A rejection can be appealed at most twice' },

@@ -6,6 +6,7 @@ import { metaOf } from '../store/registry'
 import { matches } from '../store/api'
 import { db } from '../store/store'
 import { refTitle } from '../lib/labels'
+import { draftOf, dropDraft, saveDraft } from '../store/draft'
 import { currentPersona } from '../store/session'
 import { labelOf, wordOf } from './text'
 import { settle, type FieldDef, type FieldKind, type Option, type Outcome, type Row, type Values } from './types'
@@ -36,6 +37,9 @@ export const fieldsFor = (entity: string | undefined, keys: readonly (string | P
 
 /** Lists a page can ask for by name: they depend on the person or on other records. */
 const NAMED: Record<string, () => Option[]> = {
+  '@ownLoanRequests': () => { const me = db.get('account', currentPersona().accountId); return db.all('buyerLead').filter((l) => me && l.mobile === me.mobile && l.actionType === 'FINANCING').map((l) => ({ value: l.id, label: refTitle('listing', l.listingId) })) },
+  '@districts': () => entityField('listing', 'district').options ?? [],
+  '@liveLand': () => db.all('listing').filter((l) => l.status === 'VERIFIED').map((l) => ({ value: l.id, label: t(l.title) })),
   '@ownLand': () => { const u = currentPersona(); return db.all('listing').filter((l) => (u.sellerId && l.sellerId === u.sellerId) || (u.brokerId && l.brokerId === u.brokerId)).map((l) => ({ value: l.id, label: t(l.title) })) },
   '@plans': () => db.all('monitoringPlan').filter((p) => p.status === 'APPROVED').map((p) => ({ value: p.id, label: t(p.name), text: t(p.scopeAndLimitations) })),
   '@confidence': () => (entityField('boundaryGeometry', 'confidenceLevel').options ?? []),
@@ -87,8 +91,9 @@ export type FormView = {
   busy: boolean
   submit: () => void
 }
-export function useForm({ fields: all, start, send, after }: { fields: FieldDef[]; start?: Values; send: (values: Values) => Outcome; after?: (o: Extract<Outcome, { ok: true }>) => void }): FormView {
-  const [values, setValues] = useState<Values>(start ?? {})
+/** `keep`: after saving, the form shows what was saved. `draft`: what is typed stays on this device until it is sent. */
+export function useForm({ fields: all, start, send, after, keep, draft }: { fields: FieldDef[]; start?: Values; keep?: boolean; draft?: string; send: (values: Values) => Outcome; after?: (o: Extract<Outcome, { ok: true }>) => void }): FormView {
+  const [values, setValues] = useState<Values>(() => ({ ...(start ?? {}), ...(draft ? draftOf(draft) : {}) }))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [problems, setProblems] = useState<string[]>([])
   const [message, setMessage] = useState('')
@@ -96,7 +101,7 @@ export function useForm({ fields: all, start, send, after }: { fields: FieldDef[
   const fields = all.filter((f) => !f.if || matches(f.if, { id: '', ...values }))
   return {
     fields, values, errors, problems, message, busy,
-    set: (key, value) => { setValues((v) => ({ ...v, [key]: value })); setErrors((e) => ({ ...e, [key]: '' })); setMessage('') },
+    set: (key, value) => { setValues((v) => ({ ...v, [key]: value })); if (draft) saveDraft(draft, { [key]: value }); setErrors((e) => ({ ...e, [key]: '' })); setMessage('') },
     submit: () => {
       const wrong = checkFields(fields, values)
       setErrors(wrong)
@@ -106,7 +111,7 @@ export function useForm({ fields: all, start, send, after }: { fields: FieldDef[
       setBusy(true)
       settle(send(cleanValues(fields, values)), (o) => {
       setBusy(false)
-      if (o.ok) { if (!o.to) setValues(start ?? {}); setMessage(t(o.message ?? 'Saved.')); after?.(o); return }
+      if (o.ok) { if (draft) dropDraft(draft); if (!o.to && !keep) setValues(start ?? {}); setMessage(t(o.message ?? 'Saved.')); after?.(o); return }
       const shown = new Set(fields.map((f) => f.key))
       setErrors(Object.fromEntries(Object.entries(o.fieldErrors).filter(([k]) => shown.has(k)).map(([k, v]) => [k, t(v)])))
       setProblems([...o.errors, ...Object.entries(o.fieldErrors).filter(([k]) => !shown.has(k)).map(([, v]) => v)].map((x) => t(x)))

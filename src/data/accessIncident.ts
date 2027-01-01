@@ -41,7 +41,7 @@ export const accessIncidentMeta: EntityMeta = {
   table: 'AccessIncident',
   label: "Access incident",
   labelPlural: "Access incidents",
-  titleField: 'status',
+  titleField: 'incidentType',
   statusField: 'status',
   spec: accessIncidentSpec,
   fields: [

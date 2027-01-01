@@ -219,7 +219,8 @@
               "input": "textarea",
               "max": 1000
             }
-          ]
+          ],
+          "saveTyped": true
         }
       }
     ]

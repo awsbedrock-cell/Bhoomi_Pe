@@ -72,7 +72,8 @@
             {
               "key": "listingId",
               "label": "Land on BhoomiPe (if it is listed)",
-              "input": "select"
+              "input": "select",
+              "options": "@liveLand"
             },
             {
               "key": "propertyIdentifier",

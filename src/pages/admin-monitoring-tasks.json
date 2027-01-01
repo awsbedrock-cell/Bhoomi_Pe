@@ -109,11 +109,20 @@
             {
               "label": "Late",
               "where": {
-                "field": "timeliness",
-                "op": "in",
-                "value": [
-                  "Delayed",
-                  "Overdue"
+                "all": [
+                  {
+                    "field": "status",
+                    "op": "in",
+                    "value": [
+                      "SCHEDULED",
+                      "ASSIGNED"
+                    ]
+                  },
+                  {
+                    "field": "dueDate",
+                    "op": "lt",
+                    "value": "ctx.now"
+                  }
                 ]
               }
             }

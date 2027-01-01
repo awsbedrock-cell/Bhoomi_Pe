@@ -114,7 +114,47 @@
               },
               {
                 "key": "listingId",
-                "required": true
+                "label": "Land on BhoomiPe",
+                "help": "Not listed? Leave it empty and tell us where the land is."
+              },
+              {
+                "key": "village",
+                "label": "Village",
+                "input": "text",
+                "max": 80,
+                "if": {
+                  "field": "listingId",
+                  "op": "empty"
+                }
+              },
+              {
+                "key": "district",
+                "label": "District",
+                "input": "select",
+                "options": "@districts",
+                "if": {
+                  "field": "listingId",
+                  "op": "empty"
+                }
+              },
+              {
+                "key": "landSizeValue",
+                "label": "Size in acres",
+                "input": "number",
+                "if": {
+                  "field": "listingId",
+                  "op": "empty"
+                }
+              },
+              {
+                "key": "plotRefs",
+                "label": "Plot number",
+                "input": "text",
+                "max": 120,
+                "if": {
+                  "field": "listingId",
+                  "op": "empty"
+                }
               },
               {
                 "key": "planId",

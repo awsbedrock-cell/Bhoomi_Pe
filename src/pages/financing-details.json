@@ -53,7 +53,8 @@
               "key": "leadId",
               "label": "Which request is it about?",
               "input": "select",
-              "required": true
+              "required": true,
+              "options": "@ownLoanRequests"
             },
             {
               "key": "needSignal",

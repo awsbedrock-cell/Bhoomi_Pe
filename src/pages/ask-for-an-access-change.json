@@ -44,6 +44,11 @@
               "input": "textarea",
               "required": true,
               "max": 500
+            },
+            {
+              "key": "tempEndAt",
+              "label": "Until when? Leave it empty if it stays",
+              "input": "date"
             }
           ]
         }

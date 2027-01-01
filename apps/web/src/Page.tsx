@@ -28,7 +28,7 @@ export default function Page({ id }: { id: string }) {
   const [menuAt, setMenuAt] = useState('')
   const menu = menuAt === pathname
   useEffect(() => setDarkMode(dark), [dark])
-  useEffect(() => { scrollToTop(); focusHeading() }, [pathname])
+  useEffect(() => { scrollToTop(); focusHeading(); setMenuAt('') }, [pathname])
   useEffect(() => setDocumentTitle(`${t(page.title)} – ${brand.name}`))
   useEffect(() => (menu ? onKey('Escape', () => setMenuAt('')) : undefined), [menu])
   if (state === 'signIn') {

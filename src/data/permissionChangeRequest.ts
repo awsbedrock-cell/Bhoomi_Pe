@@ -91,7 +91,7 @@ export const permissionChangeRequestMeta: EntityMeta = {
 }
 
 export const permissionChangeRequests: PermissionChangeRequest[] = [
-  { id: 'pcr-001', employeeId: 'emp-004', fromRole: 'VERIFIER', toRole: 'VERIFICATION_LEAD', reason: 'Covering the verification lead role during leave in January.', requestedBy: 'emp-003', approvedBy: '', status: 'PENDING', createdAt: '2026-12-16T06:00:00.000Z', changeType: "ROLE_ADD", subjectUserId: "acc-001", roleId: "rol-guest", permissionId: "", tempEndAt: "2026-11-28T05:30:00.000Z", isAdminLevel: false, decidedBy: "acc-001", decisionReason: "Checked against the ROR and seller documents.", expiresAt: "2026-11-28T05:30:00.000Z", decidedAt: "2026-11-28T05:30:00.000Z" },
+  { id: 'pcr-001', employeeId: 'emp-004', fromRole: 'VERIFIER', toRole: 'VERIFICATION_LEAD', reason: 'Covering the verification lead role during leave in January.', requestedBy: 'emp-003', approvedBy: '', status: 'PENDING', createdAt: '2026-12-16T06:00:00.000Z', changeType: "ROLE_ADD", subjectUserId: "acc-001", roleId: "rol-guest", permissionId: "", tempEndAt: "2026-11-28T05:30:00.000Z", isAdminLevel: false, decidedBy: "acc-001", decisionReason: "Checked against the ROR and seller documents.", expiresAt: "2026-12-23T06:00:00.000Z", decidedAt: "2026-11-28T05:30:00.000Z" },
 ]
 
 export const entity: Entity<PermissionChangeRequest> = {

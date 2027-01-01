@@ -74,7 +74,11 @@
         "entity": "monitoringSubscription",
         "props": {
           "title": "What this is, and what it is not",
-          "text": "We look and tell you. We do not guard the land and we give no legal protection."
+          "text": "We look and tell you. We do not guard the land and we give no legal protection.",
+          "action": {
+            "label": "Talk to us",
+            "to": "/contact"
+          }
         }
       },
       {
@@ -110,6 +114,7 @@
         "fields": [
           "listingId",
           "planName",
+          "limitationNote",
           "visitFrequency",
           "startDate",
           "status"
@@ -211,16 +216,16 @@
                   "required": true,
                   "options": [
                     {
-                      "value": "ROR",
-                      "label": "ROR"
-                    },
-                    {
                       "value": "SALE_DEED",
                       "label": "Sale deed"
                     },
                     {
-                      "value": "TAX_RECEIPT",
-                      "label": "Tax receipt"
+                      "value": "MUTATION_RECORD",
+                      "label": "Mutation record"
+                    },
+                    {
+                      "value": "OTHER",
+                      "label": "Another paper, such as the ROR or a tax receipt"
                     }
                   ]
                 },
@@ -248,12 +253,45 @@
           },
           "columns": [
             "listingId",
+            "limitationNote",
+            "nextStep",
             "planName",
             "visitFrequency",
             "startDate",
-            "nextStep",
             "status"
           ]
+        }
+      },
+      {
+        "component": "EntityTable",
+        "props": {
+          "of": "monitoringFieldTask",
+          "only": {
+            "all": [
+              {
+                "field": "subscriptionId.ownerUserId",
+                "op": "eq",
+                "value": "ctx.user.id"
+              },
+              {
+                "field": "status",
+                "op": "neq",
+                "value": "CANCELLED"
+              }
+            ]
+          },
+          "title": "Visits to your land",
+          "columns": [
+            "listingId",
+            "timeliness",
+            "dueDate",
+            "kind",
+            "status"
+          ],
+          "sort": "-dueDate",
+          "empty": {
+            "title": "No visit planned yet"
+          }
         }
       },
       {

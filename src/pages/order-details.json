@@ -145,7 +145,50 @@
       {
         "component": "RecordActions",
         "entity": "paidServiceOrder",
-        "param": "id"
+        "param": "id",
+        "props": {
+          "hide": [
+            "refund_review"
+          ],
+          "actions": [
+            {
+              "label": "Open refund review",
+              "do": "openRefund",
+              "of": "refundCase",
+              "show": {
+                "all": [
+                  {
+                    "field": "paymentBasis",
+                    "op": "eq",
+                    "value": "PAID"
+                  },
+                  {
+                    "field": "status",
+                    "op": "in",
+                    "value": [
+                      "PENDING_PERMISSION",
+                      "READY_TO_DELIVER",
+                      "DELIVERED"
+                    ]
+                  }
+                ]
+              },
+              "ask": [
+                {
+                  "key": "amountInr",
+                  "label": "How much goes back?",
+                  "input": "money",
+                  "required": true
+                },
+                {
+                  "key": "reason",
+                  "label": "Why?",
+                  "required": true
+                }
+              ]
+            }
+          ]
+        }
       }
     ],
     "bottom": [

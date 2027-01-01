@@ -71,7 +71,7 @@ export const servicePackageMeta: EntityMeta = {
     { key: 'approvedAt', input: 'datetime', locked: true },
   ],
   transitions: [
-    { action: 'activate', label: 'Activate', from: ['DRAFT'], to: 'ACTIVE', actors: ['ADMIN', 'FINANCE'], prdRef: 'ServicePackage.status' },
+    { action: 'activate', label: 'Activate', from: ['DRAFT'], to: 'ACTIVE', actors: ['ADMIN'], guards: [{ field: 'createdBy', op: 'neqField', other: '_actorId', message: 'Another person puts it on sale, not the one who wrote it' }], prdRef: 'ServicePackage.status' },
     { action: 'retire', label: 'Retire', from: ['ACTIVE'], to: 'RETIRED', actors: ['ADMIN', 'FINANCE'], tone: 'danger', prdRef: 'ServicePackage.status — orders keep the version bought' },
   ],
   rules: [

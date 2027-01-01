@@ -11,7 +11,7 @@ import { takeStep } from '../store/steps'
 import { partnerProblem, runHandler } from '../store/handlers'
 import { mayFollow } from './context'
 import { checkFields, cleanValues, fieldsFor, startFrom } from './form'
-import { fillFrom, linkFrom } from './text'
+import { dateText, fillFrom, linkFrom, wordOf } from './text'
 import { settle, type Action, type Ctx, type FieldDef, type Outcome, type Row, type Values } from './types'
 
 export type Step = { key: string; label: string; tone: 'primary' | 'secondary' | 'danger'; icon?: Action['icon']; fields: FieldDef[]; start: Values; confirm: string; run: (values: Values) => Outcome }
@@ -32,6 +32,11 @@ const allowed = (f: FieldDef, guards: readonly { field: string; op: string; valu
 }
 const askField = (a: Ask): FieldDef => a.from ? { ...fieldsFor(undefined, [{ key: a.key, label: a.label, input: a.input, options: a.from as never }])[0], required: a.input !== 'checkbox' && !a.optional } : ({ key: a.key, label: t(a.label), input: a.input, required: a.input !== 'checkbox' && !a.optional, options: a.options?.map((o) => ({ value: o, label: t(o.charAt(0) + o.slice(1).toLowerCase().replace(/_/g, ' ')) })) })
 
+/** Of the other records a step can name, only those that fit this record are offered. */
+const fitting = (f: FieldDef, entity: string, row: Row): FieldDef => {
+  if (entity === 'encroachmentAlert' && f.key === 'siteCheckReportId') return { ...f, options: db.all('fieldReport').filter((r) => r.subscriptionId === row.subscriptionId && r.reportKind === 'SITE_CHECK').map((r) => ({ value: r.id, label: `${dateText(r.visitDate)} · ${r.siteCheckOutcome ? wordOf(r.siteCheckOutcome) : wordOf(r.adminStatus)}` })) }
+  return f
+}
 /** Values the button brings along; `{ctx.user.employeeId}` becomes the person. */
 const presetOf = (a: Action, row: Row | undefined, ctx: Ctx): Values => Object.fromEntries(Object.entries(a.set ?? {}).map(([k, v]) => [k, typeof v === 'string' && v.includes('{') ? linkFrom(v, row, ctx) : v]))
 /** The page's own button, or nothing when it is not for this person or this state. */
@@ -51,7 +56,7 @@ export function recordSteps(entity: string, row: Row, ctx: Ctx, only?: readonly 
   return availableTransitions(meta.transitions, row[meta.statusField ?? ''], ctx.user.role)
     .filter((x) => allHold(x.show, facts) && (!only || only.includes(x.action)) && !hide.includes(x.action))
     .map((x) => {
-      const fields = [...fieldsFor(entity, x.inputs ?? []).map((f) => ({ ...allowed(f, x.guards), required: false })), ...(x.ask ?? []).map(askField)]
+      const fields = [...fieldsFor(entity, x.inputs ?? []).map((f) => ({ ...fitting(f, entity, row), ...(allowed(f, x.guards).options !== f.options ? allowed(f, x.guards) : {}), required: false })), ...(x.ask ?? []).map(askField)]
       return {
         key: x.action, label: t(x.label), tone: x.tone === 'danger' ? 'danger' as const : 'primary' as const, fields, start: startFrom(fields, row), confirm: !fields.length && x.tone === 'danger' ? t('{label}: are you sure?', { label: t(x.label) }) : '',
         run: (values: Values): Outcome => {
@@ -82,7 +87,8 @@ export function useSteps(steps: (Step | null)[]): StepsView {
   const [problems, setProblems] = useState<string[]>([])
   const [message, setMessage] = useState('')
   const list = steps.filter((s): s is Step => Boolean(s))
-  const open = list.find((s) => s.key === openKey) ?? null
+  const chosen = list.find((s) => s.key === openKey)
+  const open = chosen ? { ...chosen, fields: chosen.fields.filter((f) => !f.if || matches(f.if, { id: '', ...values })) } : null
   const run = (s: Step, v: Values) => {
     settle(s.run(v), (o) => {
     if (o.ok) {

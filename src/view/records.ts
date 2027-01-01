@@ -144,12 +144,13 @@ export function useHistory(p: BlockProps): { title: string; lines: HistoryLine[]
     lines: [...p.rows].sort((a, b) => at(b).localeCompare(at(a))).slice(0, 30).map((r) => {
       const from = r.fromState ?? r.oldStatus ?? r.fromStage ?? r.oldValue
       const to = r.toState ?? r.newStatus ?? r.toStage ?? r.newValue
-      const actor = String(r.actorId || r.adminId || r.decidedBy || '')
+      const actor = String(r.actorId || r.adminId || r.decidedBy || r.createdBy || '')
+      const words = [r.reason ?? r.internalNote ?? r.reasonForChange ?? r.reasonCode, r.note].filter((x, i, a) => x && a.indexOf(x) === i).map((x) => (/^[A-Z][A-Z0-9_]+$/.test(String(x)) ? wordOf(x) : t(x)))
       const person = actor ? db.get('employee', actor) ?? db.get('account', actor) : undefined
       return {
         id: r.id, when: dateText(at(r), true), who: String(r.actorLabel || person?.name || r.actorType && wordOf(r.actorType) || t('System')),
         what: t(humanize(String(r.action ?? r.eventType ?? r.decision ?? r.fieldChanged ?? 'Change').split('.').pop()).replace(/^./, (c) => c.toUpperCase())),
-        change: to ? (from ? `${wordOf(from)} → ${wordOf(to)}` : wordOf(to)) : '', note: t(r.reason ?? r.internalNote ?? r.note ?? r.reasonForChange ?? r.reasonCode ?? ''), refused: r.result === 'BLOCKED',
+        change: to ? (from ? `${wordOf(from)} → ${wordOf(to)}` : wordOf(to)) : '', note: words.join(' · '), refused: r.result === 'BLOCKED',
       }
     }),
   }
@@ -163,7 +164,7 @@ export function useEntityForm(p: BlockProps): FormView & { title: string; label:
   const fields = fieldsFor(entity, (p.ask as FieldDef[] | undefined) ?? p.fields)
   const start: Values = { ...startFrom(fields, row), ...(p.start as Values | undefined) }
   const form = useForm({
-    fields, start,
+    fields, start, keep: Boolean(row), draft: p.saveTyped && row ? `typed:${row.id}` : undefined,
     send: (values) => perform({ label: '', do: String(p.do ?? (row ? 'update' : 'create')), set: p.fixed as Values | undefined, to: p.to as string | undefined }, values, { entity, row, ctx }),
     after: (o) => { if (o.to) nav.go(o.to) },
   })

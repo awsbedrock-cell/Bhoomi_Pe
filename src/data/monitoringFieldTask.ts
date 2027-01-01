@@ -57,7 +57,7 @@ export const monitoringFieldTaskMeta: EntityMeta = {
     { key: 'listingId', input: 'ref', ref: 'listing' },
     { key: 'kind', input: 'select', options: MFT_KINDS },
     { key: 'dueDate', input: 'date' },
-    { key: 'assignedTo', input: 'ref', ref: 'employee' },
+    { key: 'assignedTo', input: 'ref', ref: 'employee', refFilter: { role: 'FIELD_AGENT', status: 'ACTIVE' } },
     { key: 'status', input: 'readonly', locked: true },
     { key: 'requestedByOwner', input: 'checkbox', locked: true },
     { key: 'taskType', input: 'text', locked: true },
@@ -69,7 +69,7 @@ export const monitoringFieldTaskMeta: EntityMeta = {
     { key: 'outcome', input: 'select', options: ['DONE', 'NOT_VISITED', 'ACCESS_ISSUE', 'CROSSES', 'NO_CROSSING', 'UNCLEAR'], locked: true },
   ],
   transitions: [
-    { action: 'assign', label: 'Assign field agent', from: ['SCHEDULED'], to: 'ASSIGNED', actors: ['ADMIN'], inputs: ['assignedTo'], guards: [{ field: 'assignedTo', op: 'truthy', message: 'Pick a field agent' }], prdRef: 'Remote Monitoring FR-004' },
+    { action: 'assign', label: 'Assign field agent', from: ['SCHEDULED'], to: 'ASSIGNED', actors: ['ADMIN'], inputs: ['assignedTo', 'sameAgentOverrideReason'], guards: [{ field: 'assignedTo', op: 'truthy', message: 'Pick a field agent' }], prdRef: 'Remote Monitoring FR-004' },
     { action: 'submit', label: 'Report submitted', from: ['ASSIGNED'], to: 'SUBMITTED', actors: ['FIELD_AGENT', 'ADMIN'], prdRef: 'Remote Monitoring FR-005' },
     { action: 'cancel', label: 'Cancel', from: ['SCHEDULED', 'ASSIGNED'], to: 'CANCELLED', actors: ['ADMIN'], tone: 'danger', prdRef: 'MonitoringFieldTask.status' },
   ],

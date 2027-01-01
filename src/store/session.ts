@@ -8,6 +8,7 @@ import { SESSION_HOURS } from '../data/account'
 import { db, type Actor } from './store'
 import { promoteGuestSaves } from './workflows'
 import { nowIso, nowMs } from '../lib/clock'
+import { humanize } from '../lib/format'
 
 const findBy = (key: 'seller' | 'broker', accountId: string) => db.all(key).find((r) => r.accountId === accountId)?.id ?? ''
 
@@ -106,8 +107,11 @@ const subscribe = (l: () => void) => {
 /** Who is using the site now, also outside a component. */
 export function currentPersona(s: Session = session): Persona {
   const base: Persona = personas.find((p) => p.id === s.personaId) ?? personas[0]
-  if (s.signedInEmployeeId) return { ...base, employeeId: s.signedInEmployeeId, label: `${String(db.get('employee', s.signedInEmployeeId)?.name ?? '')} — Field Agent` }
-  return s.signedInAccountId ? { ...base, accountId: s.signedInAccountId, sellerId: findBy('seller', s.signedInAccountId), brokerId: findBy('broker', s.signedInAccountId), label: String(db.get('account', s.signedInAccountId)?.name ?? base.label) } : base
+  // The team comes from the employee record, so a change of team counts at once.
+  const staff = db.get('employee', s.signedInEmployeeId || base.employeeId)
+  const role = staff?.role ? staff.role as Persona['role'] : base.role
+  if (s.signedInEmployeeId) return { ...base, role, employeeId: s.signedInEmployeeId, label: `${String(staff?.name ?? '')} — ${humanize(role)}` }
+  return s.signedInAccountId ? { ...base, accountId: s.signedInAccountId, sellerId: findBy('seller', s.signedInAccountId), brokerId: findBy('broker', s.signedInAccountId), label: String(db.get('account', s.signedInAccountId)?.name ?? base.label) } : { ...base, role }
 }
 export function currentActor(): Actor {
   const p = currentPersona()

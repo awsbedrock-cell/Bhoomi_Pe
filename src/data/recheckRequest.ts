@@ -56,8 +56,8 @@ export const recheckRequestMeta: EntityMeta = {
 
 export const recheckRequests: RecheckRequest[] = [
   { id: "rre-001", listingId: "lst-001", ownerId: "acc-001", note: "Called the buyer; will visit on Saturday.", status: "SUBMITTED", createdAt: "2026-11-28T05:30:00.000Z", updatedAt: "2026-11-28T05:30:00.000Z" },
-  { id: "rre-002", listingId: "lst-002", ownerId: "acc-002", note: "Owner confirmed boundary stones on the north side.", status: "SCHEDULED", createdAt: "2026-12-04T09:15:00.000Z", updatedAt: "2026-12-04T09:15:00.000Z" },
-  { id: "rre-003", listingId: "lst-003", ownerId: "acc-003", note: "Waiting for the clear scan from the seller.", status: "COMPLETED", createdAt: "2026-12-11T11:40:00.000Z", updatedAt: "2026-12-11T11:40:00.000Z" },
+  { id: "rre-002", listingId: "lst-003", ownerId: "acc-004", note: "Owner confirmed boundary stones on the north side.", status: "SCHEDULED", createdAt: "2026-12-04T09:15:00.000Z", updatedAt: "2026-12-04T09:15:00.000Z" },
+  { id: "rre-003", listingId: "lst-020", ownerId: "acc-009", note: "Waiting for the clear scan from the seller.", status: "COMPLETED", createdAt: "2026-12-11T11:40:00.000Z", updatedAt: "2026-12-11T11:40:00.000Z" },
 ]
 
 export const entity: Entity<RecheckRequest> = {

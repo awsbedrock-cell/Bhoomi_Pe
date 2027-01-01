@@ -75,6 +75,12 @@ export function inOneStep<T extends { ok: boolean }>(work: () => T): T {
   state = before
   count += 1
   if (result.ok && after !== before) commit(after)
+  else if (!result.ok) {
+    // A refused step is undone, but what was stopped stays in the staff log.
+    const old = new Set((before.auditLog ?? []).map((r) => r.id))
+    const stopped = (after.auditLog ?? []).filter((r) => r.result === 'BLOCKED' && !old.has(r.id))
+    if (stopped.length) commit({ ...before, auditLog: [...stopped, ...(before.auditLog ?? [])] })
+  }
   return result
 }
 
@@ -108,6 +114,7 @@ function audit(actor: Actor, action: string, targetType: string, targetId: strin
     id: newId('aud'),
     actorRole: actor.role,
     actorLabel: actor.label,
+    actorId: actor.id ?? '',
     action,
     targetType,
     targetId,
@@ -180,6 +187,8 @@ function applyEffects(start: State, effects: readonly Effect[] | undefined, sour
         const rec: EntityRecord = { createdAt: nowIso(), ...(e.forEach ? resolveValues(e.values, s) : values), id: newId(meta.idPrefix) }
         const ruled = applySaveRules(e.entity, rec).record
         if (e.saveAs) src[e.saveAs] = ruled.id
+        const wrong = validate(e.entity, ruled)
+        if (Object.keys(wrong.fieldErrors).length || wrong.errors.length) refuse(e.entity, wrong)
         next = withAudit({ ...next, [e.entity]: [ruled, ...(next[e.entity] ?? [])] }, audit(actor, `${e.entity}.create`, e.entity, ruled.id, 'ALLOWED', 'effect'))
       }
     } else {
@@ -192,6 +201,18 @@ function applyEffects(start: State, effects: readonly Effect[] | undefined, sour
     }
   }
   return next
+}
+
+/** Writes that were refused since the last look. A function that says “done” although one of its writes was refused has a mistake. */
+const refused: string[] = []
+const refuse = (key: string, v: { fieldErrors: Record<string, string>; errors: readonly string[] }) => { refused.push(`${key}: ${[...Object.entries(v.fieldErrors).map(([k, m]) => `${k} ${m}`), ...v.errors].join('; ')}`) }
+/** Runs a step and tells the developers (and the tests) when it succeeded with a write lost on the way. */
+export function nothingLost<T extends { ok: boolean }>(name: string, run: () => T): T {
+  refused.length = 0
+  const r = run()
+  const lost = refused.splice(0)
+  if (r.ok && lost.length) console.error(`${name}: not saved → ${lost.join(' | ')}`)
+  return r
 }
 
 export const db = {
@@ -211,7 +232,7 @@ export const db = {
     const stamp = Object.fromEntries(Object.entries(known).filter(([k]) => k in meta.spec && !data[k]))
     const draft: EntityRecord = { ...data, ...stamp, id: newId(meta.idPrefix) }
     const v = validate(key, draft)
-    if (Object.keys(v.fieldErrors).length || v.errors.length) return { ok: false, fieldErrors: v.fieldErrors, errors: v.errors }
+    if (Object.keys(v.fieldErrors).length || v.errors.length) { refuse(key, v); return { ok: false, fieldErrors: v.fieldErrors, errors: v.errors } }
     const record: EntityRecord = { createdAt: nowIso(), ...v.record }
     commit(withAudit({ ...state, [key]: [record, ...(state[key] ?? [])] }, audit(actor, `${key}.create`, key, record.id, 'ALLOWED')))
     return { ok: true, record }
@@ -225,9 +246,14 @@ export const db = {
     const changed = roe ? roe.fields.some((f) => f in patch && JSON.stringify(patch[f]) !== JSON.stringify(current[f])) : false
     if (roe && meta.statusField && changed && roe.from.includes(String(current[meta.statusField]))) patch = { ...patch, [meta.statusField]: roe.to }
     const v = validate(key, { ...current, ...patch, ...('updatedAt' in meta.spec ? { updatedAt: nowIso() } : {}), id })
-    if (Object.keys(v.fieldErrors).length || v.errors.length) return { ok: false, fieldErrors: v.fieldErrors, errors: v.errors }
+    if (Object.keys(v.fieldErrors).length || v.errors.length) { refuse(key, v); return { ok: false, fieldErrors: v.fieldErrors, errors: v.errors } }
     commit(withAudit({ ...state, [key]: state[key].map((r) => (r.id === id ? v.record : r)) }, audit(actor, `${key}.update`, key, id, 'ALLOWED', Object.keys(patch).join(', '))))
     return { ok: true, record: v.record }
+  },
+
+  /** Somebody tried to open or do something that is not for them: only the staff log keeps it. */
+  blocked(action: string, type: string, id: string, why: string, actor: Actor): void {
+    commit(withAudit(state, audit(actor, action, type, id, 'BLOCKED', why)))
   },
 
   remove(key: EntityKey, id: string, actor: Actor): void {

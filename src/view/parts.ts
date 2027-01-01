@@ -73,7 +73,7 @@ export function useNotice(p: BlockProps) {
   const off = (when === 'some' && !p.rows.length && !p.row) || (when === 'none' && p.rows.length > 0) || !holds(p) || otherStep(p)
   const action = p.action as Action | undefined
   return {
-    hidden: off, tone: (p.tone ?? 'info') as Tone, title: p.title ? fillFrom(p.title, p.entity, row, ctx) : '', text: fillFrom(s(p.text).replace('{count}', String(p.rows.length)), p.entity, row, ctx),
+    hidden: off, tone: (p.tone ?? 'info') as Tone, title: p.title ? fillFrom(s(p.title).replace('{count}', String(p.rows.length)), p.entity, row, ctx) : '', text: fillFrom(s(p.text).replace('{count}', String(p.rows.length)), p.entity, row, ctx),
     points: ((p.points as string[] | undefined) ?? []).map((x) => fillFrom(x, p.entity, row, ctx)), actions: useSteps([action ? pageStep(action, { entity: p.entity, row, ctx }, 'act') : null]),
   }
 }
@@ -300,6 +300,7 @@ export function useAgreedPrice(p: BlockProps) {
     disputed: m?.priceDisputed ? t('The buyer does not agree with this price. Support is checking it.') : '',
     actions: useSteps([
       m && mine ? pageStep({ label: m.agreedPriceInr ? 'Correct the price' : 'Record the price', tone: 'primary', do: 'recordPrice', show: open ? undefined : ({ field: 'id', op: 'empty' } as Condition), ask: [{ key: 'agreedPriceInr', label: 'Agreed price', input: 'money', required: true }, { key: 'agreedOn', label: 'Agreed on', input: 'date', required: true }] }, { row: m as Row, ctx }, 'price') : null,
+      m && mine && ctx.page.id !== 'record-the-agreed-price' ? pageStep({ label: 'The agreed price', to: `/deals/${m.id}/agreed-price` }, { row: m as Row, ctx }, 'more') : null,
       m && buyer && m.agreedPriceInr && !m.priceDisputed ? pageStep({ label: 'This price is not right', do: 'disputePrice', ask: [{ key: 'note', label: 'What was agreed?', input: 'textarea', required: true }] }, { row: m as Row, ctx }, 'dispute') : null,
     ]),
   }
@@ -404,6 +405,9 @@ export function useAi(p: BlockProps) {
     const sources = db.all('aiSignal').filter((g) => g.suggestionId === a.id)
     return { id: a.id, kind: wordOf(a.suggestionType), text: t(a.content), label: valueText('aiSuggestion', 'assistLabel', a), state: statusOf('aiSuggestion', a), land: t(api.get('listing', s(a.listingId))?.title ?? ''), sources: t('{n} different sources', { n: s(a.distinctSourceFamilies) }), evidence: sources.map((g) => `${wordOf(g.sourceKind)}: ${wordOf(g.verdict)}`), answer: a.reviewerAction ? t('Your team answered: {answer}', { answer: wordOf(a.reviewerAction) }) : '', steps, to: p.to ? linkFrom(s(p.to), a, ctx) : '' }
   })
+  // Reading a hint is kept, so a later decision can say what the person had seen (AI Assist FR-007).
+  const unread = p.seen && ctx.user.employeeId ? items.map((i) => i.id).filter((id) => !db.all('aiSuggestionView').some((v) => v.suggestionId === id && v.userId === ctx.user.employeeId)).join(' ') : ''
+  useEffect(() => { for (const suggestionId of unread.split(' ').filter(Boolean)) api.create('aiSuggestionView', { suggestionId, userId: ctx.user.employeeId, firstViewedAt: new Date(nowMs()).toISOString() }) }, [unread, ctx.user.employeeId])
   return { title: t(p.title ?? 'AI hints'), rule: t('A hint is only help. A person decides, and no hint changes the land by itself.'), empty: t('No hints for this land.'), items, actions: useSteps(items.flatMap((i) => i.steps)) }
 }
 export type Check = { key: string; label: string; state: 'ok' | 'warn' | 'bad'; text: string; to: string }

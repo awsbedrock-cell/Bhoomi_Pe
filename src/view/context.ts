@@ -1,12 +1,13 @@
 /** view/context.ts — who uses the page, whether they may, and the record it is about. */
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { liveMode } from '../platform/live'
 import { ACCESS, type AccessKey } from '../config/access'
 import { nowIso, nowMs } from '../lib/clock'
 import { useLanguage } from '../lib/i18n'
 import { pages } from '../pages'
 import { api, matches } from '../store/api'
-import { currentPersona, currentSession, useSession } from '../store/session'
+import { currentActor, currentPersona, currentSession, useSession } from '../store/session'
+import { endOldRequests } from '../store/steps'
 import { db } from '../store/store'
 import type { Ctx, SitePage, ViewUser } from './types'
 
@@ -59,6 +60,10 @@ export function usePage(id: string, params: Record<string, string>): { page: Sit
     const row = api.get(page.record.entity, params[page.record.param] ?? '')
     if (!row || (page.record.mine && !matches(page.record.mine, row, ctx))) state = 'missing'
   }
+  const stopped = state === 'refused' && user.isStaff
+  // What staff may not open is kept in the staff log (Access Control §17); old requests end by themselves.
+  useEffect(() => { if (stopped) db.blocked('page.open', 'page', id, `Opened to: ${id}. Role has no permission for this page`, currentActor()) }, [stopped, id])
+  useEffect(endOldRequests, [id])
   return { page, ctx, state }
 }
 /** The roles that may open a page, in words, for the refusal. */

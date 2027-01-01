@@ -90,7 +90,7 @@ export const monitoringSubscriptionMeta: EntityMeta = {
     { key: 'ownershipStatus', input: 'select', options: OWNERSHIP_STATUSES, staffOnly: true },
     { key: 'serviceable', input: 'checkbox', staffOnly: true },
     { key: 'limited', input: 'checkbox', staffOnly: true },
-    { key: 'limitationNote', input: 'textarea', staffOnly: true },
+    { key: 'limitationNote', input: 'textarea' },
     { key: 'opsOwnerId', input: 'ref', ref: 'employee', staffOnly: true },
     { key: 'paidServiceOrderId', input: 'ref', ref: 'paidServiceOrder', locked: true },
     { key: 'startDate', input: 'date', locked: true },

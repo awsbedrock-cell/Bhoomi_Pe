@@ -5,13 +5,13 @@
 import { nowIso, nowMs } from '../lib/clock'
 import type { EntityRecord } from '../lib/entity'
 import type { EntityKey } from './registry'
-import { db, inOneStep, type Actor, type WriteResult } from './store'
+import { db, inOneStep, nothingLost, type Actor, type WriteResult } from './store'
 import { attributionFor } from './workflows'
 
 type Values = Record<string, unknown>
 const s = (v: unknown): string => (v == null ? '' : String(v))
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : [])
-const newest = (key: EntityKey, test: (r: EntityRecord) => boolean) => db.all(key).filter(test).at(-1)
+const newest = (key: EntityKey, test: (r: EntityRecord) => boolean) => db.all(key).find(test) // new rows are put first
 const DAY = 86_400_000
 
 /** The three checks of a deal as they stand now (Milestone FR-003). The payment check stays blocked in this phase. */
@@ -35,6 +35,16 @@ const PREPARE: Record<string, (row: EntityRecord, values: Values) => Values> = {
   'complaint.send_outcome': (_, v) => ({ ...v, _message: [s(db.get('outcomeTemplate', s(v._templateId))?.body), s(v._message).trim()].filter(Boolean).join('\n') }),
 }
 
+/** A decision keeps which hints the person had read (AI Assist FR-007). */
+function keepHints(l: EntityRecord, _: EntityRecord, actor: Actor): WriteResult | void {
+  const made = newest('verificationDecision', (d) => d.listingId === l.id)
+  for (const h of db.all('aiSuggestion').filter((x) => x.listingId === l.id && !['SUPPRESSED', 'DISCARDED'].includes(s(x.state)))) {
+    const read = db.all('aiSuggestionView').some((v) => v.suggestionId === h.id && v.userId === actor.id)
+    const r = db.create('aiDecisionLink', { decisionType: 'VERIFICATION', decisionId: made?.id ?? l.id, suggestionId: h.id, deciderId: actor.id ?? '', viewedByDecider: read, actionsSnapshot: JSON.stringify({ answer: s(h.reviewerAction) }), linkedAt: nowIso() }, actor)
+    if (!r.ok) return r
+  }
+}
+
 /** Looked at before the step: an answer stops it. */
 const BEFORE: Record<string, (row: EntityRecord, values: Values, actor: Actor) => string | void> = {
   'transactionMilestone.initiate_booking': (m, _, actor) => {
@@ -47,6 +57,14 @@ const BEFORE: Record<string, (row: EntityRecord, values: Values, actor: Actor) =
     const cap = Number(db.all('appSetting')[0]?.monitoringPlansPerAgent ?? 40)
     const busy = db.all('monitoringSubscription').filter((x) => x.status === 'ACTIVE' && x.opsOwnerId && x.opsOwnerId === m.opsOwnerId).length
     return busy >= cap ? `This person looks after ${busy} plans already. The limit is ${cap}. Pick somebody else.` : undefined
+  },
+  'permissionChangeRequest.apply': (r) => (r.expiresAt && Date.parse(s(r.expiresAt)) < nowMs() ? 'This request is older than 7 days and has expired. Ask again.' : undefined),
+  // Another person looks, so that nobody checks their own report (Remote Monitoring TR-012).
+  'monitoringFieldTask.assign': (t, values) => {
+    if (t.kind !== 'SITE_CHECK') return
+    const who = s(values.assignedTo)
+    const before = db.all('encroachmentAlert').filter((a) => a.subscriptionId === t.subscriptionId && ['PENDING', 'SUSPECTED'].includes(s(a.reviewStatus))).some((a) => db.get('fieldReport', s(a.sourceReportId))?.reportedBy === who)
+    return before && s(values.sameAgentOverrideReason).trim().length < 10 ? 'This person wrote the first report. Pick somebody else, or write why nobody else can go (at least 10 letters).' : undefined
   },
   // After a suspension the old review does not count any more (Partner Panel §17).
   'partner.review': (p) => (p.suspendedAt && !db.all('partnerReview').some((r) => r.partnerId === p.id && r.outcome === 'APPROVED' && s(r.recordedAt) > s(p.suspendedAt)) ? 'This partner was suspended. Another Admin must first record a new review that passed.' : undefined),
@@ -73,6 +91,18 @@ const tellBrokers = (d: EntityRecord, actor: Actor): WriteResult | void => {
 }
 /** Done with the step. A failed write undoes the step. */
 const AFTER: Record<string, (row: EntityRecord, before: EntityRecord, actor: Actor) => WriteResult | void> = {
+  'listing.verify': keepHints,
+  'listing.reject': keepHints,
+  'listing.hold': keepHints,
+  'listing.request_info': keepHints,
+  // A new version replaces the one on sale; orders keep the version they bought.
+  'servicePackage.activate': (p, _, actor) => {
+    for (const old of db.all('servicePackage').filter((x) => x.id !== p.id && p.packageKey && x.packageKey === p.packageKey && x.status === 'ACTIVE')) {
+      const r = db.update('servicePackage', old.id, { status: 'RETIRED', onSaleTo: nowIso() }, actor)
+      if (!r.ok) return r
+    }
+    return db.update('servicePackage', p.id, { approvedBy: actor.id ?? '', approvedAt: nowIso() }, actor)
+  },
   'attributionDispute.resolve': (d, _, actor) => tellBrokers(d, actor),
   'attributionDispute.resolve_escalated': (d, _, actor) => tellBrokers(d, actor),
   'attributionDispute.reject': (d, _, actor) => tellBrokers(d, actor),
@@ -104,6 +134,9 @@ const AFTER: Record<string, (row: EntityRecord, before: EntityRecord, actor: Act
 
 /** Takes a step of a record, with everything that belongs to it. */
 export function takeStep(key: EntityKey, id: string, action: string, values: Values, actor: Actor): WriteResult {
+  return nothingLost(`${key}.${action}`, () => stepOf(key, id, action, values, actor))
+}
+function stepOf(key: EntityKey, id: string, action: string, values: Values, actor: Actor): WriteResult {
   const row = db.get(key, id)
   const given = row ? PREPARE[`${key}.${action}`]?.(row, values) ?? values : values
   const may = row && (BEFORE[`${key}.${action}`]?.(row, given, actor) ?? '')
@@ -115,4 +148,11 @@ export function takeStep(key: EntityKey, id: string, action: string, values: Val
     const more = AFTER[`${key}.${action}`]?.(r.record, before, actor)
     return more && !more.ok ? more : r
   })
+}
+
+/** Requests nobody decided in 7 days end by themselves (Access Control PD-004). */
+export function endOldRequests(): void {
+  for (const r of db.all('permissionChangeRequest').filter((x) => x.status === 'PENDING' && x.expiresAt && Date.parse(s(x.expiresAt)) < nowMs())) {
+    db.update('permissionChangeRequest', r.id, { status: 'EXPIRED' }, { role: 'SYSTEM', label: 'System' })
+  }
 }

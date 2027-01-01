@@ -259,7 +259,7 @@ export function reportListingIssue(listingId: string, accountId: string, reason:
     },
     actor,
   )
-  if (res.ok) db.create('reportIntake', { userId: accountId, listingId, typeId: db.all('complaintType').find((x) => x.typeKey === REPORT_TO_TYPE[r])?.id ?? '', complaintId: res.record.id, clientRequestId: '', reportDay: nowIso().slice(0, 10) }, actor)
+  if (res.ok) db.create('reportIntake', { userId: accountId || sessionId, listingId, typeId: db.all('complaintType').find((x) => x.id === REPORT_TO_TYPE[r])?.id ?? '', complaintId: res.record.id, clientRequestId: `rep-${res.record.id}`, reportDay: nowIso().slice(0, 10) }, actor)
   // One report never takes land down: an Admin decides on the hold (Complaints TR-019).
   if (res.ok && serious) db.notify({ recipientRole: 'ADMIN', title: S.workflows.reportHoldTitle, body: String(db.get('listing', listingId)?.title ?? ''), link: `/admin/complaints/${res.record.id}` })
   return res

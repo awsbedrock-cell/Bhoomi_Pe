@@ -92,6 +92,7 @@
           "listingId",
           "reportKind",
           "visitDate",
+          "siteCheckOutcome",
           "reportedBy",
           "statusFlags",
           "geoCheck",
