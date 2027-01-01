@@ -174,7 +174,7 @@ export const listingDocumentRules: BusinessRule[] = [
     priority: 100,
     when: { any: [{ not: { field: 'permission', op: 'neq', value: 'PRIVATE' } }, { field: 'changeReason', op: 'matches', value: '^\\s*\\S[\\s\\S]{8,}\\S\\s*$' }] },
     field: 'changeReason',
-    message: 'Every sharing-rule change is audited and needs a reason (BR-002)',
+    message: 'Every sharing-rule change is audited and needs a reason',
     tests: [
       { input: { permission: 'PRIVATE_OTHER', changeReason: '' }, expectErrors: ['changeReason'] },
       { input: { permission: 'PRIVATE_OTHER', changeReason: 'aaaaaaaaaa' } },

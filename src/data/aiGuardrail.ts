@@ -107,7 +107,7 @@ export const aiGuardrailRules: BusinessRule[] = [
     priority: 100,
     when: { any: [{ not: { field: 'requiresMultiSource', op: 'truthy' } }, { field: 'minSignals', op: 'gte', value: 2 }] },
     field: 'minSignals',
-    message: 'Multi-source checks need at least 2 signals (BR-004)',
+    message: 'Multi-source checks need at least 2 signals',
     tests: [
       { input: { requiresMultiSource: true, minSignals: 1 }, expectErrors: ['minSignals'] },
       { input: { requiresMultiSource: true, minSignals: 2 } },

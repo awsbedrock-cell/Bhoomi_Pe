@@ -7,6 +7,7 @@ import { appendFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pages } from '@shared/pages'
 import { setDevice } from '@shared/lib/device'
+import { setLanguage } from '@shared/lib/i18n'
 import { setNavigator } from '@shared/lib/nav'
 import { persist } from '@shared/lib/persist'
 import { routesFor, visitors } from '@shared/testing/visit'
@@ -27,7 +28,7 @@ export function watch(): void {
   beforeEach(() => {
     errors.length = 0
     vi.spyOn(console, 'error').mockImplementation((...a) => { const said = a.map(String).join(' ').slice(0, 300); if (!/not wrapped in act/.test(said)) errors.push(said) })
-    setDevice({ copy: async () => { outside += 1; return true }, open: () => { outside += 1 }, save: () => { outside += 1 }, pickPhoto: async () => { outside += 1; return null }, origin: () => 'https://test', google: async () => { outside += 1; return '' } })
+    setDevice({ copy: async () => { outside += 1; return true }, open: () => { outside += 1 }, save: () => { outside += 1 }, pickPhoto: async () => { outside += 1; return null }, pickVideo: async () => { outside += 1; return null }, origin: () => 'https://test', google: async () => { outside += 1; return '' } })
     setNavigator({ go: (to) => { went.push(to) }, replace: (to) => { went.push(to) }, back: (to) => { went.push(to) } })
   })
   afterEach(cleanup)
@@ -153,6 +154,27 @@ export function pressEvery({ mount }: Walk, i = 0, of = 1): void {
         expect(dead, 'buttons that do nothing').toEqual([])
         expect([...new Set(errors)], page.id).toEqual([])
       }, 4 * MINUTE)
+    }
+  })
+}
+
+/** Another language changes the words of the open page at once, without opening it again. */
+export function speakEvery({ mount }: Walk, i = 0, of = 1): void {
+  describe(`every page speaks Hindi and Odia (${i + 1}/${of})`, () => {
+    for (const page of part(i, of)) {
+      it(page.id, () => {
+        const persona = visitors(page).find((p) => { signInPersona(p); return routesFor(page).length > 0 })
+        signInPersona(persona ?? 'per-guest')
+        const root = mount(page, routesFor(page)[0])
+        const words = () => document.body.textContent ?? ''
+        expect(root).toBeTruthy()
+        act(() => setLanguage('HI'))
+        expect(words(), `${page.id} in Hindi`).toMatch(/[\u0900-\u097F]{3}/)
+        act(() => setLanguage('OD'))
+        expect(words(), `${page.id} in Odia`).toMatch(/[\u0B00-\u0B7F]{3}/)
+        expect(words(), page.id).not.toMatch(rawOf(page))
+        act(() => setLanguage('EN'))
+      }, MINUTE)
     }
   })
 }

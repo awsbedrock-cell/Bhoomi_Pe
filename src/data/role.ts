@@ -67,7 +67,7 @@ export const roleMeta: EntityMeta = {
 }
 
 export const roles: Role[] = [
-  { id: 'rol-guest', roleKey: 'GUEST', label: 'Guest', kind: 'CUSTOMER', usedIn: 'Browsing and opening property pages without an account (PD-005)', adminLevel: false, isAdminLevel: false },
+  { id: 'rol-guest', roleKey: 'GUEST', label: 'Guest', kind: 'CUSTOMER', usedIn: 'Browsing and opening property pages without an account', adminLevel: false, isAdminLevel: false },
   { id: 'rol-buyer', roleKey: 'BUYER', label: 'Buyer', kind: 'CUSTOMER', usedIn: 'Search, property pages, request hub, saves, bookings', adminLevel: false, isAdminLevel: true },
   { id: 'rol-seller', roleKey: 'SELLER', label: 'Seller / Landowner', kind: 'CUSTOMER', usedIn: 'Seller onboarding, listing submission, status, documents, demand', adminLevel: false, isAdminLevel: false },
   { id: 'rol-broker', roleKey: 'BROKER', label: 'Broker', kind: 'CUSTOMER', usedIn: 'Broker onboarding, claims, deals, payouts, share cards', adminLevel: false, isAdminLevel: true },

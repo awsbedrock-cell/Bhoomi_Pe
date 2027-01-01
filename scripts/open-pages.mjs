@@ -1,37 +1,30 @@
 /**
  * Opens every page and every part of a built app in a real browser, at every width, and writes what it saw.
- *   node scripts/open-pages.mjs --target web|mobile --addresses <file> --out <results.json> [--part 1/3] [--shots <folder>] [--only id,id]
+ *   node scripts/open-pages.mjs --target web|mobile|desktop --addresses <file> --out <results.json> [--part 1/3] [--shots <folder>] [--only id,id]
  * A page counts only when it shows its own content, one title, no page error, no broken picture, nothing wider than the screen
  * and nothing raw. On the phone every target for the thumb is at least 44 px high or wide.
  */
-import { createServer } from 'node:http'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { extname, join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { serve } from './serve.mjs'
 
 const arg = (name, fallback = '') => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : fallback }
 const target = arg('target', 'web')
 const root = fileURLToPath(new URL('..', import.meta.url))
-const { chromium } = createRequire(join(root, `apps/${target}/package.json`))('playwright')
-const WIDTHS = { web: [360, 768, 1280], mobile: [360, 768] }[target]
+const { chromium, _electron } = createRequire(join(root, `apps/${target}/package.json`))('playwright')
+const WIDTHS = { web: [360, 768, 1280], mobile: [360, 768], desktop: [1024, 1440] }[target]
 const dist = join(root, `apps/${target}/dist`)
 const [part, parts] = arg('part', '1/1').split('/').map(Number)
 const shots = arg('shots')
 const only = arg('only').split(',').filter(Boolean)
 if (shots) mkdirSync(shots, { recursive: true })
 
-const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.ttf': 'font/ttf', '.woff2': 'font/woff2' }
-const server = createServer((req, res) => {
-  const url = decodeURIComponent((req.url ?? '/').split('?')[0])
-  let file = join(dist, url)
-  if (url.endsWith('/') || !existsSync(file) || !extname(file)) file = join(dist, 'index.html')
-  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'max-age=600' })
-  res.end(readFileSync(file))
-})
-await new Promise((r) => server.listen(0, r))
-const base = `http://localhost:${server.address().port}`
-const link = (at) => (target === 'web' ? `${base}/#${at}` : `${base}${at}`)
+const site = target === 'desktop' ? null : await serve(dist)
+const base = site?.base
+const link = (at) => (target !== 'mobile' ? `${base}/#${at}` : `${base}${at}`)
 
 const addresses = JSON.parse(readFileSync(arg('addresses'), 'utf8'))
 const names = Object.keys(JSON.parse(readFileSync(join(root, 'business/contract.json'), 'utf8')).components)
@@ -68,28 +61,53 @@ const look = ({ job, phone }) => {
   return bad
 }
 
-const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {})
+const browser = target === 'desktop' ? null : await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {})
 const results = { pages: {}, components: {} }
 const problems = []
 const work = [...jobs]
+/** The desktop app: one window for each width, used again for page after page. */
+async function desktopWindow(width) {
+  const dir = mkdtempSync(join(tmpdir(), 'open-'))
+  const app = await _electron.launch({ cwd: join(root, 'apps/desktop'), args: ['.', '--no-sandbox', `--user-data-dir=${dir}`], env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: '1' } })
+  const page = await app.firstWindow()
+  // Nothing is really opened in the browser of this computer.
+  await app.evaluate(({ shell }) => { shell.openExternal = async () => undefined })
+  await app.evaluate(({ BrowserWindow }, w) => { const win = BrowserWindow.getAllWindows()[0]; win.setMinimumSize(300, 300); win.setContentSize(w, 860) }, width)
+  await page.waitForSelector('main')
+  const size = await page.evaluate(() => innerWidth)
+  if (size !== width) throw new Error(`the window is ${size} wide, not ${width}`)
+  return { page, home: page.url().split('#')[0], close: async () => { await app.close(); try { rmSync(dir, { recursive: true, force: true }) } catch { /* Windows may still hold a file */ } } }
+}
 async function worker() {
   const contexts = new Map()
+  const windows = new Map()
   for (let job = work.shift(); job; job = work.shift()) {
     const key = `${job.width}`
-    if (!contexts.has(key)) contexts.set(key, await browser.newContext({ viewport: { width: job.width, height: job.width < 700 ? 780 : 900 }, ...(target === 'mobile' ? { hasTouch: true } : {}) }))
-    const page = await contexts.get(key).newPage()
+    if (target === 'desktop' && !windows.has(key)) windows.set(key, await desktopWindow(job.width))
+    const win = windows.get(key)
+    if (!win && !contexts.has(key)) contexts.set(key, await browser.newContext({ viewport: { width: job.width, height: job.width < 700 ? 780 : 900 }, ...(target === 'mobile' ? { hasTouch: true } : {}) }))
+    const page = win ? win.page : await contexts.get(key).newPage()
+    if (win) page.removeAllListeners('pageerror').removeAllListeners('console')
     const bad = []
     page.on('pageerror', (e) => bad.push(`error: ${e.message.slice(0, 160)}`))
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) bad.push(`console: ${m.text().slice(0, 160)}`) })
-    await page.addInitScript((personaId) => {
+    const signIn = (personaId) => {
       if (sessionStorage.getItem('set')) return
       localStorage.clear()
       localStorage.setItem('app:session', JSON.stringify({ personaId, dark: false, guestSessionId: 'gs-check', signedInAccountId: '', signedInAt: new Date().toISOString() }))
       sessionStorage.setItem('set', '1')
-    }, job.persona)
+    }
+    if (!win) await page.addInitScript(signIn, job.persona)
     try {
-      await page.goto(link(job.at), { waitUntil: 'load' })
-      const mark = target === 'web' ? (job.kind === 'page' ? `[data-page="${job.id}"] main` : `[data-component="${job.name}"]`) : `[data-testid="${job.kind === 'page' ? `page-${job.id}` : `component-${job.name}`}"]`
+      if (win) {
+        // The window is made ready on a page without data, then the app starts again at the address.
+        await page.evaluate(() => sessionStorage.clear())
+        await page.evaluate(signIn, job.persona)
+        await page.evaluate((at) => { location.hash = at }, job.at)
+        await page.evaluate(signIn, job.persona)
+        await page.reload({ waitUntil: 'load' })
+      } else await page.goto(link(job.at), { waitUntil: 'load' })
+      const mark = target !== 'mobile' ? (job.kind === 'page' ? `[data-page="${job.id}"] main` : `[data-component="${job.name}"]`) : `[data-testid="${job.kind === 'page' ? `page-${job.id}` : `component-${job.name}`}"]`
       await page.waitForSelector(mark, { timeout: 15000, state: 'attached' })
       await page.evaluate(() => Promise.race([Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete || i.loading === 'lazy' ? 0 : new Promise((r) => { i.onload = i.onerror = r })))]), new Promise((r) => setTimeout(r, 4000))]))
       await page.waitForTimeout(60)
@@ -99,12 +117,13 @@ async function worker() {
     if (bad.length) problems.push(`${job.id} at ${job.width} (${job.persona} ${job.at}): ${[...new Set(bad)].join(' | ')}`)
     else if (job.kind === 'page') (results.pages[job.id] ??= {})[job.width] = true
     else results.components[job.name] = true
-    await page.close()
+    if (!win) await page.close()
   }
+  for (const w of windows.values()) await w.close()
 }
 await Promise.all(Array.from({ length: Number(arg('tabs', '4')) }, worker))
-await browser.close()
-server.close()
+await browser?.close()
+site?.close()
 writeFileSync(arg('out', join(root, `opened-${target}.json`)), JSON.stringify(results))
 for (const p of problems.sort()) console.log(`FAIL ${p}`)
 console.log(`${target} ${part}/${parts}: ${jobs.length - problems.length} of ${jobs.length} opened well`)

@@ -246,7 +246,7 @@ export const db = {
       return { ok: false, fieldErrors: {}, errors: ['You do not have permission to do this — the attempt was recorded.'] }
     }
     if (ownsRecord(actor, current)) {
-      commit(withAudit(state, audit(actor, `${key}.${action}`, key, id, 'BLOCKED', 'Staff cannot act on their own records (User Onboarding PD-011)', from)))
+      commit(withAudit(state, audit(actor, `${key}.${action}`, key, id, 'BLOCKED', 'Staff cannot act on their own records', from)))
       return { ok: false, fieldErrors: {}, errors: [CONFLICT_MESSAGE] }
     }
     // `_actor*` keys let guards and set-rules see who is acting (e.g. appeal reviewer ≠ decider); they are never stored.

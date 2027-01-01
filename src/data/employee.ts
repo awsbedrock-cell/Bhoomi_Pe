@@ -170,7 +170,7 @@ export const employeeRules: BusinessRule[] = [
     priority: 100,
     when: { any: [{ not: { field: 'employeeType', op: 'eq', value: 'EXTERNAL_FIELD_AGENT' } }, { all: [{ field: 'mobile', op: 'notEmpty' }, { field: 'role', op: 'eq', value: 'FIELD_AGENT' }] }] },
     field: 'mobile',
-    message: 'External field agents sign in with phone and OTP and can only hold the Field Agent role (PD-014)',
+    message: 'External field agents sign in with phone and OTP and can only hold the Field Agent role',
     tests: [
       { input: { employeeType: 'EXTERNAL_FIELD_AGENT', mobile: '', role: 'FIELD_AGENT' }, expectErrors: ['mobile'] },
       { input: { employeeType: 'EXTERNAL_FIELD_AGENT', mobile: 'x', role: 'FIELD_AGENT' } },

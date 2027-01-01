@@ -72,7 +72,7 @@ export const completionItemRules: BusinessRule[] = [
     priority: 100,
     when: { any: [{ not: { field: 'key', op: 'eq', value: 'ROR' } }, { field: 'points', op: 'gt', value: 0 }] },
     field: 'points',
-    message: 'The ROR is required to go live, so it must carry points (PD-006)',
+    message: 'The ROR is required to go live, so it must carry points',
     tests: [
       { input: { key: 'ROR', points: 0 }, expectErrors: ['points'] },
       { input: { key: 'ROR', points: 1 } },

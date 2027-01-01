@@ -137,7 +137,7 @@ export const boundaryGeometryRules: BusinessRule[] = [
     priority: 100,
     when: { any: [{ not: { field: 'documentMapUnclear', op: 'truthy' } }, { all: [{ field: 'confidenceLevel', op: 'in', value: ['NOT_AVAILABLE', 'APPROXIMATE'] }, { field: 'displayApproved', op: 'falsy' }] }] },
     field: 'confidenceLevel',
-    message: 'An unclear document map cannot raise confidence: keep the lowest confidence, show no boundary, request a field check (FR-006)',
+    message: 'An unclear document map cannot raise confidence: keep the lowest confidence, show no boundary, request a field check',
     tests: [
       { input: { documentMapUnclear: true, confidenceLevel: '_OTHER', displayApproved: false }, expectErrors: ['confidenceLevel'] },
       { input: { documentMapUnclear: true, confidenceLevel: 'NOT_AVAILABLE', displayApproved: false } },
@@ -151,7 +151,7 @@ export const boundaryGeometryRules: BusinessRule[] = [
     priority: 100,
     when: { any: [{ not: { field: 'displayApproved', op: 'truthy' } }, { field: 'confidenceLevel', op: 'in', value: ['SUBMITTED', 'FIELD_CHECKED', 'DOCUMENT_MATCHED'] }] },
     field: 'confidenceLevel',
-    message: 'A boundary can be shown to buyers only at SUBMITTED confidence or better (BR-002)',
+    message: 'A boundary can be shown to buyers only at SUBMITTED confidence or better',
     tests: [
       { input: { displayApproved: true, confidenceLevel: '_OTHER' }, expectErrors: ['confidenceLevel'] },
       { input: { displayApproved: true, confidenceLevel: 'SUBMITTED' } },

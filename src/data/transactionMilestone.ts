@@ -68,9 +68,9 @@ export const transactionMilestoneSpec: EntitySpec = {
 
 const STAFF = ['SUPPORT', 'ADMIN'] as const
 const stepGuards = [
-  { field: 'note', op: 'minLength', value: 10, message: 'Every stage change needs a note of at least 10 characters (BR-001)' },
-  { field: 'nextAction', op: 'minLength', value: 3, message: 'Every stage change needs a next action (BR-001)' },
-  { field: 'nextActionOwner', op: 'minLength', value: 2, message: 'Name the owner of the next action (BR-001)' },
+  { field: 'note', op: 'minLength', value: 10, message: 'Every stage change needs a note of at least 10 characters' },
+  { field: 'nextAction', op: 'minLength', value: 3, message: 'Every stage change needs a next action' },
+  { field: 'nextActionOwner', op: 'minLength', value: 2, message: 'Name the owner of the next action' },
 ] as const
 const stepInputs = ['note', 'nextAction', 'nextActionOwner'] as const
 const stamp = { updatedAt: { now: true } } as const
@@ -113,12 +113,12 @@ export const transactionMilestoneMeta: EntityMeta = {
     { action: 'negotiate', label: 'Start negotiation', from: ['INTERESTED', 'SITE_VISIT_DONE', 'BOOKING_INITIATED'], to: 'NEGOTIATION', actors: STAFF, inputs: stepInputs, guards: stepGuards, set: stamp, prdRef: 'Milestone §17 (step-back from booking allowed)' },
     { action: 'initiate_booking', label: 'Initiate booking', from: ['NEGOTIATION'], to: 'BOOKING_INITIATED', actors: STAFF, inputs: stepInputs, guards: [
       ...stepGuards,
-      { field: 'agreedPriceInr', op: 'truthy', message: 'Record the agreed price first — the listing’s broker or owner records it after negotiating offline (PD-006)' },
-      { field: 'priceDisputed', op: 'falsy', message: 'The buyer disputed the recorded price. Support must check it before the deal moves on (PD-006)' },
-      { field: 'documentGate', op: 'neq', value: 'FAIL', message: 'The document check failed. An Admin can override it with a reason (PD-002)' },
-      { field: 'disputeGate', op: 'neq', value: 'FAIL', message: 'The dispute check failed. An Admin can override it with a reason (PD-002)' },
+      { field: 'agreedPriceInr', op: 'truthy', message: 'Record the agreed price first — the listing’s broker or owner records it after negotiating offline' },
+      { field: 'priceDisputed', op: 'falsy', message: 'The buyer disputed the recorded price. Support must check it before the deal moves on' },
+      { field: 'documentGate', op: 'neq', value: 'FAIL', message: 'The document check failed. An Admin can override it with a reason' },
+      { field: 'disputeGate', op: 'neq', value: 'FAIL', message: 'The dispute check failed. An Admin can override it with a reason' },
     ], set: stamp, tone: 'primary', prdRef: 'Milestone FR-003, BR-003 automated gate checks' },
-    { action: 'agreement', label: 'Sale agreement signed', from: ['BOOKING_INITIATED'], to: 'AGREEMENT', actors: STAFF, inputs: stepInputs, guards: [...stepGuards, { field: 'ownerKycStatus', op: 'eq', value: 'CAPTURED', message: 'Record the owner’s KYC for this deal before the agreement (PD-005)' }], set: stamp, prdRef: 'Milestone PD-001' },
+    { action: 'agreement', label: 'Sale agreement signed', from: ['BOOKING_INITIATED'], to: 'AGREEMENT', actors: STAFF, inputs: stepInputs, guards: [...stepGuards, { field: 'ownerKycStatus', op: 'eq', value: 'CAPTURED', message: 'Record the owner’s KYC for this deal before the agreement' }], set: stamp, prdRef: 'Milestone PD-001' },
     { action: 'capture_owner_kyc', label: 'Record owner KYC for this deal', from: ['BOOKING_INITIATED', 'AGREEMENT'], to: { field: 'stage' }, actors: ['ADMIN', 'FINANCE', 'LEGAL_RISK'], inputs: ['ownerKycRef'], guards: [{ field: 'ownerKycRef', op: 'minLength', value: 4, message: 'Enter the masked KYC reference (e.g. XXXX-XXXX-1180)' }], set: { ownerKycStatus: { literal: 'CAPTURED' }, ...stamp }, prdRef: 'Milestone PD-005 — owner KYC is taken again at booking, kept with the deal, never shown to buyer or broker' },
     { action: 'resolve_price_dispute', label: 'Price checked — clear the dispute', from: ['NEGOTIATION', 'BOOKING_INITIATED'], to: { field: 'stage' }, actors: STAFF, inputs: ['note'], guards: [{ field: 'note', op: 'minLength', value: 10, message: 'Note what was checked (10+ characters)' }], set: { priceDisputed: { literal: false }, ...stamp }, prdRef: 'Milestone PD-006 (support checks a disputed price)' },
     { action: 'registered', label: 'Registration done', from: ['AGREEMENT'], to: 'REGISTERED', actors: STAFF, inputs: stepInputs, guards: stepGuards, set: stamp, prdRef: 'Milestone §17' },

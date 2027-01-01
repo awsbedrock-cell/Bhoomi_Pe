@@ -109,7 +109,7 @@ export const paidServiceOrderMeta: EntityMeta = {
     { key: 'updatedAt', input: 'datetime', locked: true },
   ],
   transitions: [
-    { action: 'pay', label: 'Accept terms & pay', from: ['AWAITING_PAYMENT'], to: 'PENDING_PERMISSION', actors: ['BUYER', 'SELLER', 'BROKER'], inputs: ['termsAccepted'], guards: [{ field: 'termsAccepted', op: 'truthy', message: 'Accept the fee and terms before paying (FR-001)' }], set: { paymentBasis: { literal: 'PAID' }, paidAt: { now: true } }, effects: [
+    { action: 'pay', label: 'Accept terms & pay', from: ['AWAITING_PAYMENT'], to: 'PENDING_PERMISSION', actors: ['BUYER', 'SELLER', 'BROKER'], inputs: ['termsAccepted'], guards: [{ field: 'termsAccepted', op: 'truthy', message: 'Accept the fee and terms before paying' }], set: { paymentBasis: { literal: 'PAID' }, paidAt: { now: true } }, effects: [
       { kind: 'update', entity: 'documentAccessRequest', foreignKey: 'paidServiceOrderId', where: [{ field: 'status', op: 'eq', value: 'PENDING_PAYMENT' }], values: { status: { literal: 'UNDER_REVIEW' } } },
     ], tone: 'primary', prdRef: 'Paid Services FR-001, FR-002, FR-003 (demo gateway: success)' },
     { action: 'payment_success', label: 'Payment succeeded', from: ['AWAITING_PAYMENT'], to: 'PENDING_PERMISSION', actors: ['SYSTEM', 'FINANCE'], guards: [{ field: 'termsAccepted', op: 'truthy', message: 'The buyer must accept the terms before paying' }], set: { paymentBasis: { literal: 'PAID' }, paidAt: { now: true } }, prdRef: 'Paid Services §17' },
@@ -152,7 +152,7 @@ export const paidServiceOrderRules: BusinessRule[] = [
     priority: 100,
     when: { any: [{ not: { field: 'status', op: 'in', value: ['READY_TO_DELIVER', 'DELIVERED'] } }, { field: 'paymentBasis', op: 'in', value: ['PAID', 'WAIVED'] }] },
     field: 'paymentBasis',
-    message: 'Ready to Deliver needs a successful or waived payment (FR-004)',
+    message: 'Ready to Deliver needs a successful or waived payment',
     tests: [
       { input: { status: 'READY_TO_DELIVER', paymentBasis: '_OTHER' }, expectErrors: ['paymentBasis'] },
       { input: { status: 'READY_TO_DELIVER', paymentBasis: 'PAID' } },
