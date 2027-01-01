@@ -4,8 +4,8 @@
       "version": "0.3.0",
       "apps": {
         "web": {
-          "status": "in-progress",
-          "siteCommit": "b19c8c47bc5754a83da24e80ffc8c1c259fa5d43",
+          "status": "in-verification",
+          "siteCommit": "9ed5705e8a7ad2eae1df9147bff65beea43f488a",
           "businessCommit": null,
           "skill": "2.5.0",
           "on": "2027-01-01",
@@ -50,8 +50,8 @@
           }
         },
         "mobile": {
-          "status": "in-progress",
-          "siteCommit": "b19c8c47bc5754a83da24e80ffc8c1c259fa5d43",
+          "status": "in-verification",
+          "siteCommit": "9ed5705e8a7ad2eae1df9147bff65beea43f488a",
           "businessCommit": null,
           "skill": "2.5.0",
           "on": "2027-01-01",
@@ -96,8 +96,8 @@
           }
         },
         "desktop": {
-          "status": "in-progress",
-          "siteCommit": "b19c8c47bc5754a83da24e80ffc8c1c259fa5d43",
+          "status": "in-verification",
+          "siteCommit": "9ed5705e8a7ad2eae1df9147bff65beea43f488a",
           "businessCommit": null,
           "skill": "2.5.0",
           "on": "2027-01-01",
