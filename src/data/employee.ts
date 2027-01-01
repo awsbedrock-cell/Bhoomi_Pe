@@ -50,7 +50,7 @@ export const employeeSpec: EntitySpec = {
   deactivationReason: { label: 'Deactivation reason', max: 500 },
   company: { label: 'Company', max: 120 },
   area: { label: 'Area', max: 120 },
-  idProof: { label: 'ID proof reference', max: 60 },
+  idProof: { label: 'ID proof reference' },
   userId: { label: "User" },
   roleId: { label: "Role" },
   source: { label: "Source" },

@@ -12,7 +12,13 @@
         "entity": "account",
         "props": {
           "text": "You use BhoomiPe in more than one way. You can change this any time.",
-          "back": false
+          "back": false,
+          "actions": [
+            {
+              "label": "Use it in another way too",
+              "to": "/account/journeys"
+            }
+          ]
         }
       }
     ],

@@ -41,7 +41,7 @@ export default function EntityTable(p: BlockProps) {
           <Pressable testID={`row-${l.id}`} role={l.to ? 'link' : undefined} disabled={!l.to} onPress={() => nav.go(l.to)} className="min-h-[44px] gap-s2">
             <View className="flex-row items-center gap-s2"><Text className="flex-1 text-base font-bold text-content">{l.title}</Text>{l.to ? <Icon name="forward" size={18} color="contentSubtle" /> : null}</View>
             <View className="flex-row flex-wrap gap-s2">{l.status ? <Badge {...l.status} /> : null}{l.flags.map((f) => <Badge key={f} text={f} tone="warning" />)}</View>
-            {l.cells.filter((x) => x.value !== '—' && x.value !== l.title).slice(0, 4).map((x) => <View key={x.key} className="flex-row justify-between gap-s3"><Text className={SMALL}>{x.label}</Text><Text numberOfLines={2} className="shrink text-right text-sm font-semibold text-content">{x.value}</Text></View>)}
+            {l.cells.filter((x) => x.value !== '—' && x.value !== l.title).slice(0, 6).map((x) => <View key={x.key} className="flex-row justify-between gap-s3"><Text className={SMALL}>{x.label}</Text><Text numberOfLines={2} className="shrink text-right text-sm font-semibold text-content">{x.value}</Text></View>)}
           </Pressable>
           {v.rowSteps(l).map((s) => <Button key={s.key} name={s.key} tone={s.tone === 'danger' ? 'danger' : 'ghost'} label={s.label} onPress={() => v.actions.start(s)} />)}
         </View>

@@ -84,7 +84,6 @@
         "entity": "paidServiceOrder",
         "param": "id",
         "props": {
-          "steps": false,
           "none": "We tell you when something changes.",
           "actions": [
             {
@@ -103,6 +102,9 @@
               "label": "Ask about this payment",
               "to": "/contact"
             }
+          ],
+          "only": [
+            "cancel"
           ]
         }
       },

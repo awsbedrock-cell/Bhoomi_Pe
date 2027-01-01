@@ -11,6 +11,7 @@ export default function ListingCards(p: BlockProps) {
   return (
     <section className="space-y-s4">
       {v.title || v.count ? <div className="flex flex-wrap items-baseline justify-between gap-s2">{v.title ? <h2 className="font-display text-xl font-bold text-content">{v.title}</h2> : null}<p className="text-sm text-content-subtle">{v.count}</p></div> : null}
+      {v.problem ? <p role="alert" className="rounded-md bg-danger-soft p-s3 text-sm font-bold text-danger">{v.problem}</p> : null}
       {v.cards.length ? (
         <ul className="grid gap-s4 sm:grid-cols-2 xl:grid-cols-3">
           {v.cards.map((c) => (

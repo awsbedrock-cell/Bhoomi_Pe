@@ -63,7 +63,7 @@ export function recordSteps(entity: string, row: Row, ctx: Ctx, only?: readonly 
     .map((x) => {
       const fields = [...fieldsFor(entity, x.inputs ?? []).map((f) => ({ ...fitting(f, entity, row), ...(allowed(f, x.guards).options !== f.options ? allowed(f, x.guards) : {}), required: (x.guards ?? []).some((g) => g.field === f.key && ['truthy', 'minLength'].includes(g.op)) })), ...(x.ask ?? []).map(askField)]
       return {
-        key: x.action, label: t(x.label), tone: x.tone === 'danger' ? 'danger' as const : 'primary' as const, fields, start: startFrom(fields, row), confirm: !fields.length && x.tone === 'danger' ? t('{label}: are you sure?', { label: t(x.label) }) : '',
+        key: x.action, label: t(x.label), tone: x.tone === 'danger' ? 'danger' as const : 'primary' as const, fields, start: { ...startFrom(fields, row), ...(entity === 'account' && x.action.includes('recover') ? { mobile: row.recoveryNewMobile, recoveryReason: '' } : {}) }, confirm: !fields.length && x.tone === 'danger' ? t('{label}: are you sure?', { label: t(x.label) }) : '',
         run: (values: Values): Outcome => {
           const r = takeStep(entity as never, row.id, x.action, values, currentActor())
           return r.ok ? { ok: true, id: row.id, message: t('{label}: done.', { label: t(x.label) }) } : { ok: false, errors: r.errors, fieldErrors: r.fieldErrors }

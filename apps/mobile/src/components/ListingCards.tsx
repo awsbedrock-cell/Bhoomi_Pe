@@ -15,6 +15,7 @@ export default function ListingCards(p: BlockProps) {
   return (
     <View className="gap-s4">
       {v.title || v.count ? <View className="flex-row items-end justify-between gap-s3">{v.title ? <Text accessibilityRole="header" className={`${H2} flex-1`}>{v.title}</Text> : null}<Text className={SMALL}>{v.count}</Text></View> : null}
+      {v.problem ? <Text accessibilityRole="alert" className="rounded-md bg-danger-soft p-s3 text-sm font-semibold text-danger">{v.problem}</Text> : null}
       {v.cards.map((c) => (
         <View key={c.id} className="overflow-hidden rounded-lg border border-border bg-surface-raised">
           <Pressable testID={`listing-${c.id}`} role="link" accessibilityLabel={`${c.title}. ${c.price}`} onPress={() => v.open(c)}>

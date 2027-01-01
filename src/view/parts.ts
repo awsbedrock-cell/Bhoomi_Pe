@@ -39,11 +39,13 @@ export function useHeader(p: BlockProps) {
   const ctx = ctxOf(p)
   const row = p.row
   const logged = useRef('')
+  const buyerShare = ctx.params.shareId ? api.get('buyerShareEvent', s(ctx.params.shareId)) : undefined
   const at = JSON.stringify(ctx.params)
   useEffect(() => {
     if (logged.current === at) return
     logged.current = at
     if (p.alsoLog && ctx.params.shared_by === 'buyer') api.create('buyerShareClickEvent', { listingId: ctx.params.id, sessionId: ctx.user.sessionId, clickedAt: nowIso() })
+    if (buyerShare) api.create('buyerShareClickEvent', { listingId: buyerShare.listingId, sessionId: ctx.user.sessionId, clickedAt: nowIso() })
     if (!p.log) return
     const values = Object.fromEntries(Object.entries(p.log as Values).map(([k, v]) => [k, v === 'now' ? nowIso() : typeof v === 'string' ? linkFrom(v, row, ctx) : v]))
     if (Object.values(values).some((v) => v === '')) return
@@ -53,14 +55,17 @@ export function useHeader(p: BlockProps) {
   const step = p.stepTitles ? (p.stepTitles as Record<string, string>)[ctx.params.step] : undefined
   const share = p.sharedWords ? db.get('brokerShareEvent', s(ctx.params.shareId)) : undefined
   const words = share?.messageStatus === 'SENT' ? s(share.personalMessage) : ''
-  const names = (p.progress as string[] | undefined) ?? []
+  const names = ctx.params.for ? [] : (p.progress as string[] | undefined) ?? []
+  // The land of this page can be kept from its own head.
+  const land = p.save && !ctx.user.isStaff ? api.get('listing', s(ctx.params.id)) : undefined
+  const kept = land && db.all('savedListing').some((x) => x.listingId === land.id && !x.deletedAt && (ctx.user.id ? x.buyerId === ctx.user.id : x.sessionId === ctx.user.sessionId))
   const where = names.indexOf(ctx.params.step ?? s(p.at))
   return {
     title: step ? t(step) : fillFrom(p.title ?? ctx.page.title, p.entity, row, ctx), text: [words ? t('{name} writes: “{words}”', { name: s(db.get('broker', s(share?.brokerId))?.name), words }) : '', p.text ? fillFrom(p.text, p.entity, row, ctx) : ''].filter(Boolean).join(' '), eyebrow: p.eyebrow ? fillFrom(p.eyebrow, p.entity, row, ctx) : '',
     status: row && p.status && p.entity ? statusOf(p.entity, row) : null,
     back: p.back === false ? null : ctx.page.parent ? () => nav.back(linkFrom(s(ctx.page.parent).replace(/:(\w+)/g, '{ctx.params.$1}'), row, ctx)) : null,
     language: p.language === true, progress: names.length && where >= 0 ? { at: where + 1, of: names.length } : null,
-    actions: useSteps(((p.actions as Action[] | undefined) ?? []).map((a, i) => pageStep(a, { entity: p.entity, row, ctx }, `head${i}`))),
+    actions: useSteps([...((p.actions as Action[] | undefined) ?? []).map((a, i) => pageStep(a, { entity: p.entity, row, ctx }, `head${i}`)), land ? pageStep({ label: kept ? 'Remove from saved' : 'Save this land', icon: 'heart', do: 'toggleSave' }, { entity: 'listing', row: land, ctx }, 'save') : null]),
     hidden: !holds(p),
   }
 }
@@ -135,7 +140,7 @@ export function useQuestion(p: BlockProps) {
         if (o.ok && o.to) nav.go(o.to)
       })
     },
-    links: useSteps(((p.actions as Action[] | undefined) ?? []).map((a, i) => pageStep(a, { entity: p.entity, row, ctx }, `q${i}`))),
+    links: useSteps(((p.actions as Action[] | undefined) ?? []).map((a, i) => pageStep(a.do === 'landKeep' ? { ...a, set: form.values } : a, { entity: p.entity, row, ctx }, `q${i}`))),
   }
 }
 
@@ -144,7 +149,10 @@ const clockText = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).p
 /** OtpCheck: `from` says where the number is: the sign-up, a draft, or the person's own account. Shows once the code is sent. */
 export function useOtpCheck(p: BlockProps) {
   const ctx = ctxOf(p)
-  const from = s(p.from || 'signup')
+  // A guest who asked for help proves the number on the same page, and comes back to the land.
+  const asking = p.from === 'signup' && ctx.params.for === 'ask'
+  const from = asking ? 'ask' : s(p.from || 'signup')
+  const next = asking ? 'confirmNumber' : s(p.do)
   const signup = useSignup()
   const draft = useSaved(from)
   const mobile = from === 'signup' ? signup.mobile : from === 'own' ? ctx.user.mobile : from === 'packet' ? `packet-${ctx.params.id}` : s(draft.mobile)
@@ -169,7 +177,7 @@ export function useOtpCheck(p: BlockProps) {
     if (o.to) nav.go(o.to)
   }
   return {
-    hidden: !mobile || (from !== 'signup' && from !== 'own' && from !== 'packet' && !sent && !error) || !holds(p), missing: from === 'signup' && !mobile ? { text: t('Enter your mobile number first.'), go: () => nav.replace('/signup/phone') } : null,
+    hidden: !mobile || (from !== 'signup' && from !== 'ask' && from !== 'own' && from !== 'packet' && !sent && !error) || !holds(p), missing: (from === 'signup' || asking) && !mobile ? { text: t('Enter your mobile number first.'), go: () => nav.replace('/signup/phone') } : null,
     title: t(p.title ?? 'Enter the 6-digit code'), to: from === 'packet' ? t('BhoomiPe gave you this code by phone or message.') : from === 'aadhaar' ? t('Sent to the phone linked with your Aadhaar.') : t('Sent to +91 {mobile}', { mobile }),
     sent, code, error, notice, locked: view.locked ? t('Too many wrong tries. Try again in {n} minutes, or get the code by phone call.', { n: view.lockMinutesLeft }) : '',
     left: from === 'packet' ? '' : view.expired ? t('This code is too old. Ask for a new one.') : view.secondsLeft ? t('The code works for {time} more', { time: clockText(view.secondsLeft) }) : '', demo: live ? '' : from === 'packet' ? t('Demo: use the code written in the packet of the staff page.') : t('Demo: any 6 digits work. 000000 is always wrong.'),
@@ -177,11 +185,11 @@ export function useOtpCheck(p: BlockProps) {
     setCode: (v: string) => { setCode(v.replace(/\D/g, '').slice(0, 6)); setError('') },
     change: from === 'signup' ? () => nav.back('/signup/phone') : null,
     check: () => {
-      if (from === 'packet') return act(s(p.do), { code })
-      if (live && code.length === 6) return void liveCheck(mobile, code).then((r) => { setCode(''); if (r.ok) act(s(p.do), { mobile, accountId: r.accountId }); else setError(r.error) })
+      if (from === 'packet') return act(next, { code })
+      if (live && code.length === 6) return void liveCheck(mobile, code).then((r) => { setCode(''); if (r.ok) act(next, { mobile, accountId: r.accountId }); else setError(r.error) })
       const r = verifyOtp(mobile, code)
       setCode('')
-      if (r.ok) return act(s(p.do), { mobile, accountId: r.accountId })
+      if (r.ok) return act(next, { mobile, accountId: r.accountId })
       if (r.reason === 'WRONG' && p.fail) return act(s(p.fail), {})
       setError(r.reason === 'FORMAT' ? t('Enter all 6 digits.') : r.reason === 'WRONG' ? t('That code is not right. {left} tries left.', { left: r.triesLeft }) : r.reason === 'EXPIRED' ? t('This code is too old. Ask for a new one.') : '')
     },
@@ -207,17 +215,17 @@ export function useRequest(p: BlockProps) {
   const steps = listing && listing.status === 'VERIFIED' && !user.isStaff && listing.submittedByUserId !== user.id ? AVAILABLE_ACTIONS.filter((a) => a.type !== 'DOCUMENT_ACCESS' || papers.length).map((a, i) =>
     user.isGuest && ['SITE_VISIT', 'DOCUMENT_ACCESS', 'BOOKING'].includes(a.type) ? pageStep({ label: a.label, icon: a.icon, do: 'signInFirst' }, { ctx }, a.type) : pageStep({ label: a.label, icon: a.icon, tone: i ? 'secondary' : 'primary', do: 'sendRequest', set: { actionType: a.type, listingId: listing.id, ...(a.type === 'DOCUMENT_ACCESS' ? { docId: papers[0].id } : {}) }, ask: [...extra[a.type], ...who, consent], to: user.isGuest ? '' : a.type === 'DOCUMENT_ACCESS' ? '/buyer/document-requests' : '/buyer/requests/{id}/sent' }, { row: undefined, ctx }, a.type)) : []
   const asked = useSaved('ask')
-  const confirm = user.isGuest && asked.leadId ? [pageStep({ label: 'Confirm my number with the code', icon: 'phone', tone: 'primary', do: 'confirmNumber', ask: [{ key: 'code', label: 'The 6-digit code we sent you', input: 'code', required: true }] }, { ctx }, 'confirm')] : []
+  const confirm = user.isGuest && asked.leadId ? [pageStep({ label: 'Confirm my number with the code', icon: 'phone', tone: 'primary', to: '/signup/otp?for=ask' }, { ctx }, 'confirm')] : []
   const change = p.changes ? p.rows.filter((r) => ['REQUESTED', 'PENDING_READINESS', 'SCHEDULED'].includes(s(r.status))).slice(0, 3).flatMap((r) => [
     pageStep({ label: `${t('Change the time')} · ${titleOf('siteVisit', r)}`, do: 'changeVisit', set: { kind: 'RESCHEDULE' }, ask: [{ key: 'preferredSlot', label: 'New day and time', input: 'datetime', required: true }, { key: 'reason', label: 'Reason', input: 'textarea' }] }, { row: r, ctx }, `move-${r.id}`),
     pageStep({ label: `${t('Cancel')} · ${titleOf('siteVisit', r)}`, tone: 'danger', do: 'changeVisit', set: { kind: 'CANCEL' }, ask: [{ key: 'reason', label: 'Reason', input: 'textarea', required: true }] }, { row: r, ctx }, `stop-${r.id}`),
   ]) : []
-  return { title: t(p.title ?? (change.length ? 'Change a visit' : 'Interested in this land?')), text: t(p.text ?? (change.length ? '' : listing && !papers.length && !user.isStaff ? 'You ask, we call. Your number is not shown to the seller. No papers can be asked for yet.' : 'You ask, we call. Your number is not shown to the seller.')), actions: useSteps(p.changes ? change : [...confirm, ...steps]), none: listing?.submittedByUserId === user.id && user.id ? t('This is your own listing.') : '', hidden: p.changes === true && !change.length }
+  return { title: t(p.title ?? (change.length ? 'Change a visit' : 'Interested in this land?')), text: asked.done && asked.done === listing?.id && !p.changes ? t('Thank you. Your number is confirmed.') : t(p.text ?? (change.length ? '' : listing && !papers.length && !user.isStaff ? 'You ask, we call. Your number is not shown to the seller. No papers can be asked for yet.' : 'You ask, we call. Your number is not shown to the seller.')), actions: useSteps(p.changes ? change : [...confirm, ...steps]), none: listing?.submittedByUserId === user.id && user.id ? t('This is your own listing.') : '', hidden: p.changes === true && !change.length }
 }
 export function useReport(p: BlockProps) {
   const ctx = ctxOf(p)
   const reasons = fieldsFor('complaint', ['reportReason'])[0].options ?? []
-  const id = s(p.entity === 'listing' ? p.row?.id : '') || s(ctx.params.id) || s(api.get('brokerShareEvent', s(ctx.params.shareId))?.listingId)
+  const id = s(p.entity === 'listing' ? p.row?.id : '') || s(ctx.params.id) || s((api.get('brokerShareEvent', s(ctx.params.shareId)) ?? api.get('buyerShareEvent', s(ctx.params.shareId)))?.listingId)
   // On the page of a land people sign in first; whoever got a link from somebody may report at once.
   const signIn = ctx.user.isGuest && !p.shared
   return useSteps([ctx.user.isStaff || !id ? null : signIn ? pageStep({ label: 'Report a problem', icon: 'shield', do: 'signInFirst' }, { ctx }, 'report') : pageStep({ label: 'Report a problem', icon: 'shield', do: 'report', set: { listingId: id }, ask: [{ key: 'reason', label: 'What is wrong?', input: 'choice', required: true, options: reasons }, { key: 'details', label: 'Tell us more (optional)', input: 'textarea', max: 1000 }] }, { ctx }, 'report')])
@@ -251,13 +259,14 @@ export function useShare(p: BlockProps) {
   })
   // The card follows the choice in the form, also before anything is sent.
   const shown = broker ? api.get('listing', s(form.values.listingId)) ?? l : l
-  const link = (id: string, share = '') => `${device.origin()}${share ? `/s/${share}` : `/listings/${id}?shared_by=buyer`}`
+  // Without a public address of the site (the apps get it when they are built) there is no link to send.
+  const link = (share: string) => (device.origin() ? `\n${device.origin()}/s/${share}` : '')
   const words = (x: Row, own = '') => [own, t('{title} — {size}, {price}. Verified on {brand}.', { title: t(x.title), size: sizeText(x), price: priceText(x), brand: brand.name })].filter(Boolean).join('\n')
   const send = (channel: string, id: string, own = '', share = '') => {
     const x = api.get('listing', id)
     if (!x) return
-    const text = `${words(x, own)}\n${link(id, share)}`
-    if (!broker) api.create('buyerShareEvent', { listingId: id, sessionId: ctx.user.sessionId, isGuest: ctx.user.isGuest, listingStatusAtShare: x.status })
+    const mine = broker ? undefined : api.create('buyerShareEvent', { listingId: id, sessionId: ctx.user.sessionId, isGuest: ctx.user.isGuest, listingStatusAtShare: x.status })
+    const text = `${words(x, own)}${link(s(mine?.row?.id) || share)}`
     if (channel === 'WHATSAPP') return device.open(`https://wa.me/?text=${encodeURIComponent(text)}`)
     if (channel === 'SMS') return device.open(`sms:?body=${encodeURIComponent(text)}`)
     void device.copy(text).then((ok) => setMessage(ok ? t('Link copied.') : text))
@@ -288,7 +297,7 @@ export function usePrice(p: BlockProps) {
     actions: useSteps([
       due && order ? pageStep({ label: waiting ? 'Check again' : last?.status === 'FAILED' ? 'Try again' : 'Pay {amountInr}', tone: 'primary', do: 'pay', ask: [accept, demo] }, { entity: 'paidServiceOrder', row: order, ctx }, 'pay') : null,
       askDoc ? pageStep({ label: papers.length > 1 ? t('Ask for the {n} papers of this land', { n: papers.length }) : 'Ask for this paper', tone: 'primary', do: 'sendRequest', set: { actionType: 'DOCUMENT_ACCESS', listingId, docId: papers.includes(s(chosen)) ? s(chosen) : papers[0], consent: true }, show: { all: [] } as unknown as Condition }, { ctx }, 'ask') : null,
-      listingId && ctx.user.isGuest ? { ...pageStep({ label: 'Sign in to ask for papers', tone: 'primary', to: '/signup/language' }, { ctx }, 'in')! } : null,
+      listingId && ctx.user.isGuest ? pageStep({ label: 'Sign in to ask for papers', tone: 'primary', do: 'signInFirst' }, { ctx }, 'in') : null,
     ]),
     needPick: !order && listingId && !papers.length ? t('No papers can be asked for yet.') : '',
   }
@@ -388,7 +397,7 @@ export function useProfileMenu(p: BlockProps) {
   return {
     name: ctx.user.name, number: ctx.user.mobile ? `+91 •••••• ${ctx.user.mobile.slice(-4)}` : '', role: ctx.user.isStaff ? wordOf(ctx.user.role) : journeys.map(wordOf).join(' · '),
     links: links.filter(([, to]) => mayFollow(to, ctx.user.role) && (ctx.user.isStaff ? to === '/staff/personal-number' : true)).map(([label, to, icon]) => ({ label: t(label), to, icon })),
-    add: ctx.user.isStaff ? [] : ['SELLER', 'BROKER'].filter((j) => !journeys.includes(j)).map((j) => ({ label: t(j === 'SELLER' ? 'Also sell my land' : 'Also work as a broker'), run: () => { const o = runHandler('addJourney', { values: { journey: j }, ctx }); if (o.ok && o.to) nav.go(o.to) } })).concat(ctx.user.live ? [] : [{ label: t('Demo: I sign in on another phone'), run: () => { const o = runHandler('otherDevice', { values: {}, ctx }); if (o.ok && o.to) nav.go(o.to) } }]),
+    add: ctx.user.isStaff ? [] : (['SELLER', 'BROKER'].some((j) => !journeys.includes(j)) ? [{ label: t('Also sell land or work as a broker'), run: () => nav.go('/account/journeys') }] : []).concat(ctx.user.live ? [] : [{ label: t('Demo: I sign in on another phone'), run: () => { const o = runHandler('otherDevice', { values: {}, ctx }); if (o.ok && o.to) nav.go(o.to) } }]),
     change: journeys.length > 1 ? () => nav.go('/continue-as') : null, languages: LANGUAGES.map((l) => ({ value: l.value, label: l.label })), language: getLanguage(), setLanguage: (v: string) => { setLanguage(v); if (acc) api.update('account', acc.id, { language: v }) },
     dark, toggleDark: () => setDark(!dark), signOut: () => { const o = runHandler('signOut', { values: {}, ctx }); if (o.ok) nav.go(o.to ?? '/') },
   }

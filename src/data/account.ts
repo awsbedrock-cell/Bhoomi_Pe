@@ -41,7 +41,7 @@ export type Account = {
 
 export const accountSpec: EntitySpec = {
   name: { label: 'Name', required: true, min: 2, max: 100 },
-  mobile: { label: 'Mobile number', required: true, type: 'phone' },
+  mobile: { label: 'Mobile number', type: 'phone' },
   language: { label: 'Language', required: true, enum: LANGUAGES },
   email: { label: 'Email', type: 'email' },
   status: { label: 'Status', required: true, enum: ACCOUNT_STATUSES },
@@ -95,7 +95,8 @@ export const accountMeta: EntityMeta = {
     { action: 'process_deletion', label: 'Delete account (keep legal records)', from: ['ACTIVE', 'SUSPENDED'], to: 'DELETED', actors: ['ADMIN', 'LEGAL_RISK'], guards: [{ field: 'deletionRequestedAt', op: 'truthy', message: 'Only a deletion the person asked for can be processed' }], tone: 'danger', prdRef: 'User Onboarding PD-020 — deal, KYC and payment records are kept for the period Legal sets; everything else is removed' },
     { action: 'suspend', label: 'Suspend account', from: ['ACTIVE'], to: 'SUSPENDED', actors: ['ADMIN', 'LEGAL_RISK'], inputs: ['suspendedReason'], guards: [{ field: 'suspendedReason', op: 'minLength', value: 20, message: 'A suspension needs a reason of at least 20 characters' }], tone: 'danger', prdRef: 'PD-020' },
     { action: 'restore', label: 'Restore account', from: ['SUSPENDED'], to: 'ACTIVE', actors: ['ADMIN', 'LEGAL_RISK'], prdRef: 'PD-020' },
-    { action: 'recover', label: 'Recover account to a new number', from: ['ACTIVE'], to: 'ACTIVE', actors: ['SUPPORT', 'ADMIN'], inputs: ['mobile', 'recoveryReason'], guards: [{ field: 'recoveryReason', op: 'minLength', value: 20, message: 'Record how the person proved who they are (at least 20 characters)' }], prdRef: 'User Onboarding FR-009, PD-016 (support-assisted recovery)' },
+    { action: 'recover', label: 'Recover account to a new number', from: ['ACTIVE'], to: 'ACTIVE', actors: ['SUPPORT', 'ADMIN'], inputs: ['mobile', 'recoveryReason'], ask: [{ key: '_idChecked', label: 'The Aadhaar check was done again (sellers and brokers)', input: 'checkbox' }], set: { recoveryRequestedAt: { literal: '' }, recoveryNewMobile: { literal: '' }, phoneChangedAt: { now: true } }, effects: [{ kind: 'create', entity: 'notification', values: { recipientAccountId: { field: 'id' }, title: { literal: 'Your account has moved to your new number' }, body: { literal: 'Sign in with the new number from now on. If this was not you, call us.' }, link: { literal: '/account' }, read: { literal: false } } }], guards: [{ field: 'mobile', op: 'truthy', message: 'Enter the new number' }, { field: 'recoveryReason', op: 'minLength', value: 20, message: 'Record how the person proved who they are (at least 20 characters)' }], prdRef: 'User Onboarding FR-009, PD-016 (support-assisted recovery)' },
+    { action: 'refuse_recovery', label: 'Refuse the request', from: ['ACTIVE', 'SUSPENDED'], to: { field: 'status' }, actors: ['SUPPORT', 'ADMIN'], show: [{ field: 'recoveryRequestedAt', op: 'truthy' }], inputs: ['recoveryReason'], guards: [{ field: 'recoveryReason', op: 'minLength', value: 20, message: 'Write why the person could not prove who they are (at least 20 characters)' }], set: { recoveryRequestedAt: { literal: '' }, recoveryNewMobile: { literal: '' } }, effects: [{ kind: 'create', entity: 'notification', values: { recipientAccountId: { field: 'id' }, title: { literal: 'We did not move your account' }, body: { literal: 'Somebody asked to move it to another number and could not prove who they are. Your number stays as it is.' }, link: { literal: '/account' }, read: { literal: false } } }], tone: 'danger', prdRef: 'User Onboarding PD-029' },
     { action: 'delete', label: 'Delete on user request', from: ['ACTIVE', 'SUSPENDED'], to: 'DELETED', actors: ['ADMIN'], tone: 'danger', prdRef: 'PD-020' },
   ],
   rules: [
@@ -134,6 +135,20 @@ export const accounts: Account[] = [
 
 /** Checked and applied on every save. Rules that need today's date or compare two fields are in accountMeta.rules. */
 export const accountRules: BusinessRule[] = [
+  {
+    id: 'acct-mobile',
+    type: 'guard',
+    entity: 'account',
+    description: 'PD-001, PD-027 — only a deleted account has no number',
+    priority: 100,
+    when: { any: [{ field: 'status', op: 'eq', value: 'DELETED' }, { field: 'mobile', op: 'notEmpty' }] },
+    field: 'mobile',
+    message: 'An account needs a mobile number',
+    tests: [
+      { input: { status: 'ACTIVE', mobile: '' }, expectErrors: ['mobile'] },
+      { input: { status: 'DELETED', mobile: '' } },
+    ],
+  },
   {
     id: 'acct-journey-sell-intent',
     type: 'guard',

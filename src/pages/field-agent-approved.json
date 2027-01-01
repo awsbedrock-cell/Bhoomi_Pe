@@ -24,7 +24,7 @@
           "actions": [
             {
               "label": "Sign in",
-              "to": "/signup/phone"
+              "to": "/login"
             }
           ]
         }

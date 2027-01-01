@@ -104,6 +104,21 @@
       {
         "component": "Notice",
         "entity": "verificationDecision",
+        "props": {
+          "tone": "danger",
+          "title": "Not approved",
+          "text": "Reason: {listingId.statusReasonCategory}. Correct it and appeal, at most twice, or talk to us.",
+          "show": {
+            "field": "ctx.params.id.status",
+            "op": "eq",
+            "value": "REJECTED"
+          },
+          "action": {
+            "label": "Talk to us",
+            "to": "/contact"
+          },
+          "when": "some"
+        },
         "where": {
           "all": [
             {
@@ -117,21 +132,6 @@
               "value": "REJECTED"
             }
           ]
-        },
-        "props": {
-          "when": "some",
-          "tone": "danger",
-          "title": "Not approved",
-          "text": "Reason: {ctx.params.id.statusReasonCategory}. Correct it and appeal once, or talk to us.",
-          "show": {
-            "field": "ctx.params.id.status",
-            "op": "eq",
-            "value": "REJECTED"
-          },
-          "action": {
-            "label": "Talk to us",
-            "to": "/contact"
-          }
         }
       },
       {

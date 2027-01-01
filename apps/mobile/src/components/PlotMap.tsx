@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native'
+import { useState } from 'react'
+import { Image as Picture, Text, View } from 'react-native'
 import Svg, { Circle, G, Image, Polygon, Rect, Text as Word } from 'react-native-svg'
 import type { BlockProps } from '@shared/view/types'
 import { t } from '@shared/lib/i18n'
@@ -11,6 +12,7 @@ import Button from './Button'
 /** The map with the plots; a pin is a wide target for the thumb. */
 export default function PlotMap(p: BlockProps) {
   const m = usePlotMap(p)
+  const [broken, setBroken] = useState(false)
   const { x, y, w, h } = m.box
   const k = m.unit
   const mark = { solid: 'h-3 w-4 border border-accent bg-accent', dashed: 'h-3 w-4 border border-accent bg-surface-raised', pin: 'h-3 w-3 rounded-pill bg-accent' }
@@ -32,6 +34,9 @@ export default function PlotMap(p: BlockProps) {
         </Svg>
       </View>
       <View className="gap-s2 p-s4">
+        {/* The drawing does not say when its picture fails, so a hidden one is loaded beside it. */}
+        <Picture source={imageSource(m.base)} onError={() => setBroken(true)} accessibilityElementsHidden className="absolute h-px w-px opacity-0" />
+        {broken ? <Text accessibilityRole="alert" className="rounded-md bg-warning-soft p-s3 text-sm text-content">{t('The map picture could not load. The place is described here in words.')}</Text> : null}
         <Text className={STRONG}>{m.words}</Text>
         {m.label ? <Text className={SMALL}>{m.label}</Text> : null}
         {m.warning ? <Text className="rounded-md bg-warning-soft p-s3 text-sm text-content">{m.warning}</Text> : null}

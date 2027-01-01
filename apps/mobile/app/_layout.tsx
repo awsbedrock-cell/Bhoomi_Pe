@@ -20,7 +20,7 @@ import { reloadDraftFromStorage } from '@shared/store/onboarding'
 import { reloadSessionFromStorage } from '@shared/store/session'
 import { reloadFromStorage } from '@shared/store/store'
 import Loader from '@mobile/components/Loader'
-import { hydrateStorage, openExternal, shareText, takePhoto, takeVideo } from '@mobile/lib/platform'
+import { hydrateStorage, openExternal, shareText, webOrigin, takePhoto, takeVideo } from '@mobile/lib/platform'
 import { colors } from '@mobile/theme/colors'
 
 setNavigator({
@@ -28,7 +28,7 @@ setNavigator({
   replace: (to) => router.replace(to as never),
   back: (to) => (router.canGoBack() ? router.back() : router.replace(to as never)),
 })
-setDevice({ copy: (text) => shareText(text), open: (url) => void openExternal(url), save: (name, text) => void shareText(text, name), origin: () => env.publicBaseUrl, pickPhoto: takePhoto, pickVideo: takeVideo })
+setDevice({ copy: (text) => shareText(text), open: (url) => void openExternal(url), save: (name, text) => void shareText(text, name), origin: () => env.publicBaseUrl || webOrigin(), pickPhoto: takePhoto, pickVideo: takeVideo })
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false)

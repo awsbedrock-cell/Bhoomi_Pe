@@ -61,6 +61,8 @@ const BEFORE: Record<string, (row: EntityRecord, values: Values, actor: Actor) =
     const busy = db.all('monitoringSubscription').filter((x) => x.status === 'ACTIVE' && x.opsOwnerId && x.opsOwnerId === m.opsOwnerId).length
     return busy >= cap ? `This person looks after ${busy} plans already. The limit is ${cap}. Pick somebody else.` : undefined
   },
+  // Sellers and brokers prove who they are with Aadhaar again before the account moves (User Onboarding PD-029).
+  'account.recover': (a, v) => (list(a.journeys).some((j) => j !== 'BUYER') && v._idChecked !== true ? 'This person sells land or works as a broker. Do the Aadhaar check again first, and tick it here.' : undefined),
   'siteVisitIssue.hold': (i) => {
     const land = db.get('listing', s(db.get('siteVisit', s(i.visitId))?.listingId))
     return !land || ['ARCHIVED', 'REJECTED'].includes(s(land.status)) ? 'The hold could not be applied: this land is not on BhoomiPe any more. Try again when it is back, or decide that no hold is needed.' : undefined
@@ -112,6 +114,16 @@ const AFTER: Record<string, (row: EntityRecord, before: EntityRecord, actor: Act
     if (!note.ok) return note
     return db.update('complaint', kept.id, { reportCount: Number(kept.reportCount ?? 1) + Number(c.reportCount ?? 1), complainantAccountId: s(kept.complainantAccountId) || s(c.complainantAccountId) }, actor)
   },
+  // The buyer was promised the fee back in full when a request is refused (Document Access PD-002).
+  'documentAccessRequest.reject': (d, _, actor) => {
+    const order = db.get('paidServiceOrder', s(d.paidServiceOrderId))
+    if (order?.paymentBasis !== 'PAID' || db.all('refundCase').some((r) => r.orderId === order.id && r.status !== 'DENIED')) return
+    const tx = db.all('paymentTransaction').find((t) => t.orderId === order.id && t.status === 'SUCCESS')
+    const made = db.create('refundCase', { orderId: order.id, reason: 'SERVICE_NOT_DELIVERABLE', amountInr: order.amountInr, status: 'REQUESTED', decidedBy: '', executedBy: '', decisionReason: '', requestedBy: actor.id ?? '', transactionId: s(tx?.id) }, actor)
+    return made.ok ? db.transition('paidServiceOrder', order.id, 'refund_review', {}, { role: 'SYSTEM', label: 'BhoomiPe', id: '' }) : made
+  },
+  // The old number is told by SMS in the real service; here it is kept in the staff log.
+  'account.recover': (a, before, actor) => db.create('auditLog', { actorId: actor.id ?? '', actorLabel: actor.label, actorRole: actor.role, action: 'account.old_number_told', targetType: 'account', targetId: a.id, fromState: '', toState: '', result: 'ALLOWED', detail: `SMS to the number that ends in ${s(before.mobile).slice(-4)}: your account moves to a new number`, createdAt: nowIso() }, actor),
   'listing.verify': keepHints,
   'listing.reject': keepHints,
   'listing.hold': keepHints,

@@ -409,7 +409,8 @@
               "key": "title",
               "label": "Title of the listing (optional)",
               "input": "text",
-              "max": 120
+              "max": 120,
+              "required": false
             },
             {
               "key": "description",

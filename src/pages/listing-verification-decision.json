@@ -117,7 +117,8 @@
           "listingId",
           "category",
           "sellerDescription",
-          "status"
+          "status",
+          "sellerResponse"
         ],
         "where": {
           "field": "listingId",
@@ -131,7 +132,8 @@
             "category",
             "sellerDescription",
             "status",
-            "sellerView"
+            "sellerView",
+            "sellerResponse"
           ]
         }
       },

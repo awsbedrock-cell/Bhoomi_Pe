@@ -87,6 +87,58 @@
         }
       },
       {
+        "component": "Notice",
+        "entity": "listing",
+        "param": "id",
+        "props": {
+          "title": "You changed the price {priceChangesLast30d} of 3 times in 30 days",
+          "text": "After the third change, a new price is checked first.",
+          "show": {
+            "all": [
+              {
+                "field": "status",
+                "op": "eq",
+                "value": "VERIFIED"
+              },
+              {
+                "field": "priceChangesLast30d",
+                "op": "gt",
+                "value": 0
+              },
+              {
+                "field": "priceChangesLast30d",
+                "op": "lt",
+                "value": 3
+              }
+            ]
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "listing",
+        "param": "id",
+        "props": {
+          "tone": "warning",
+          "title": "You changed the price 3 times in 30 days",
+          "text": "If you change it again now, we check the land first and buyers do not see it during that time.",
+          "show": {
+            "all": [
+              {
+                "field": "status",
+                "op": "eq",
+                "value": "VERIFIED"
+              },
+              {
+                "field": "priceChangesLast30d",
+                "op": "gte",
+                "value": 3
+              }
+            ]
+          }
+        }
+      },
+      {
         "component": "EntityForm",
         "entity": "listing",
         "param": "id",
@@ -105,6 +157,7 @@
             "priceMin",
             "priceMax",
             "plotRefs",
+            "declaredDocuments",
             "description"
           ],
           "do": "editListing",

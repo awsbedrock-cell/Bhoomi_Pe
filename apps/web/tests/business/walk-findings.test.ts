@@ -176,3 +176,40 @@ describe('partners, complaints and visits', () => {
     expect(db.all('attributionDispute').some((d) => (d.claimIds as string[]).includes(claim.id) && d.status === 'APPEALED')).toBe(true)
   })
 })
+
+describe('accounts and papers', () => {
+  const admin = { role: 'ADMIN', label: 'Vineet', id: 'emp-001' }
+  const good = (r: { ok: boolean }) => expect(r.ok ? [] : JSON.stringify(r)).toEqual([])
+  it('a person can delete the account, and only then it has no number', () => {
+    const acc = must(db.get('account', 'acc-020'))
+    expect(db.update('account', acc.id, { mobile: '' }, admin).ok).toBe(false)
+    good(db.update('account', acc.id, { status: 'DELETED', mobile: '', name: 'Deleted user' }, admin))
+  })
+  it('a lost number moves only after the ID check of a seller, or is refused; the person is told both times', () => {
+    const ask = () => db.update('account', 'acc-001', { recoveryRequestedAt: '2026-12-20T04:30:00.000Z', recoveryNewMobile: '9876500099' }, admin)
+    const told = () => db.all('notification').filter((n) => n.recipientAccountId === 'acc-001').length
+    const reason = 'Showed the PAN card on a video call'
+    good(ask())
+    const before = told()
+    good(takeStep('account', 'acc-001', 'refuse_recovery', { recoveryReason: reason }, admin))
+    expect(db.get('account', 'acc-001')?.mobile).toBe('9437012345')
+    expect(told()).toBe(before + 1)
+    good(ask())
+    expect(takeStep('account', 'acc-001', 'recover', { mobile: '9876500099', recoveryReason: reason }, admin).ok).toBe(false)
+    good(takeStep('account', 'acc-001', 'recover', { mobile: '9876500099', recoveryReason: reason, _idChecked: true }, admin))
+    expect(db.get('account', 'acc-001')).toMatchObject({ mobile: '9876500099', recoveryRequestedAt: '' })
+    expect(told()).toBe(before + 2)
+  })
+  it('a refused request for a paper opens the refund that was promised, and nobody approves while money goes back', () => {
+    const order = must(db.all('paidServiceOrder').find((o) => db.all('documentAccessRequest').some((d) => d.paidServiceOrderId === o.id)))
+    const ask = must(db.all('documentAccessRequest').find((d) => d.paidServiceOrderId === order.id))
+    db.update('paidServiceOrder', order.id, { status: 'REFUND_REVIEW', paymentBasis: 'PAID' }, admin)
+    db.update('documentAccessRequest', ask.id, { status: 'UNDER_REVIEW' }, admin)
+    for (const r of db.all('refundCase').filter((x) => x.orderId === order.id)) db.remove('refundCase', r.id, admin)
+    expect(takeStep('documentAccessRequest', ask.id, 'approve', {}, admin).ok).toBe(false)
+    db.update('paidServiceOrder', order.id, { status: 'PENDING_PERMISSION' }, admin)
+    good(takeStep('documentAccessRequest', ask.id, 'reject', { adminReason: 'The owner does not share this paper' }, admin))
+    expect(db.all('refundCase').filter((x) => x.orderId === order.id && x.status === 'REQUESTED')).toHaveLength(1)
+    expect(db.get('paidServiceOrder', order.id)?.status).toBe('REFUND_REVIEW')
+  })
+})

@@ -64,7 +64,8 @@
         "param": "id",
         "props": {
           "only": [
-            "recover"
+            "recover",
+            "refuse_recovery"
           ],
           "title": "Move the account only after you have checked the person"
         }

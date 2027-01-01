@@ -28,6 +28,6 @@ export function recordOfDraft(d: Values, ctx: Ctx): Values {
     district: d.district, taluka: s(d.taluka), village: s(d.village), locationText: s(d.locationText), geoLat: d.geoLat ?? null, geoLng: d.geoLng ?? null, mapX: d.mapX ?? geo?.mapX ?? 50, mapY: d.mapY ?? geo?.mapY ?? 50,
     landSizeValue: Number(d.landSizeValue), landSizeUnit: unit, language: 'EN', priceMode: mode, priceVisible: mode !== 'ON_REQUEST', askingPriceInr: mode === 'RANGE' ? low : Number(d.askingPriceInr) || null, priceMin: mode === 'RANGE' ? low : null, priceMax: mode === 'RANGE' ? high : null,
     roadAccess: d.roadType !== 'NONE', roadType: s(d.roadType) || 'KACHA', landmark: s(d.landmark), nearestTownName: s(geo?.name), nearestTownKm: null, plotRefs: s(d.plotRefs), declaredDocuments: d.declaredDocuments ?? [], description: s(d.description), termsAccepted: d.termsAccepted === true,
-    highRisk: d.disputed === 'YES', duplicateFlag: false, isAppeal: false, priceChangesLast30d: 0, statusReasonCategory: '', decisionReason: '', secondReviewerId: '', submittedAt: '', verifiedAt: '',
+    highRisk: d.disputed === 'YES', duplicateFlag: false, isAppeal: false, infoRequestCount: 0, appealCount: 0, priceChangesLast30d: 0, statusReasonCategory: '', decisionReason: '', secondReviewerId: '', submittedAt: '', verifiedAt: '',
   }
 }

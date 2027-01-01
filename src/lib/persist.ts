@@ -6,7 +6,8 @@
  */
 export interface PersistAdapter {
   getItem(key: string): string | null
-  setItem(key: string, value: string): void
+  /** May answer later (a phone); a promise that fails means the value was not kept. */
+  setItem(key: string, value: string): void | Promise<unknown>
   removeItem(key: string): void
   keys(): string[]
 }
@@ -14,6 +15,7 @@ export interface PersistAdapter {
 const NS = 'app:'
 const memory = new Map<string, string>()
 let adapter: PersistAdapter | null = null
+let last: Promise<boolean> = Promise.resolve(true)
 
 /** Inject the platform storage backend (web: localStorageAdapter from lib/dom.ts). */
 export function initPersist(next: PersistAdapter | null): void {
@@ -38,8 +40,10 @@ export const persist = {
     const k = NS + key
     const raw = JSON.stringify(value)
     memory.set(k, raw)
-    safe(() => adapter?.setItem(k, raw), undefined)
+    last = safe(() => Promise.resolve(adapter?.setItem(k, raw)).then(() => true, () => false), Promise.resolve(false))
   },
+  /** Did the device really keep what was saved last? It says no when its storage is full. */
+  kept: (): Promise<boolean> => last,
   remove(key: string): void {
     const k = NS + key
     memory.delete(k)

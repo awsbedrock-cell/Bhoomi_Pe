@@ -90,8 +90,22 @@
             {
               "label": "Waiting long",
               "where": {
-                "field": "kycWaiting",
-                "op": "notEmpty"
+                "all": [
+                  {
+                    "field": "kycStatus",
+                    "op": "eq",
+                    "value": "KYC_SUBMITTED"
+                  },
+                  {
+                    "field": "kycSubmittedAt",
+                    "op": "notEmpty"
+                  },
+                  {
+                    "field": "kycSubmittedAt",
+                    "op": "lt",
+                    "value": "ctx.dayAgo"
+                  }
+                ]
               }
             }
           ],

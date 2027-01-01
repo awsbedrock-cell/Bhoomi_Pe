@@ -133,7 +133,7 @@ export const listingSpec: EntitySpec = {
   rejectedBy: { label: 'Rejected by' },
   appealBlockedReviewer: { label: 'Appeal blocked reviewer' },
   infoRequestCount: { label: 'Info request count', type: 'number' },
-  priceChangesLast30d: { label: 'Price changes last30d', type: 'number' },
+  priceChangesLast30d: { label: 'Price changes in 30 days', type: 'number' },
   statusReasonCategory: { label: 'Status reason category', enum: SELLER_STATUS_REASONS },
   secondReviewerId: { label: 'Second reviewer' },
   submittedAt: { label: 'Submitted at', type: 'date' },
@@ -226,7 +226,7 @@ export const listingMeta: EntityMeta = {
   transitions: [
     { action: 'mark_high_risk', label: 'Mark as high risk', from: ['SUBMITTED', 'UNDER_REVIEW', 'PENDING_INFO', 'INTERNAL_APPROVED'], to: { field: 'status' }, actors: ['ADMIN', 'VERIFICATION_LEAD', 'VERIFIER'], guards: [{ field: 'highRisk', op: 'falsy', message: 'Already marked as high risk' }], set: { highRisk: { literal: true } }, prdRef: 'Verification Decision A-001' },
     { action: 'clear_high_risk', label: 'Remove the high-risk mark', from: ['SUBMITTED', 'UNDER_REVIEW', 'PENDING_INFO', 'INTERNAL_APPROVED'], to: { field: 'status' }, actors: DECIDERS, guards: [{ field: 'highRisk', op: 'truthy', message: 'This land is not marked as high risk' }], set: { highRisk: { literal: false } }, prdRef: 'Verification Decision A-001' },
-    { action: 'submit', label: 'Submit for review', from: ['DRAFT'], to: 'SUBMITTED', actors: OWNER_SIDE, guards: [
+    { action: 'submit', label: 'Submit for review', from: ['DRAFT'], to: 'SUBMITTED', actors: OWNER_SIDE, inputs: ['termsAccepted'], guards: [
       { field: 'propertyType', op: 'truthy', message: 'Choose the property type' },
       { field: 'landSizeValue', op: 'gt', value: 0, message: 'Enter the land size' },
       { field: 'locationText', op: 'anyOf', other: ['locationText', 'geoLat'], message: 'Give a location or drop a pin (at least one is required)' },

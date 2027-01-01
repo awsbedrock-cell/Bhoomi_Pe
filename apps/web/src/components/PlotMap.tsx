@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { BlockProps } from '@shared/view/types'
 import { t } from '@shared/lib/i18n'
@@ -6,6 +7,7 @@ import Button from './Button'
 
 export default function PlotMap(p: BlockProps) {
   const m = usePlotMap(p)
+  const [broken, setBroken] = useState(false)
   const { x, y, w, h } = m.box
   const k = m.unit
   const mark = { solid: 'border border-accent bg-accent/30 h-3 w-4', dashed: 'border border-dashed border-accent bg-accent/15 h-3 w-4', pin: 'rounded-pill bg-accent h-2.5 w-2.5' }
@@ -13,7 +15,7 @@ export default function PlotMap(p: BlockProps) {
     <figure className="overflow-hidden rounded-lg border border-border bg-surface-raised">
       {m.title ? <h2 className="p-s4 font-display text-lg font-bold text-content">{m.title}</h2> : null}
       <svg viewBox={`${x} ${y} ${w} ${h}`} role="group" aria-label={m.words} className={`w-full bg-ink ${p.tall ? 'h-[60vh]' : 'h-72 sm:h-96'}`} preserveAspectRatio="xMidYMid slice">
-        <image href={m.base} x={x - w} y={y - h} width={w * 3} height={h * 3} preserveAspectRatio="xMidYMid slice" />
+        <image href={m.base} onError={() => setBroken(true)} x={x - w} y={y - h} width={w * 3} height={h * 3} preserveAspectRatio="xMidYMid slice" />
         <rect x={x - w} y={y - h} width={w * 3} height={h * 3} className="fill-overlay/30" />
         {m.names.map((d) => <text key={d.id} x={d.x} y={d.y - 4.5 * k} textAnchor="middle" fontSize={2.6 * k} className="fill-on-ink font-display font-bold">{d.name}</text>)}
         {m.pins.map((pin) => {
@@ -28,6 +30,7 @@ export default function PlotMap(p: BlockProps) {
         })}
       </svg>
       <figcaption className="space-y-s2 p-s4 text-sm text-content">
+        {broken ? <p role="alert" className="rounded-md bg-warning-soft p-s2">{t('The map picture could not load. The place is described here in words.')}</p> : null}
         <p className="font-bold">{m.words}</p>
         {m.label ? <p>{m.label}</p> : null}
         {m.warning ? <p className="rounded-md bg-warning-soft p-s2 text-content">{m.warning}</p> : null}

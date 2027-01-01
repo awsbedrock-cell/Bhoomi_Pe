@@ -141,7 +141,8 @@ export function submitHubRequest(input: HubInput, actor: Actor): WriteResult {
   }
 
   // Duplicate: same mobile + listing + request type within the window updates the existing lead (Request Hub PD-002, FR-001).
-  const dup = leads.find((l) => l.mobile === mobile && l.listingId === input.listingId && l.actionType === input.actionType && now - Date.parse(String(l.createdAt)) < DUPLICATE_WINDOW_HOURS * 3_600_000)
+  // Papers are checked above; after a refusal the buyer may ask again at once.
+  const dup = input.actionType === 'DOCUMENT_ACCESS' ? undefined : leads.find((l) => l.mobile === mobile && l.listingId === input.listingId && l.actionType === input.actionType && now - Date.parse(String(l.createdAt)) < DUPLICATE_WINDOW_HOURS * 3_600_000)
   if (dup) return db.update('buyerLead', dup.id, { repeatCount: Number(dup.repeatCount ?? 0) + 1, question: input.question || dup.question }, actor)
 
   // Spam: more than the limit in an hour is flagged; the buyer still sees success (FR-005).
@@ -631,7 +632,7 @@ export function notifyMeForDocument(docId: string, listingId: string, accountId:
 /** Owner / agent adds a geo-tagged photo; it waits for media review (Land Listing Submission FR-003). */
 export function addListingPhoto(listingId: string, dataUrl: string, caption: string, planX: number, planY: number, actor: Actor): WriteResult {
   const listing = db.get('listing', listingId)
-  return db.create('mediaAsset', { listingId, mediaType: 'PHOTO', view: 'SURROUNDINGS', caption, src: dataUrl.startsWith('data:') ? `upload-${nowMs()}.jpg` : dataUrl, thumbSrc: dataUrl, planX, planY, capturedAt: nowIso(), geoLat: listing?.geoLat ?? null, geoLng: listing?.geoLng ?? null, credit: S.workflows.ownerPhotoCredit, reviewStatus: 'PENDING', rejectReason: '', uploadedAt: nowIso() }, actor)
+  return db.create('mediaAsset', { listingId, mediaType: 'PHOTO', view: 'SURROUNDINGS', caption, src: /^(data|blob|file|content):/.test(dataUrl) ? `upload-${nowMs()}.jpg` : dataUrl, thumbSrc: dataUrl, planX, planY, capturedAt: nowIso(), geoLat: listing?.geoLat ?? null, geoLng: listing?.geoLng ?? null, credit: S.workflows.ownerPhotoCredit, reviewStatus: 'PENDING', rejectReason: '', uploadedAt: nowIso() }, actor)
 }
 
 /** Verified listings matching a buyer requirement; other accepted districts are used when the preferred one has none (CRM FR-003, FR-007). */

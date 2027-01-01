@@ -8,7 +8,8 @@ import { nowIso, nowMs } from '../lib/clock'
 import { device } from '../lib/device'
 import { setLanguage } from '../lib/i18n'
 import type { EntityRecord } from '../lib/entity'
-import { clearDraft, draftNow, sendOtp, updateDraft, verifyOtp } from './onboarding'
+import { clearDraft, draftNow, sendOtp, updateDraft } from './onboarding'
+import { persist } from '../lib/persist'
 import { draftOf, dropDraft, holdOpen, saveDraft } from './draft'
 import { currentActor, currentPersona, returnPath, setReturnTo, signInAgent, signInLive, signInPersona, signOut, takeReturnTo } from './session'
 import { db, inOneStep, nothingLost, type WriteResult } from './store'
@@ -74,21 +75,29 @@ export const HANDLERS: Record<string, Handler> = {
   sendRequest: (c) => {
     const r = request({ ...c.values, listingId: c.values.listingId ?? c.row?.id ?? c.ctx.params.id }, c)
     if (!r.ok || !c.ctx.user.isGuest) return out(r, { message: 'Request sent.' })
-    saveDraft('ask', { leadId: r.record.id, mobile: mobileOf(c.values.mobile) })
+    saveDraft('ask', { done: '', listingId: s(r.record.listingId), leadId: r.record.id, mobile: mobileOf(c.values.mobile) })
     sendOtp(mobileOf(c.values.mobile))
     return { ok: true, message: 'Request sent. Our team will call you within 2 hours during business hours.' }
   },
   /** A guest proves the number with a code; they may skip it (Buyer Request Hub). */
-  confirmNumber: ({ values }) => {
+  confirmNumber: () => {
     const d = draftOf('ask')
-    const r = verifyOtp(s(d.mobile), s(values.code))
-    if (!r.ok) return { ok: false, errors: [], fieldErrors: { code: r.reason === 'WRONG' ? 'That code is not right.' : 'This code is too old, or not complete.' } }
+    const r = db.update('buyerLead', s(d.leadId), { mobileConfirmed: true }, currentActor())
+    if (!r.ok) return out(r)
     dropDraft('ask')
-    return out(db.update('buyerLead', s(d.leadId), { mobileConfirmed: true }, currentActor()), { message: 'Thank you. Your number is confirmed.' })
+    saveDraft('ask', { done: d.listingId })
+    return { ok: true, to: `/listings/${s(d.listingId)}` }
   },
   signInFirst: ({ ctx }) => (setReturnTo(ctx.page.route.replace(/:(\w+)/g, (_, k: string) => s(ctx.params[k]))), { ok: true, to: '/signup/language' }),
   leaveNumber: ({ values, ctx }) => out(db.create('interestLead', { locationQuery: s(values.locationQuery) || s(draftOf('filters').place) || 'Any place', mobile: mobileOf(values.mobile), sessionId: ctx.user.sessionId }, currentActor()), { message: 'Thanks — we will contact you when matching land is verified.' }),
-  toggleSave: ({ values, row, ctx }) => out(flow.toggleSave(s(values.listingId ?? row?.id), ctx.user.id, ctx.user.sessionId, currentActor())),
+  toggleSave: ({ values, row, ctx }) => {
+    const turn = () => flow.toggleSave(s(values.listingId ?? row?.id), ctx.user.id, ctx.user.sessionId, currentActor())
+    const r = turn()
+    if (!r.ok) return out(r)
+    const message = r.record.deletedAt ? 'Removed from your saved land.' : 'Saved. You find it under Saved.'
+    // A phone with full storage cannot keep it: say so, and do not show it as saved.
+    return { ok: true, later: persist.kept().then((kept): Outcome => (kept ? { ok: true, message } : (turn(), no('It could not be saved. Please try again.')))) }
+  },
   report: ({ values, row, ctx }) => {
     const r = flow.reportListingIssue(s(values.listingId ?? row?.id ?? ctx.params.id), ctx.user.id, s(values.reason), s(values.details), currentActor(), ctx.user.sessionId)
     // On a shared link the words of the broker are looked at too (Marketing Assets PD-010).
@@ -202,7 +211,9 @@ export const HANDLERS: Record<string, Handler> = {
     if (db.all('appSetting')[0]?.signupsOpen === false && !db.all('account').some((a) => a.mobile === mobileOf(values.mobile) && a.status !== 'DELETED')) return { ok: true, to: '/signup/paused' }
     const r = sendOtp(mobileOf(values.mobile))
     if (!r.ok && r.reason === 'SMS_LIMIT') return no('You have asked for 5 codes in the last hour. Get the code by phone call instead.')
-    updateDraft({ mobile: mobileOf(values.mobile) })
+    // An invitation counts only for the number it was sent to.
+    const invited = db.get('invite', s(draftNow().inviteId))
+    updateDraft({ mobile: mobileOf(values.mobile), ...(invited && invited.mobile !== mobileOf(values.mobile) ? { inviteId: '', sellIntent: '' } : {}) })
     if (!liveOn) return { ok: true }
     return { ok: true, later: liveSend(mobileOf(values.mobile)).then((e): Outcome => (e ? no(e) : { ok: true })) }
   },
@@ -219,6 +230,8 @@ export const HANDLERS: Record<string, Handler> = {
     if (!r.ok) return out(r)
     signInLive(r.record.id, 'BUYER')
     updateDraft({ name: s(values.name), termsAccepted: true })
+    // Who signed up to do something goes back to it; buying or selling is asked another time (User Onboarding PD-018).
+    if (returnPath() && !d.inviteId) return clearDraft(), { ok: true, to: takeReturnTo() }
     return { ok: true, to: '/signup/intent' }
   },
   intent: ({ values }) => {
@@ -264,18 +277,17 @@ export const HANDLERS: Record<string, Handler> = {
   numberConfirmed: () => {
     const id = me().accountId
     const r = db.update('account', id, { lastActiveAt: nowIso() }, currentActor())
-    return r.ok ? { ok: true, to: takeReturnTo() || '/dashboard' } : out(r)
+    return r.ok ? { ok: true, to: nextStop(id) } : out(r)
   },
-  otherDevice: () => (signOut(), { ok: true, to: '/signed-out/other-device' }),
-  signOut: () => (signOut(), { ok: true, to: '/' }),
+  otherDevice: () => (signOut('/signed-out/other-device'), { ok: true, to: '/signed-out/other-device' }),
+  signOut: () => (signOut('/'), { ok: true, to: '/' }),
   invite: ({ values }) => out(flow.sendInvite({ name: s(values.name), mobile: mobileOf(values.mobile), journey: s(values.journey), channel: s(values.channel) }, currentActor()), { message: 'Invitation sent. They confirm with a code on their own phone.' }),
   acceptInvite: ({ ctx }) => {
     const row = db.get('invite', s(ctx.params.inviteId))
     if (!row) return no('Record not found')
     if (row.status !== 'SENT' || Date.parse(s(row.expiresAt)) < nowMs()) return no('This invitation has ended. Ask for a new one, or sign up yourself.')
     updateDraft({ mobile: s(row.mobile), name: s(row.name), inviteId: row.id, sellIntent: row.journey === 'BROKER' ? 'AS_BROKER' : row.journey === 'SELLER' ? 'OWN_LAND' : '' })
-    sendOtp(s(row.mobile))
-    return { ok: true, to: '/signup/otp' }
+    return { ok: true, to: '/signup/phone' }
   },
   addJourney: ({ values }) => {
     const j = s(values.journey)
@@ -302,7 +314,7 @@ export const HANDLERS: Record<string, Handler> = {
     saveDraft('delete', { mobile: ctx.user.mobile })
     return { ok: true, message: 'Code sent.' }
   },
-  deleteConfirmed: () => { const r = flow.deleteAccount(me().accountId, currentActor()); if (!r.ok) return out(r); dropDraft('delete'); signOut(); return { ok: true, to: '/account/deleted' } },
+  deleteConfirmed: () => { const r = flow.deleteAccount(me().accountId, currentActor()); if (!r.ok) return out(r); dropDraft('delete'); signOut('/account/deleted'); return { ok: true, to: '/account/deleted' } },
   recover: ({ values }) => out(flow.requestRecovery({ name: s(values.name), oldMobile: mobileOf(values.oldMobile), newMobile: mobileOf(values.newMobile), reason: s(values.reason) }, currentActor()), { to: '/recover/requested' }),
   saveProfile: ({ values, ctx }) => {
     const acc = db.get('account', ctx.user.id)

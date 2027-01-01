@@ -14,6 +14,7 @@ import { db, derived } from '../store/store'
 import { fieldsFor, useForm, type FormView } from './form'
 import { dateText, isPicture, labelOf, titleOf, valueText, wordOf } from './text'
 import { nav } from '../lib/nav'
+import { settle } from './types'
 import type { BlockProps, Ctx, Option, Row } from './types'
 
 const ctxOf = (p: BlockProps) => p.ctx as Ctx
@@ -113,6 +114,7 @@ export function useListingCards(p: BlockProps) {
   const ctx = ctxOf(p)
   const f = useFilters()
   const [shown, setShown] = useState(Number(p.max ?? 12))
+  const [problem, setProblem] = useState('')
   const via = p.via as string | undefined
   const mine = (r: Row) => !p.mine || (!r.deletedAt && (ctx.user.id ? r.buyerId === ctx.user.id : r.sessionId === ctx.user.sessionId))
   const land = via ? p.rows.filter(mine).sort((a, b) => s(b.savedAt ?? b.createdAt).localeCompare(s(a.savedAt ?? a.createdAt))).map((r) => api.get('listing', s(r[via]))).filter((l): l is Row => Boolean(l)) : p.entity === 'listing' ? p.rows : liveLand()
@@ -120,8 +122,8 @@ export function useListingCards(p: BlockProps) {
   const empty = p.filtered ? nothingFound(f) : { title: t((p.empty as { title?: string })?.title ?? 'No land to show yet'), text: t((p.empty as { text?: string })?.text ?? '') }
   return {
     title: t(p.title ?? ''), cards: rows.slice(0, shown).map((l) => cardOf(l, ctx, p.to as string | undefined)), count: p.filtered ? t('{count} verified listings', { count: rows.length }) : '',
-    more: rows.length > shown ? () => setShown((n) => n + 12) : null, empty, canSave: p.save !== false && !ctx.user.isStaff,
-    toggle: (id: string) => { runHandler('toggleSave', { values: { listingId: id }, ctx }) },
+    more: rows.length > shown ? () => setShown((n) => n + 12) : null, empty, canSave: p.save !== false && !ctx.user.isStaff, problem,
+    toggle: (id: string) => { setProblem(''); settle(runHandler('toggleSave', { values: { listingId: id }, ctx }), (o) => setProblem(o.ok ? '' : o.errors.map((x) => t(x)).join(' '))) },
     open: (c: Card) => { if (p.seen) api.create('listingImpressionEvent', { listingId: c.id, sessionId: ctx.user.sessionId, position: rows.findIndex((r) => r.id === c.id) + 1 }); nav.go(c.to) },
   }
 }
@@ -183,7 +185,7 @@ const cardSaved = (c: Clip, ctx: Ctx) => { const l = api.get('listing', c.to.spl
 
 // ── Facts
 export function useFacts(p: BlockProps) {
-  const l = p.of ? landOf(p, ctxOf(p)) : p.row ?? api.get('listing', s(p.rows[0]?.listingId ?? p.rows[0]?.id))
+  const l = p.of ? landOf(p, ctxOf(p)) : p.row ?? (p.entity === 'listing' ? p.rows[0] : api.get('listing', s(p.rows[0]?.listingId ?? p.rows[0]?.id)))
   if (!l) return null
   const d = derived('listing', l as never)
   const papers = db.all('listingDocument').filter((x) => x.listingId === l.id && x.reviewStatus === 'APPROVED').length

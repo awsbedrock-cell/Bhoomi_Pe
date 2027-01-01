@@ -39,7 +39,7 @@ export const sellerSpec: EntitySpec = {
   assistedOnboarding: { label: 'Assisted onboarding' },
   agentId: { label: 'Agent' },
   reapplyAllowedAt: { label: 'Reapply allowed at', type: 'date' },
-  kycSubmittedAt: { label: 'Kyc submitted at', type: 'date' },
+  kycSubmittedAt: { label: 'ID check asked on', type: 'date' },
   sellerReasonCategory: { label: 'Seller reason category', enum: SELLER_REASON_CATEGORIES },
   createdAt: { label: 'Created at', type: 'date' },
 }

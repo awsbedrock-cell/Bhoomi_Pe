@@ -6,7 +6,7 @@ import { t } from '@shared/lib/i18n'
 import { makeRenderer } from '@shared/lib/layout'
 import { nav } from '@shared/lib/nav'
 import { api, matches } from '@shared/store/api'
-import { setReturnTo } from '@shared/store/session'
+import { wayOut } from '@shared/store/session'
 import { drawnPages, rolesOf, usePage } from '@shared/view/context'
 import { unreadFor } from '@shared/view/parts'
 import { wordOf } from '@shared/view/text'
@@ -36,8 +36,7 @@ export default function Page({ id }: { id: string }) {
   const signIn = state === 'signIn'
   useEffect(() => {
     if (!signIn) return
-    setReturnTo(path)
-    nav.replace(/^\/(staff|admin|field)(\/|$)/.test(path) ? '/staff/sign-in' : '/login')
+    nav.replace(wayOut(path))
   }, [signIn, path])
   const alone = page.layout === 'StepLayout'
   const bar = told ?? { title: t(page.title), back: null, language: false }

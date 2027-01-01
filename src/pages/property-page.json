@@ -65,7 +65,8 @@
         },
         "props": {
           "title": "{ctx.params.id.title}",
-          "alsoLog": true
+          "alsoLog": true,
+          "save": true
         }
       }
     ],

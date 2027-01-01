@@ -44,7 +44,7 @@ export const mayFollow = (to: string, role: string): boolean => { const p = page
 const moments = () => {
   const s = db.all('appSetting')[0]
   const at = (hours: number) => new Date(nowMs() + hours * 3_600_000).toISOString()
-  return { now: nowIso(), soon: at(24), resultDue: at(-Number(s?.visitNoOutcomeFlagHours ?? 24)), confirmBy: at(Number(s?.visitUnconfirmedFlagHours ?? 24)) }
+  return { now: nowIso(), dayAgo: at(-24), soon: at(24), resultDue: at(-Number(s?.visitNoOutcomeFlagHours ?? 24)), confirmBy: at(Number(s?.visitUnconfirmedFlagHours ?? 24)) }
 }
 
 export type PageState = 'ok' | 'signIn' | 'refused' | 'missing'
@@ -58,7 +58,8 @@ export function usePage(id: string, params: Record<string, string>): { page: Sit
   let state: PageState = 'ok'
   if (!mayOpen(page, user.role)) state = user.isGuest ? 'signIn' : 'refused'
   else if (page.record) {
-    const row = api.get(page.record.entity, params[page.record.param] ?? '')
+    // A shared link comes from a broker or from another buyer.
+    const row = api.get(page.record.entity, params[page.record.param] ?? '') ?? (page.record.entity === 'brokerShareEvent' ? api.get('buyerShareEvent', params[page.record.param] ?? '') : undefined)
     if (!row || (page.record.mine && !matches(page.record.mine, row, ctx))) state = 'missing'
   }
   // Land that was for sale and is not now has its own page, with similar land.

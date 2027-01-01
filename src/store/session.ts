@@ -95,8 +95,18 @@ export function setDark(dark: boolean): void {
   set({ dark })
 }
 
-export function signOut(): void {
+/** `to` is the page that says why; the page that is open now would otherwise ask to sign in again. */
+export function signOut(to = ''): void {
+  persist.remove('returnTo')
+  leaving = { to, at: Date.now() }
   set({ personaId: 'per-guest', signedInAccountId: '' })
+}
+let leaving = { to: '', at: 0 }
+/** Where a page goes that the person may not see: the sign-in, or the page they were sent to on signing out. */
+export function wayOut(path: string): string {
+  if (leaving.to && Date.now() - leaving.at < 2000) return leaving.to
+  setReturnTo(path)
+  return /^\/(staff|admin|field)(\/|$)/.test(path) ? '/staff/sign-in' : '/login'
 }
 
 const subscribe = (l: () => void) => {

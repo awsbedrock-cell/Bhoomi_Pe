@@ -128,7 +128,7 @@
         "props": {
           "tone": "danger",
           "title": "Not approved",
-          "text": "Reason: {rejectionReasonCategory}. Your fee comes back in full.",
+          "text": "Reason: {adminReason}. Your fee comes back in full.",
           "show": {
             "field": "status",
             "op": "eq",
@@ -145,29 +145,70 @@
           "title": "Your reading time has ended",
           "text": "Ask again if you still need the paper.",
           "show": {
-            "any": [
+            "all": [
+              {
+                "not": {
+                  "all": [
+                    {
+                      "field": "status",
+                      "op": "eq",
+                      "value": "EXPIRED"
+                    },
+                    {
+                      "field": "approvedAt",
+                      "op": "empty"
+                    }
+                  ]
+                }
+              },
+              {
+                "any": [
+                  {
+                    "field": "status",
+                    "op": "eq",
+                    "value": "EXPIRED"
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "status",
+                        "op": "eq",
+                        "value": "APPROVED"
+                      },
+                      {
+                        "field": "expiresAt",
+                        "op": "notEmpty"
+                      },
+                      {
+                        "field": "expiresAt",
+                        "op": "lt",
+                        "value": "ctx.now"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "documentAccessRequest",
+        "param": "id",
+        "props": {
+          "title": "This request is closed",
+          "text": "It was cancelled, or the money was given back. Ask again if you still need the paper.",
+          "show": {
+            "all": [
               {
                 "field": "status",
                 "op": "eq",
                 "value": "EXPIRED"
               },
               {
-                "all": [
-                  {
-                    "field": "status",
-                    "op": "eq",
-                    "value": "APPROVED"
-                  },
-                  {
-                    "field": "expiresAt",
-                    "op": "notEmpty"
-                  },
-                  {
-                    "field": "expiresAt",
-                    "op": "lt",
-                    "value": "ctx.now"
-                  }
-                ]
+                "field": "approvedAt",
+                "op": "empty"
               }
             ]
           }

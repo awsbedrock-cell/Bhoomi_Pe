@@ -21,7 +21,7 @@ export type ViewUser = {
   /** The site is connected to the real platform. */
   live: boolean
 }
-export type Ctx = PageContext & { params: Record<string, string>; user: ViewUser; page: SitePage; /** This moment, for conditions on dates. */ now?: string; soon?: string; resultDue?: string; confirmBy?: string }
+export type Ctx = PageContext & { params: Record<string, string>; user: ViewUser; page: SitePage; /** This moment, for conditions on dates. */ now?: string; dayAgo?: string; soon?: string; resultDue?: string; confirmBy?: string }
 
 export type SitePage = PageDef & {
   title: string

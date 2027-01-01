@@ -5,7 +5,7 @@ import { t } from '@shared/lib/i18n'
 import { makeRenderer } from '@shared/lib/layout'
 import { nav } from '@shared/lib/nav'
 import { api, matches } from '@shared/store/api'
-import { setReturnTo, useSession } from '@shared/store/session'
+import { wayOut, useSession } from '@shared/store/session'
 import { drawnPages, rolesOf, usePage } from '@shared/view/context'
 import { unreadFor } from '@shared/view/parts'
 import { wordOf } from '@shared/view/text'
@@ -31,10 +31,7 @@ export default function Page({ id }: { id: string }) {
   useEffect(() => { scrollToTop(); focusHeading(); setMenuAt('') }, [pathname])
   useEffect(() => setDocumentTitle(`${t(page.title)} – ${brand.name}`))
   useEffect(() => (menu ? onKey('Escape', () => setMenuAt('')) : undefined), [menu])
-  if (state === 'signIn') {
-    setReturnTo(pathname)
-    return <Navigate to={/^\/(staff|admin|field)(\/|$)/.test(pathname) ? '/staff/sign-in' : '/login'} replace />
-  }
+  if (state === 'signIn') return <Navigate to={wayOut(pathname)} replace />
   const alone = page.layout === 'StepLayout'
   const body = state === 'ok' ? renderPage(id, ctx) : (
     <div className="mx-auto max-w-xl pt-s8">

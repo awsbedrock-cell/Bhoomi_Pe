@@ -5,7 +5,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as ImagePicker from 'expo-image-picker'
 import * as Linking from 'expo-linking'
-import { Share } from 'react-native'
+import { Platform, Share } from 'react-native'
 import type { PickedPhoto } from '@shared/lib/device'
 import type { PersistAdapter } from '@shared/lib/persist'
 
@@ -32,7 +32,7 @@ export const asyncStorageAdapter: PersistAdapter = {
   getItem: (key) => cache.get(key) ?? null,
   setItem: (key, value) => {
     cache.set(key, value)
-    void AsyncStorage.setItem(key, value).catch(() => undefined)
+    return AsyncStorage.setItem(key, value)
   },
   removeItem: (key) => {
     cache.delete(key)
@@ -77,3 +77,6 @@ async function pick(kind: 'images' | 'videos'): Promise<PickedPhoto | null> {
     return null
   }
 }
+
+/** The address of this app when it runs in a browser; on a phone the site's address comes from the build. */
+export const webOrigin = (): string => (Platform.OS === 'web' ? window.location.origin : '')
