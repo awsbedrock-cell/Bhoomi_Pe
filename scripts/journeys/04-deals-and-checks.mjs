@@ -23,10 +23,19 @@ const askLoan = async (w) => { await w.as('per-buyer', '/listings/lst-003'); awa
 const loanDetails = async (w) => { await w.pick('Do you need a loan', 'Yes'); await w.type('Your budget', '3100000'); await w.type('Your own money', '1100000'); await w.pick('Salary slips', 'I have it'); await w.pick('Papers of the land', 'Need help'); await w.tap('Save', { role: 'button' }); await w.text('11,00,000') }
 const openNeed = async (w) => { await w.as('per-support', '/staff'); await w.tap('Deals'); await w.tap('Money help') }
 
+/** What stands in a field of a form now: typed words, or the choice of a drop-down. */
+const filled = async (w, label, words) => {
+  const box = w.page.getByLabel(label).locator('visible=true').first()
+  const now = await box.evaluate((e) => (e.tagName === 'SELECT' ? e.selectedOptions[0]?.label : e.value ?? e.innerText) ?? '')
+  if (!now.includes(words)) throw new Error(`the field ${label} should say ${words}, but it says ${now}`)
+}
+
 // ── Money
 const payments = async (w, who = 'per-finance') => { await w.as(who, '/staff'); await w.tap('Payments'); await w.see('list') }
-/** Finds the order in the list: by the land, and by its state when there are several. */
-const order = async (w, land, state) => { await w.type('Search this list', land); if (state) await w.pick('Status', state); await w.tap('Document access package', { role: 'link' }) }
+/** Finds the order in the list: by the buyer and the land. */
+const order = async (w, words) => { await w.type('Search this list', words); await w.tap('Document access package', { role: 'link' }) }
+/** The refund case on the order, in the list of refunds, and the order on the case: each carries the name of the package. */
+const openCase = (w) => w.tap(/^Document access package/, { role: 'link' })
 /** A button that only asks “are you sure?”. */
 const confirmIt = (w, name) => w.tap(name, { role: 'button' })
 
@@ -36,16 +45,25 @@ const review = async (w, land) => { await w.as('per-vlead', '/staff'); await w.t
 const moreInfo = async (w) => { await step(w, 'Request more info', async () => { await w.type('Decision reason', 'The ROR photo cannot be read at all.'); await w.pick('Status reason category', 'Document unclear'); await w.type('What the seller must send', 'A clear photo of the ROR') }); await w.text('A clear photo of the ROR') }
 const hold = async (w) => { await step(w, 'Place on hold', reason(w, 'Decision reason', 'A neighbour says that the land is his. Legal looks at it.')); await w.text('A neighbour says that the land is his') }
 const refuse = async (w, final) => { await step(w, 'Reject', async () => { await w.pick('Status reason category', 'Ownership question'); await w.type('Decision reason', 'The seller is not the owner in the ROR.'); if (final) await w.tick('Final') }); await w.text('The seller is not the owner in the ROR.') }
+/** A final refusal cannot be appealed. */
+const noAppeal = async (w) => { await w.text('this is final'); await w.noText('Appeal rejection') }
 const blocked = async (w) => { await w.as('per-vlead', '/staff'); await w.tap('Land to verify'); await w.see('queue'); await w.tap(KONARK); await w.see('review'); await step(w, 'Approve & verify', reason(w, 'Decision reason', 'Everything looks right to me here.')); await w.text('A major boundary mismatch blocks Verified'); await shut(w); await w.see('blocked') }
 const appeal = async (w, who) => { await w.as(who, '/staff'); await w.tap('Appeals'); await w.see('appeals'); await w.tap(MUDIMYAL); await w.text('wrong orientation'); await w.tap('Open the full check'); await w.see('decide') }
-const boundary = async (w) => { await w.as('per-verifier', '/staff'); await w.tap('Boundaries'); await w.see('list'); await w.tap(KINA, { role: 'link' }); await w.see('open') }
+/** The list shows twenty lines first; a person searches it for the land. */
+const findLine = async (w) => { await w.type('Search this list', KINA); await w.tap(KINA, { role: 'link' }) }
+const boundary = async (w) => { await w.as('per-verifier', '/staff'); await w.tap('Boundaries'); await w.see('list'); await findLine(w); await w.see('open') }
 const askField = (w) => step(w, 'Ask the field team to look', async () => { await w.pick('Why?', 'The map in the paper is not clear'); await w.type('What should they look at', 'Look at the north side') })
 const hints = async (w, who = 'per-vlead') => { await w.as(who, '/admin/verification'); await w.tap(KONARK); await w.see('task'); await w.tap('AI hints'); await w.see('see') }
 const decideKonark = async (w) => { await w.tap('Back'); await w.tap('Back'); await moreInfo(w); await w.see('decide') }
 
+const openRor = (w) => w.tap(/^ROR/, { role: 'link' })
+/** The button, and then the same button under “are you sure?”. */
+const refuseRor = (w) => step(w, 'Reject document')
+
 // ── Access
 const askAccess = async (w, name, team) => { await w.as('per-admin', '/staff'); await w.tap('Access'); await w.tap('Ask for a change'); await w.see('ask'); await w.pick('For whom', name); await w.pick('Which team', team); await w.type('Why', 'Needed for the work of next month.'); await w.tap('Send', { role: 'button' }) }
 const pending = async (w) => { await askAccess(w, 'Rohit Swain', 'Admin'); await w.see('pending'); await w.text('Pending') }
+const ownDeal = async (w) => { await w.as('per-support', '/admin/deals'); await w.tap('Residential plot in Patia', { role: 'link' }); await step(w, 'Drop deal', async () => { await w.pick('Drop reason', 'Other'); await note(w, 'I do not want it any more.', 'Nothing more')() }); await w.text(/own/i); await shut(w) }
 const openLog = async (w) => { await w.as('per-admin', '/staff'); await w.tap('Audit log'); await w.tap('Search the log'); await w.see('search') }
 
 export default {
@@ -203,26 +221,24 @@ export default {
       await payments(w)
       await order(w, '28 decimal')
       await w.see('order')
-      await w.tap('Open refund review')
-      await w.text('Refund review')
-      await w.tap('Document access package', { role: 'link' })
+      await step(w, 'Open refund review', async () => { await w.type('Amount', '999'); await w.type('Reason', 'The owner does not share the paper') })
       await w.see('decide')
     },
     // The bank fails first, then it works.
     async (w) => {
       await payments(w)
-      await order(w, 'Jatni highway', 'Pending permission')
+      await order(w, 'Priya Mohanty 2.5 acre')
       await w.see('order')
-      await w.tap('Document access package', { role: 'link' })
+      await openCase(w)
       await w.see('decide')
       await w.tap('Start review')
       await w.text('Under review')
       await w.as('per-admin', '/admin/payments/refunds')
-      await w.tap('Document access package', { role: 'link' })
+      await openCase(w)
       await step(w, 'Approve refund', reason(w, 'Decision reason', 'The paper cannot be given, so the fee goes back.'))
       await w.text('the fee goes back')
       await w.as('per-finance', '/admin/payments/refunds')
-      await w.tap('Document access package', { role: 'link' })
+      await openCase(w)
       await w.tap('Execute refund')
       await w.text('Processing')
       await w.see('execute')
@@ -236,9 +252,9 @@ export default {
     // Whoever approved it cannot pay it out.
     async (w) => {
       await payments(w)
-      await order(w, 'Jatni highway', 'Pending permission')
+      await order(w, 'Priya Mohanty 2.5 acre')
       await w.see('order')
-      await w.tap('Document access package', { role: 'link' })
+      await openCase(w)
       await w.see('decide')
       await w.tap('Start review')
       await step(w, 'Approve refund', reason(w, 'Decision reason', 'The paper cannot be given, so the fee goes back.'))
@@ -247,9 +263,9 @@ export default {
     },
     async (w) => {
       await payments(w)
-      await order(w, 'Jatni highway', 'Pending permission')
+      await order(w, 'Priya Mohanty 2.5 acre')
       await w.see('order')
-      await w.tap('Document access package', { role: 'link' })
+      await openCase(w)
       await w.see('decide')
       await w.tap('Start review')
       await step(w, 'Deny refund', reason(w, 'Decision reason', 'Too short'))
@@ -258,12 +274,12 @@ export default {
       await w.tap('Deny refund', { role: 'button' })
       await w.text('Denied')
       await w.see('denied')
-      await w.tap('Document access package', { role: 'link' })
+      await openCase(w)
       await w.text('Pending permission')
     },
     async (w) => {
       await payments(w, 'per-admin')
-      await order(w, 'Jatni highway', 'Awaiting payment')
+      await order(w, 'Amit Agarwal 2.5 acre')
       await w.see('order')
       await step(w, 'Waive payment', reason(w, 'Waiver reason', 'The buyer paid already for the same paper last week.'))
       await w.text('paid already for the same paper')
@@ -287,8 +303,7 @@ export default {
       await w.text('1,199')
       await w.text('Draft')
       await w.tap('Document access package 2027')
-      await w.tap('Activate', { role: 'button' })
-      await w.noText('Activate: done')
+      await w.noText('Activate')
       await secondAdmin(w, '/admin/payments/packages')
       await w.tap('Document access package 2027')
       await w.tap('Activate', { role: 'button' })
@@ -320,7 +335,7 @@ export default {
       await hold(w)
       await w.see('hold')
       await w.as('per-buyer', '/listings/lst-030')
-      await w.text('We cannot find this')
+      await w.text('is not on offer now')
     },
     async (w) => {
       await review(w, KINA)
@@ -329,8 +344,7 @@ export default {
       await w.as('per-seller', '/seller/listings', { signedInAccountId: 'acc-013' })
       await w.tap(KINA)
       await w.text('Not approved')
-      // A final refusal cannot be appealed.
-      await w.noText('Appeal rejection')
+      await noAppeal(w)
     },
     async (w) => {
       await review(w, KINA)
@@ -392,7 +406,7 @@ export default {
       await w.as('per-seller', '/seller/listings', { signedInAccountId: 'acc-012' })
       await w.tap(MUDIMYAL)
       await w.text('Not approved')
-      await w.noText('Appeal rejection')
+      await noAppeal(w)
     },
   ],
   'boundary-and-media-review': [
@@ -405,12 +419,14 @@ export default {
       await w.tap('Save', { role: 'button' })
       await w.text('Saved with your name')
       await w.see('approve')
+      await filled(w, 'Confidence level', 'Document matched')
       await w.tap('Back')
       await w.text('Document matched')
     },
     async (w) => {
       await boundary(w)
       await w.tick('Document map unclear')
+      await w.pick('Confidence level', 'Approximate')
       await w.tap('Save', { role: 'button' })
       await w.text('Saved with your name')
       await askField(w)
@@ -424,9 +440,10 @@ export default {
       await w.type('Notes', 'Two stones are there, two are missing.')
       await w.tap('Send it', { role: 'button' })
       await w.as('per-verifier', '/admin/boundary')
-      await w.tap(KINA, { role: 'link' })
+      await findLine(w)
       await w.see('open')
-      await w.text('Two stones are there')
+      await filled(w, 'Verifier note', 'Two stones are there')
+      await filled(w, 'Confidence level', 'Approximate')
     },
     async (w) => {
       await boundary(w)
@@ -436,9 +453,9 @@ export default {
       await w.tap(KINA, { role: 'link' })
       await w.see('field')
       await w.as('per-verifier', '/admin/boundary')
-      await w.tap(KINA, { role: 'link' })
+      await findLine(w)
       await w.see('wait')
-      await w.text('Look at the north side')
+      await w.noText('DOCUMENT_MAP_UNCLEAR')
     },
     async (w) => {
       await boundary(w)
@@ -472,6 +489,9 @@ export default {
       await w.text('Confirmed')
       await w.see('respond')
       await decideKonark(w)
+      // The decision keeps what the AI had said. New records stand first in the saved data.
+      const decision = (await w.rows('verificationDecision')).find((d) => d.listingId === 'lst-005')
+      if (!(await w.rows('aiDecisionLink')).some((l) => l.decisionId === decision?.id && l.suggestionId === 'ai-001')) throw new Error('the decision does not keep the hint that was read')
     },
     // Wrong output is reported and hidden.
     async (w) => {
@@ -483,16 +503,31 @@ export default {
       await w.see('report')
       await w.text('The name of the owner is not in this paper')
     },
-    // A suspect paper: the AI service sent a flag about the ROR of this land.
+    // A suspect paper: the AI service sends a flag about the ROR of this land. The ROR cannot be refused before somebody answers it.
     async (w) => {
-      await w.outside('aiSuggestion', 'ai-003', { listingId: 'lst-005', subjectId: 'doc-009', reviewerAction: '' })
       await hints(w)
-      await w.tap(KONARK, { role: 'link' })
+      await w.tap('Dismiss')
+      await w.outside('aiSuggestion', 'ai-001', { surface: 'DOCUMENT_REVIEW', subjectType: 'DOCUMENT', subjectId: 'doc-009', suggestionType: 'DOCUMENT_FLAG', content: 'The scan shows signs of editing around the plot number.', reviewerAction: '' })
+      await w.tap('Back')
+      await openRor(w)
+      await refuseRor(w)
+      await w.text('Answer the AI flag on this document')
+      await shut(w)
+      await w.tap('Back')
+      await w.tap('AI hints')
       await w.text('signs of editing')
+      await w.tap(KONARK, { role: 'link' })
       await w.tap('Confirm suggestion')
       await w.text('Confirmed')
       await w.see('flag')
-      await decideKonark(w)
+      await w.tap('Back')
+      await w.tap('Back')
+      await openRor(w)
+      await refuseRor(w)
+      await w.text('Reject document: done')
+      await w.tap('Back')
+      await moreInfo(w)
+      await w.see('decide')
     },
     // Uncertain: by hand.
     async (w) => {
@@ -567,12 +602,12 @@ export default {
     },
   ],
   'blocked-staff-asks': [
+    // Rohit is the buyer of this deal himself, so he may not move it on. He asks for help.
     async (w) => {
-      await w.as('per-support', '/staff')
+      await ownDeal(w)
       await menu(w, 'Work queue')
-      await w.text('Staff cannot act on records of their own customer account')
       await w.see('blocked')
-      await w.tap('Ask for access')
+      await w.tap('Ask for access', { role: 'button' })
       await w.see('request')
       await w.pick('Which team can do it', 'Verifier')
       await w.type('What do you want to do', 'Check the papers while Kavya is away.')
@@ -591,14 +626,32 @@ export default {
       await w.as('per-finance', '/admin/verification')
       await w.text('This page is not for your account')
       await w.tap('Go back')
-      await menu(w, 'Work queue')
+      await w.tap('Queue')
       await w.noText('Nothing was stopped')
       await w.see('blocked')
     },
     async (w) => {
+      await ownDeal(w)
+      await w.tap('Queue')
+      await w.see('blocked')
+      await w.tap('Desks')
+      await w.tap('My work')
+      await w.see('stop')
+    },
+    // The person sees what was stopped, in the queue and where access is asked for.
+    async (w) => {
+      await ownDeal(w)
+      await w.tap('Queue')
+      await w.text('Staff cannot act on their own records')
+      await w.see('blocked')
+      await w.tap('Ask for access', { role: 'button' })
+      await w.see('request')
+      await w.text('You were stopped here')
+    },
+    // The menu was opened on the first page; coming back there it is closed.
+    async (w) => {
       await w.as('per-support', '/staff')
       await menu(w, 'Work queue')
-      await w.see('blocked')
       await w.tap('Desks')
       await w.tap('My work')
       await w.see('stop')
@@ -625,7 +678,7 @@ export default {
       await w.type('What happened', 'Somebody opened papers of a land without a reason.')
       await w.tap('Open the incident', { role: 'button' })
       await w.text('Somebody opened papers')
-      await w.tap('Unauthorised success', { role: 'link' })
+      await w.tap(/^(Open|Unauthorised success)/, { role: 'link' })
       await w.see('incident')
       await w.text('Somebody opened papers')
       await step(w, 'Mark as contained', reason(w, 'Actions taken', 'Access taken away for now.'))

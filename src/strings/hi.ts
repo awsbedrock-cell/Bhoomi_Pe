@@ -3926,4 +3926,7 @@ export const hi: Record<string, string> = {
   "This person sells land or works as a broker. Do the Aadhaar check again first, and tick it here.": "यह व्यक्ति ज़मीन बेचता है या ब्रोकर है। पहले आधार जाँच फिर से करें, और यहाँ निशान लगाएँ।",
   "SMS to the number that ends in {a}: your account moves to a new number": "{a} पर खत्म होने वाले नंबर पर SMS: आपका खाता नए नंबर पर जा रहा है",
   "The map picture could not load. The place is described here in words.": "नक्शे की तस्वीर नहीं खुली। जगह यहाँ शब्दों में बताई गई है।",
+  "Go to the start page": "शुरुआती पेज पर जाएँ",
+  "Not approved, and this is final": "मंज़ूर नहीं, और यह अंतिम है",
+  "Reason: {listingId.statusReasonCategory}. This decision cannot be appealed. Talk to us if you have questions.": "कारण: {listingId.statusReasonCategory}। इस फ़ैसले पर अपील नहीं हो सकती। सवाल हों तो हमसे बात करें।",
 }

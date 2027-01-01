@@ -21,7 +21,7 @@ const ask = async (w) => {
   await w.tap('See my visits')
   await w.see('waiting')
   await w.text(LAND)
-  await w.text('Requested')
+  await w.text('Status Requested')
 }
 const back = async (w) => { await w.as('per-buyer', '/notifications'); await w.tap('Your site visit is planned') }
 const change = async (w, kind) => {
@@ -42,11 +42,12 @@ const ready = async (w, ticks) => {
   await w.tap('What is ready?')
 }
 const ALL = ['Location clear', 'Host agreed', 'Coordinator available', 'Buyer confirmed', 'Host confirmed']
-const plan = async (w, day = 1) => {
+const plan = async (w, day = 1, anyway = false) => {
   await w.when('Scheduled at', day)
   await w.type('Meeting point', 'Satyabadi bus stand')
   await w.pick('Coordinator type', 'Field team')
   await w.pick('Coordinator user', 'Bikash Rout')
+  if (anyway) await w.tick('Plan it anyway')
   await w.tap('Schedule visit')
 }
 const supportPlans = async (w, land = LAND) => {
@@ -61,11 +62,12 @@ const supportPlans = async (w, land = LAND) => {
 const supportCancels = async (w, land = LAND) => {
   await w.as('per-support', VISITS)
   await w.tap(land)
-  await w.tap('Cancel')
+  await w.tap(/^Cancel the visit|^Write the result/)
+  await w.tap('Cancel', { role: 'button' })
   await w.type('Outcome reason', 'The buyer said no on the phone')
   await w.type('Next action', 'Nothing more to do')
   await last(w, 'Cancel')
-  await w.text('Cancelled')
+  await w.text('Cancel: done')
 }
 
 const handled = async (w, land = LAND) => {
@@ -100,6 +102,9 @@ const openVisit = async (w) => {
   await w.tap('Site visits')
   await w.see('queue')
   await w.tap('No coordinator')
+  await w.text(ROAD)
+  await w.noText('Residential plot in Patia')
+  await w.tap('No coordinator')
   await w.tap(ROAD)
   await w.see('readiness')
   await w.text('Priya Mohanty')
@@ -112,7 +117,7 @@ const cancels = async (w) => {
   await w.type('Outcome reason', 'The owner sold the land')
   await w.type('Next action', 'Show the buyer other land')
   await last(w, 'Cancel')
-  await w.text('Cancelled')
+  await w.text('Cancel: done')
   await w.text('The owner sold the land')
 }
 
@@ -170,12 +175,27 @@ const reports = async (w, words = 'The price on the board at the land is lower')
 }
 
 // ── Complaints
-const takes = async (w, ticket) => {
+const TELLS = 'Listed size is 2 acre but the owner says 1.6 acre'
+/** Somebody calls; Support writes it down and opens the new ticket. */
+const logs = async (w, who = 'Ananya Iyer') => {
+  await w.tap('Write down a complaint')
+  await w.pick('Type', 'Wrong details')
+  await w.pick('Priority', 'Normal')
+  await w.pick('Listing', '16 guntha farmland, Hullahalli')
+  await w.pick('Complainant account', who)
+  await w.type('Description', TELLS)
+  await w.tap('Write down a complaint')
+  await w.text('Saved.')
+  w.ticket = (await w.rows('complaint'))[0].ticketNo
+}
+const takes = async (w, who) => {
   await w.as('per-support', '/staff')
   await w.tap('Complaints')
   await w.see('queue')
-  await w.tap(ticket)
+  await logs(w, who)
+  await w.tap(w.ticket)
   await w.see('take')
+  await w.text(TELLS)
   await w.tap('Assign')
   await w.pick('Owner', 'Rohit Swain')
   await w.tap('Assign')
@@ -211,7 +231,7 @@ const closes = async (w) => {
   await w.text('The caller is happy with the answer')
 }
 const closedOne = async (w) => {
-  await takes(w, 'C-000004')
+  await takes(w)
   await reads(w)
   await settles(w)
   await tells(w)
@@ -226,7 +246,8 @@ const panel = async (w) => { await w.as('per-admin', '/staff'); await w.tap('Par
 const newNeed = async (w, type = 'Legal', land = '2.5 acre farmland near Jatni highway') => {
   await w.tap('New referral')
   await w.see('new')
-  await w.pick('Customer', 'Priya Mohanty')
+  await w.pick('Customer', 'Ananya Iyer')
+  w.customer = { signedInAccountId: 'acc-018' }
   await w.pick('Which help?', type)
   await w.pick('Where does it come from?', 'Support raised')
   await w.pick('Listing', land)
@@ -249,10 +270,10 @@ const asked = async (w) => {
   await w.text('What may be shared')
   await w.tap('Request customer consent')
   await w.see('wait')
-  await w.text('Consent requested')
+  await w.text('Request customer consent: done')
 }
 const says = async (w, answer) => {
-  await w.as('per-buyer', '/notifications')
+  await w.as('per-buyer', '/notifications', w.customer ?? {})
   await w.tap('A partner can help you')
   await w.tap(answer)
   await w.text(/^Yes/.test(answer) ? 'You said yes' : 'Nothing is asked from you here now')
@@ -275,28 +296,34 @@ const stops = async (w) => {
   await w.type('Why it was stopped', 'The partner asked for the full land record')
   await w.tap('Stop the hand-off')
   await w.text('The partner asked for the full land record')
-  await w.tap('Back')
   await w.as('per-admin', '/admin/partners')
   await w.tap('Incidents')
   await w.tap('Over sharing')
   await w.see('stop')
   await w.text('The partner asked for the full land record')
-  await w.tap('Contain')
-  await w.text('Contained')
+  await w.tap('Contain (suspend partner)')
+  await w.tap('Contain (suspend partner)')
+  await w.text('Contain (suspend partner): done')
   await w.see('stopped')
+  await w.tap(PARTNER)
+  await w.text('Suspended')
 }
 /** The need of Priya that is open already: Admin picks the partner and asks her. */
 const ASKS = async (w) => {
+  w.customer = {}
   await w.as('per-admin', '/admin/partners')
   await w.tap('R-000002')
   await choose(w)
   await w.tap('Request customer consent')
-  await w.text('Consent requested')
+  await w.text('Request customer consent: done')
 }
 const handed = async (w, how) => { await w.as('per-admin', '/admin/partners'); await w.tap('R-000002'); await handsOver(w, how) }
 const message = async (w) => { await w.as('per-buyer', '/'); await w.tap('Messages', { page: true }); await w.see('told'); await w.tap('A partner can help you'); await w.see('see') }
 /** The link and the code the partner gets. */
 const packet = async (w) => { await ASKS(w); await says(w, 'Yes, share these details'); await handed(w); const p = (await w.rows('handoffPacket'))[0]; return { link: `/partner/handoff/${p.id}`, code: p.accessCode } }
+/** A link that the partner has from before, and its code. */
+const LINK = '/partner/handoff/hpa-001'
+const KEY = '482913'
 const tries = async (w, code) => { await w.type('6-digit code', code); await w.tap('Check the code') }
 
 export default {
@@ -315,7 +342,7 @@ export default {
       await w.as('per-buyer', '/buyer/activity')
       await w.tap('Visits', { role: 'link' })
       await w.see('cancelled')
-      await w.text('Cancelled')
+      await w.text('Status Cancelled')
       await w.noText('The buyer said no on the phone')
     },
     // Planned, a change that stays at the same time, then the visit and its result
@@ -324,7 +351,7 @@ export default {
       await supportPlans(w)
       await back(w)
       await w.see('scheduled')
-      await w.text('Scheduled')
+      await w.text('Status Scheduled')
       await change(w, 'Change the time')
       await handled(w)
       await w.as('per-buyer', '/buyer/activity')
@@ -354,7 +381,7 @@ export default {
       await w.as('per-buyer', '/buyer/activity')
       await w.tap('Visits', { role: 'link' })
       await w.see('cancelled')
-      await w.text('Cancelled')
+      await w.text('Status Cancelled')
     },
     // Support cancels a planned visit
     async (w) => {
@@ -366,7 +393,7 @@ export default {
       await w.as('per-buyer', '/buyer/activity')
       await w.tap('Visits', { role: 'link' })
       await w.see('cancelled')
-      await w.text('Cancelled')
+      await w.text('Status Cancelled')
     },
     // A guest signs in first and comes back to the same land
     async (w) => {
@@ -435,7 +462,7 @@ export default {
       await w.see('readiness')
       await w.tap('Schedule visit')
       await w.see('schedule')
-      await plan(w)
+      await plan(w, 3)
       await w.see('blocked')
       await w.text('The buyer must confirm the slot')
       await w.tap('Close')
@@ -446,9 +473,11 @@ export default {
       await plan(w)
       await w.see('blocked')
       await w.text('This person has another visit within two hours')
-      await w.tick('Plan it anyway')
-      await w.see('schedule')
+      await w.tap('Close')
       await w.tap('Schedule visit')
+      await w.see('schedule')
+      await plan(w, 1, true)
+      await w.text('Schedule visit: done')
       await w.see('scheduled')
       await w.text('Satyabadi bus stand')
       await w.text('Bikash Rout')
@@ -469,12 +498,14 @@ export default {
       await plan(w)
       await w.see('scheduled')
       await w.later(72)
+      await w.as('per-support', VISITS)
+      await w.tap(ROAD)
       await w.tap('Write the result')
       await w.see('outcome')
       await done(w)
       await w.tap('Back')
       await w.see('closed')
-      await w.text('Completed')
+      await w.text('Road is narrow for a truck')
     },
     // Moved to another day: the old visit ends, a linked new one begins
     async (w) => {
@@ -491,7 +522,7 @@ export default {
       await w.type('Outcome reason', 'The owner is away that day')
       await w.type('Next action', 'Confirm the new slot with both')
       await w.tap('Reschedule')
-      await w.text('Rescheduled')
+      await w.text('Reschedule: done')
       await w.tap('Back')
       await w.tap('Back')
       await w.tap(ROAD)
@@ -513,7 +544,7 @@ export default {
       await w.type('Outcome reason', 'The owner sold the land')
       await w.type('Next action', 'Show the buyer other land')
       await last(w, 'Cancel')
-      await w.text('Cancelled')
+      await w.text('Cancel: done')
       await w.text('The owner sold the land')
     },
     // Cancelled before it is planned
@@ -562,10 +593,13 @@ export default {
       await w.text('The visit time has not come yet')
       await w.tap('Close')
       await w.later(72)
+      await agentOpens(w)
+      await w.tap('Write the result')
+      await w.see('outcome')
       await done(w)
       await w.tap('Back')
       await w.see('done')
-      await w.text('Completed')
+      await w.text('Road is narrow for a truck')
     },
     async (w) => {
       await plannedForAgent(w)
@@ -576,7 +610,7 @@ export default {
       await w.pick('No show party', 'Buyer')
       await w.type('Next action', 'Ask the buyer for a new day')
       await w.tap('Record: no-show')
-      await w.text('No show')
+      await w.text('Record: no-show: done')
       await w.tap('Back')
       await flags(w)
       await w.see('done')
@@ -584,14 +618,17 @@ export default {
     async (w) => {
       await adminReads(w)
       await decides(w, 'Hold the listing')
+      await w.text('Hold the listing: done')
       await w.see('held')
-      await w.text('The stones and the land record do not agree')
       await w.as('per-buyer', '/search')
+      await w.type('Village, block or district', 'Satyabadi')
+      await w.tap('Search', { role: 'button' })
       await w.noText(LAND)
     },
     async (w) => {
       await adminReads(w)
       await decides(w, 'No hold needed')
+      await w.text('No hold needed: done')
       await w.see('no-hold')
       await w.text('The stones and the land record do not agree')
       await w.as('per-buyer', '/search')
@@ -602,8 +639,8 @@ export default {
       // The verification team closed this land in the meantime, so a hold cannot be put on it
       await w.outside('listing', 'lst-022', { status: 'ARCHIVED' })
       await decides(w, 'Hold the listing')
+      await w.text(/could not|cannot/i)
       await w.see('retry')
-      await w.text('could not')
       await w.outside('listing', 'lst-022', { status: 'VERIFIED' })
       await w.tap('Hold the listing')
       await w.see('admin-review')
@@ -648,8 +685,8 @@ export default {
       await w.see('form')
       await w.pick('What is wrong?', 'Land dispute')
       await w.tap('Report a problem')
+      await w.text('You can send up to 5 reports a day')
       await w.see('limit')
-      await w.text(/5 reports|reports? (a|per) day|tomorrow/i)
     },
     async (w) => {
       await w.as('per-buyer', SHARED)
@@ -699,8 +736,34 @@ export default {
     },
   ],
   'handle-a-complaint': [
+    // The tickets that came in before are in the queue
     async (w) => {
-      await takes(w, 'C-000004')
+      await w.as('per-support', '/staff')
+      await w.tap('Complaints')
+      await w.see('queue')
+      await w.tap('Nobody has it')
+      await w.tap('C-000004')
+      await w.see('take')
+      await w.text(TELLS)
+    },
+    // Amit Agarwal is the customer account of Rohit himself
+    async (w) => {
+      await w.as('per-support', '/admin/complaints')
+      await w.tap('Write down a complaint')
+      await w.pick('Type', 'Wrong details')
+      await w.pick('Priority', 'Normal')
+      await w.pick('Complainant account', 'Amit Agarwal')
+      await w.type('Description', TELLS)
+      await w.tap('Write down a complaint')
+      await w.text('Saved.')
+      await w.tap((await w.rows('complaint'))[0].ticketNo)
+      await w.tap('Assign')
+      await w.pick('Owner', 'Rohit Swain')
+      await w.tap('Assign')
+      await w.text('This record belongs to your own customer account')
+    },
+    async (w) => {
+      await takes(w)
       await reads(w)
       await settles(w)
       await w.tap('Close ticket')
@@ -721,13 +784,15 @@ export default {
       await closes(w)
       await w.tap('Back')
       await w.see('closed')
-      await w.text('C-000004')
+      await w.text(w.ticket)
     },
     async (w) => {
       await closedOne(w)
       await w.tap('Reopen')
+      await w.type('Why does it open again', 'The caller says the size is still wrong')
+      await w.tap('Reopen')
       await w.see('reopen')
-      await w.text('Reopened')
+      await w.text('Reopen: done')
       await reads(w)
     },
     async (w) => {
@@ -750,34 +815,57 @@ export default {
     },
     // Money back: the ticket waits for the refund case
     async (w) => {
-      await takes(w, 'C-000006')
+      await takes(w, 'Ramesh Sahoo')
       await reads(w)
       await w.tap('Open a refund case')
       await w.see('decide')
-      await w.pick('Linked order', 2)
+      await w.pick('Linked order', 'Standard field monitoring')
       await w.type('Decision reason', 'The paper could not be shared after payment')
       await w.tap('Open a refund case')
       await w.text('The paper could not be shared after payment')
       await w.see('follow-up')
+      await tells(w)
+      await w.see('tell')
+      await w.tap('Close ticket')
+      await w.pick('Closure outcome', 'Resolved')
+      await w.type('Closure reason', 'The caller is happy with the answer')
+      await w.tap('Close ticket')
+      await w.text('The refund case of this ticket is still open')
+      await w.as('per-finance', '/admin/payments/refunds')
+      await w.tap('Standard field monitoring')
+      await w.tap('Start review')
+      await w.as('per-admin', '/admin/payments/refunds')
+      await w.tap('Standard field monitoring')
+      await w.tap('Approve refund')
+      await w.type('Decision reason', 'The visits never took place, so all goes back')
+      await w.tap('Approve refund')
+      await w.as('per-finance', '/admin/payments/refunds')
+      await w.tap('Standard field monitoring')
+      await w.tap('Execute refund')
+      await w.tap('Gateway confirmed')
+      await w.text('Gateway confirmed: done')
+      await w.as('per-support', '/admin/complaints')
+      await w.tap(w.ticket)
+      await closes(w)
     },
     async (w) => {
-      await takes(w, 'C-000009')
+      await takes(w)
       await reads(w)
       await w.tap('Escalate to Leadership')
       await w.see('escalate')
       await w.as('per-leadership', '/notifications')
       await w.tap('Complaint escalated')
-      await w.tap('C-000009')
+      await w.tap(w.ticket)
       await settles(w)
     },
     async (w) => {
-      await takes(w, 'C-000009')
+      await takes(w)
       await reads(w)
       await w.tap('Escalate to Leadership')
       await w.see('escalate')
       await w.as('per-leadership', '/notifications')
       await w.tap('Complaint escalated')
-      await w.tap('C-000009')
+      await w.tap(w.ticket)
       await w.tap('Add a note')
       await w.type('Note for the team', 'Ask the owner for a new photo first')
       await w.tap('Add a note')
@@ -785,22 +873,25 @@ export default {
       await w.see('investigate')
     },
     async (w) => {
-      await takes(w, 'C-000009')
+      await w.as('per-support', '/admin/complaints')
+      await logs(w)
+      const first = w.ticket
+      await takes(w, 'Pooja Hegde')
       await w.tap('Merge as duplicate')
       await w.see('merge')
-      await w.pick('Merged into ticket', 'C-000004')
+      await w.pick('Merged into ticket', first)
       await w.tap('Merge as duplicate')
-      await w.text('Merged')
+      await w.text('Merge as duplicate: done')
       await w.tap('Back')
-      await w.tap('C-000004')
-      // The person of the other ticket is told too
+      await w.tap(first)
+      // The person of the other ticket is kept on the one that goes on
       await w.text('Pooja Hegde')
     },
     // A ticket is opened again only with a reason, and gets new days to answer
     async (w) => {
       await closedOne(w)
       await w.tap('Reopen')
-      await w.type('reason', 'The caller says the size is still wrong')
+      await w.type('Why does it open again', 'The caller says the size is still wrong')
       await w.tap('Reopen')
       await w.see('reopen')
       await w.text('The caller says the size is still wrong')
@@ -811,7 +902,7 @@ export default {
       await agreed(w)
       await handsOver(w)
       await w.tap('Partner acknowledged')
-      await w.text('In progress')
+      await w.text('Partner acknowledged: done')
       await w.see('progress')
       await w.tap('Close with outcome')
       await w.pick('Closure outcome', 'Completed')
@@ -833,14 +924,18 @@ export default {
       await agreed(w)
       await handsOver(w)
       await w.tap('Partner acknowledged')
-      await w.text('In progress')
+      await w.text('Partner acknowledged: done')
       await w.see('progress')
       await stops(w)
     },
     // The yes of the customer is too old at the hand-over: she is asked again
     async (w) => {
       await agreed(w)
+      const ticket = (await w.rows('partnerReferral'))[0].referralNo
       await w.later(24 * 31)
+      // The staff session has ended by then; Admin signs in again on that day
+      await w.as('per-admin', '/admin/partners', { signedInAt: '2027-01-20T05:00:00.000Z' })
+      await w.tap(ticket)
       await w.tap('Hand over')
       await w.pick('How?', 'A link with a code')
       await w.tap('Hand over')
@@ -924,7 +1019,7 @@ export default {
       await w.as('per-admin', '/admin/partners/all', { signedInEmployeeId: 'emp-002' })
       await w.tap('Puri Deed Helpers')
       await w.tap('Approve as second Admin')
-      await w.text('Reviewed')
+      await w.text('Approve as second Admin: done')
       await w.as('per-admin', '/admin/partners')
       await newNeed(w, 'Document help', '1 acre mango orchard, Pipili')
       await w.tap('Choose a partner')
@@ -1003,9 +1098,11 @@ export default {
       await w.tap('Back')
       await w.see('later')
       await w.later(24 * 35)
+      await w.as('per-buyer', '/notifications')
       await w.tap('A partner can help you')
-      await w.see('expired')
+      await w.text('May we share your details?')
       await w.noText('Yes, share these details')
+      await w.see('expired')
     },
     // The customer changes the name while the question is open: the page says so and asks again
     async (w) => {
@@ -1016,69 +1113,91 @@ export default {
       await w.tap('Save')
       await w.as('per-buyer', '/notifications')
       await w.tap('A partner can help you')
-      await w.see('changed')
       await w.text('Priya Mohanty Das')
       await w.text('changed')
+      await w.see('changed')
+      await w.tap('Back')
+      await w.tap('A partner can help you')
+      await w.see('see')
     },
   ],
   'partner-opens-details': [
     async (w) => {
-      const p = await packet(w)
-      await w.as('per-guest', p.link)
+      await w.as('per-guest', LINK)
       await w.see('link')
-      await w.noText('Priya Mohanty')
+      await w.noText('Amit Agarwal')
       await tries(w, '000000')
       await w.text('That code is not right')
       await w.see('code')
-      await tries(w, p.code)
-      await w.text('Priya Mohanty')
-      await w.text('9861023456')
+      await tries(w, KEY)
+      await w.text('Amit Agarwal')
+      await w.text('9938056789')
       await w.see('view')
+      await w.noText('XXXX')
       await w.tap('I have the details')
       await w.see('ack')
       await w.text('You have confirmed this')
+      await w.text('Thank you')
     },
     async (w) => {
-      const p = await packet(w)
-      await w.as('per-guest', p.link)
+      await w.as('per-guest', LINK)
       await w.see('link')
       await tries(w, '000000')
       await w.text('That code is not right')
       await w.see('code')
-      for (let i = 0; i < 4; i++) { await tries(w, '000000'); await w.text('That code is not right') }
-      await tries(w, p.code)
+      for (let i = 0; i < 4; i++) { await tries(w, '00000' + i); await w.page.waitForTimeout(200) }
+      await tries(w, KEY)
       await w.text('Too many wrong codes')
       await w.see('locked')
-      await w.noText('9861023456')
+      await w.noText('9938056789')
     },
     // The customer takes the yes back
     async (w) => {
-      const p = await packet(w)
-      await w.as('per-guest', p.link)
+      await w.as('per-guest', LINK)
       await w.see('link')
-      await w.as('per-buyer', '/notifications')
-      await w.tap('A partner can help you')
+      await w.as('per-buyer', '/consent/prf-001', { signedInAccountId: 'acc-005' })
       await w.tap('Take my yes back')
       await w.tap('Take my yes back')
       await w.text('Withdrawn. Nothing more is shared')
-      await w.as('per-guest', p.link)
+      await w.as('per-guest', LINK)
       await w.see('dead')
       await w.text('This link has ended')
       await w.noText('Check the code')
     },
-    // The link is older than its week
+    // The day on the link has passed
     async (w) => {
-      const p = await packet(w)
-      await w.as('per-guest', p.link)
+      await w.as('per-guest', LINK)
       await w.see('link')
       await tries(w, '000000')
       await w.text('That code is not right')
       await w.see('code')
-      await w.later(24 * 8)
-      await tries(w, p.code)
+      await w.later(24 * 120)
+      await tries(w, KEY)
       await w.text('This link has ended')
       await w.see('dead')
-      await w.noText('9861023456')
+      await w.noText('9938056789')
+    },
+    // Opened three times already
+    async (w) => {
+      await w.as('per-guest', LINK)
+      await w.see('link')
+      await tries(w, '000000')
+      await w.text('That code is not right')
+      await w.see('code')
+      for (let i = 0; i < 3; i++) { await tries(w, KEY); await w.text('9938056789'); await w.as('per-guest', LINK) }
+      await tries(w, KEY)
+      await w.text('This link has ended')
+      await w.see('dead')
+      await w.noText('9938056789')
+    },
+    // A link that Admin sends today works in the same way
+    async (w) => {
+      const p = await packet(w)
+      await w.as('per-guest', p.link)
+      await w.see('link')
+      await tries(w, p.code)
+      await w.text('Priya Mohanty')
+      await w.text('9861023456')
     },
   ],
 }

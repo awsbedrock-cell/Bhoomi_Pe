@@ -40,7 +40,13 @@
             }
           ],
           "key_": "answer",
-          "do": "acceptInvite"
+          "do": "acceptInvite",
+          "actions": [
+            {
+              "label": "Go to the start page",
+              "to": "/welcome"
+            }
+          ]
         }
       }
     ]

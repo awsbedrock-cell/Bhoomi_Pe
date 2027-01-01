@@ -48,6 +48,8 @@ async function opener() {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {})
   const open = async () => {
     const context = await browser.newContext({ viewport: SIZE, geolocation: { latitude: 20.2961, longitude: 85.8245 }, permissions: ['geolocation', 'clipboard-write', 'clipboard-read'], ...(phone ? { hasTouch: true } : {}) })
+    // Other apps (WhatsApp, maps of Google, SMS) stay closed: the walk goes on in this one.
+    await context.route(/wa\.me|whatsapp\.com|google\.[a-z]+\/maps|maps\.google/, (r) => r.fulfill({ status: 204 }))
     const page = await context.newPage()
     return { page, link: (at) => (phone ? `${site.base}${at}` : `${site.base}/#${at}`), close: () => context.close() }
   }
@@ -98,7 +100,11 @@ class Walk {
   }
   /** The next person opens their own app (or the link in their message). What was saved before stays. */
   async as(persona, at = '/', extra = {}) {
-    await this.storage(([personaId, extra]) => localStorage.setItem('app:session', JSON.stringify({ personaId, dark: false, guestSessionId: 'gs-walk', signedInAccountId: '', signedInEmployeeId: '', signedInAt: new Date().toISOString(), ...extra })), [persona, extra])
+    await this.storage(([personaId, extra]) => {
+      // The app's own clock, which later() moves on.
+      const now = Date.parse('2026-12-20T04:30:00.000Z') + Date.now() - Number(localStorage.getItem('app:clock:opened') || Date.now())
+      localStorage.setItem('app:session', JSON.stringify({ personaId, dark: false, guestSessionId: 'gs-walk', signedInAccountId: '', signedInEmployeeId: '', signedInAt: new Date(now).toISOString(), ...extra }))
+    }, [persona, extra])
     await this.load(at)
     this.moved = true
   }
@@ -137,7 +143,7 @@ class Walk {
       await this.page.waitForTimeout(100)
     }
   }
-  async tap(name, options) { const el = await this.find(name, options); await el.scrollIntoViewIfNeeded().catch(() => {}); await el.click(); this.moved = true; await this.still() }
+  async tap(name, options) { const el = await this.find(name, options); await el.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await el.click(); this.moved = true; await this.still() }
   /** Opens the menu and follows a link in it. */
   async menu(name) { if (target === 'web' && !(await this.page.getByRole('navigation', { name: 'Menu' }).locator('visible=true').count())) await this.tap(/^menu/i, { role: 'button', page: true }); await this.tap(name, { page: target !== 'web' }) }
   async type(label, value) {

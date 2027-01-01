@@ -1,5 +1,6 @@
 import { createElement, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from 'react-native'
+import { useIsFocused } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { brand } from '@shared/config/brand'
 import { t } from '@shared/lib/i18n'
@@ -33,7 +34,8 @@ export default function Page({ id }: { id: string }) {
   const [menu, setMenu] = useState(false)
   const setBar = useCallback((b: Bar | null) => setTold(b), [])
   const frame = useMemo(() => ({ setBar, setDock }), [setBar])
-  const signIn = state === 'signIn'
+  // Pages below the open one stay alive on a phone; only the open one may send the person to the sign-in.
+  const signIn = useIsFocused() && state === 'signIn'
   useEffect(() => {
     if (!signIn) return
     nav.replace(wayOut(path))

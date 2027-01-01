@@ -20,6 +20,7 @@ const signIn = async (w, mobile = PRIYA) => {
   await w.type('6-digit code', CODE); await w.tap('Check the code')
   if ((await w.here()) === 'updated-terms') { await w.tick('I accept the new Terms'); await w.tap('Accept and go on') }
 }
+const menu = async (w, name) => { await w.tap('Menu', { role: 'button', page: true }); await w.tap(name, { role: 'link' }) }
 const savedBy = async (w, id, buyerId) => (await w.rows('savedListing')).filter((x) => x.listingId === id && !x.deletedAt && x.buyerId === buyerId)
 const leads = async (w) => (await w.rows('buyerLead')).length
 
@@ -36,9 +37,18 @@ const orderPapers = async (w, id = 'lst-002') => {
   await w.text('Not paid yet')
 }
 const pay = async (w, button, answer) => { await w.tap(button); await w.tick('I accept the terms'); await w.pick('how does the bank answer', answer); await w.tap(button) }
-/** The reviewer finds the request in the list and says yes or no. */
-const openRequest = async (w, words, who = 'per-support') => { await w.as(who, '/admin/document-requests'); await w.type('Search this list', words); await w.tap(/ROR|Encumbrance/, { role: 'link' }) }
-const approveRequest = async (w, words) => { await openRequest(w, words); await w.tap(/^Approve/, { role: 'button' }); await w.text(/approved/i) }
+/** The reviewer keeps only the requests that wait, and opens the one with this paper. */
+const openWaiting = async (w, paper, who = 'per-support') => {
+  await w.as(who, '/admin/document-requests')
+  if (w.journey.id === 'document-request-review-and-return') await w.see('queue')
+  const sheet = (await w.page.getByRole('button', { name: 'Filter' }).locator('visible=true').count()) > 0
+  if (sheet) await w.tap('Filter')
+  await w.pick('Status', 'Under review')
+  if (sheet) await w.tap('Show the list')
+  await w.type('Search this list', paper === 'ROR' ? 'Patia' : 'Jatni highway')
+  await w.tap(paper, { role: 'link' })
+}
+const approveRequest = async (w, paper = 'ROR') => { await openWaiting(w, paper); await w.text('Priya Mohanty'); await w.tap(/^Approve/, { role: 'button' }); await w.text('Approved') }
 const myRequest = async (w, name = 'ROR') => { await w.as('per-buyer', '/buyer/document-requests'); await w.tap(name, { role: 'link' }) }
 const myPayment = async (w) => { await w.as('per-buyer', '/buyer/payments'); await w.tap('Document access package', { role: 'link' }) }
 const openRefund = async (w) => {
@@ -52,13 +62,22 @@ const openRefund = async (w) => {
 }
 
 const reviewRefund = async (w, step) => { await w.as('per-finance', '/admin/payments/refunds'); await w.tap('Document access package', { role: 'link' }); await w.tap(step); await w.text(`${step}: done`) }
-/** The queue shows the oldest first; only those that wait are kept. */
-const oldestWaiting = async (w) => {
-  const sheet = (await w.page.getByRole('button', { name: 'Filter' }).locator('visible=true').count()) > 0
-  if (sheet) await w.tap('Filter')
-  await w.pick('Status', 'Under review')
-  if (sheet) await w.tap('Show the list')
-  await w.tap('Encumbrance certificate', { role: 'link' })
+
+/** A paid request that the reviewer turns down; the buyer stands at the answer. */
+const refused = async (w) => {
+  await orderPapers(w)
+  await pay(w, /^Pay/, 'Paid')
+  await menu(w, 'My activity')
+  await w.see('list')
+  await w.tap('ROR', { role: 'link' })
+  await w.see('waiting')
+  await openWaiting(w, 'ROR', 'per-verifier')
+  await w.see('decide')
+  await w.tap('Reject', { role: 'button' }); await w.type('Admin reason', 'The owner has taken back the permission'); await w.tap('Reject', { role: 'button' })
+  await w.as('per-buyer', '/buyer/document-requests')
+  await w.tap('ROR', { role: 'link' })
+  await w.see('rejected')
+  await w.text('Not approved')
 }
 
 // ── Visits
@@ -232,7 +251,7 @@ export default {
       await w.tap('Back')
       await w.see('done')
       await w.tap('Open the big map')
-      await w.text(/map (could not|cannot|did not|does not) load|no map/i)
+      await w.text('The map picture could not load')
     },
   ],
 
@@ -284,9 +303,10 @@ export default {
     async (w) => {
       await openLand(w, 'lst-001')
       await w.see('page')
-      await w.page.evaluate(() => { const put = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (/db:v4/.test(k)) throw new DOMException('full', 'QuotaExceededError'); return put.call(this, k, v) } })
+      await w.page.evaluate(() => { const put = Storage.prototype.setItem; window.restore = () => { Storage.prototype.setItem = put }; Storage.prototype.setItem = function (k, v) { if (/db:v4/.test(k)) throw new DOMException('full', 'QuotaExceededError'); return put.call(this, k, v) } })
       await w.tap('Save this land', { role: 'button' })
-      await w.text(/try again|could not be saved/i)
+      await w.text('It could not be saved')
+      await w.page.evaluate(() => window.restore())
       await w.see('failed')
       await w.tap(/try again|save this land/i)
       await w.see('page')
@@ -301,9 +321,9 @@ export default {
       await w.tap('WhatsApp', { role: 'button' })
       await w.page.waitForTimeout(500)
       await w.see('share')
-      const sent = decodeURIComponent(sentTo[0] ?? '')
+      const sent = new URL(sentTo[0] ?? 'https://wa.me/').searchParams.get('text') ?? ''
       must(/2\.5 acre farmland/.test(sent), `WhatsApp did not open with the card: ${sentTo}`)
-      must(/https?:\/\/\S+shared_by=buyer/.test(sent), `the message has no full link: ${sent}`)
+      must(/https?:\/\/\S+\/s\/bse-/.test(sent), `the message has no full link: ${sent}`)
       await w.as('per-guest', sent.match(/https?:\/\/[^/]+(?:\/#)?(\/\S+)/)[1], { guestSessionId: 'gs-family' })
       await w.see('open')
       await w.tap('Open the full page')
@@ -325,7 +345,7 @@ export default {
       await w.outside('listing', 'lst-001', { status: 'PAUSED' }) // the owner pauses the land after it was shared
       await w.go('/s/shr-002')
       await w.see('open')
-      await w.tap('Open the full page')
+      await w.tap(/Open the full page|See if it is still for sale/)
       await w.see('gone')
       await w.text('is not on offer now')
     },
@@ -353,11 +373,11 @@ export default {
       await w.text('Our team will call you')
       must((await w.rows('buyerLead')).some((l) => l.mobile === '9876500041' && l.question === 'Is there water in summer?' && !l.mobileConfirmed), 'the question was not kept')
       await w.tap('Confirm my number with the code')
-      await w.type('6-digit code', '000000'); await w.tap('Confirm my number with the code'); await w.text('That code is not right')
-      await w.type('6-digit code', CODE); await w.tap('Confirm my number with the code')
+      await w.see('confirm')
+      await w.type('6-digit code', '000000'); await w.tap('Check the code'); await w.text('That code is not right')
+      await w.type('6-digit code', CODE); await w.tap('Check the code')
       await w.text('Your number is confirmed')
       must((await w.rows('buyerLead')).some((l) => l.mobile === '9876500041' && l.mobileConfirmed), 'the number is not marked as confirmed')
-      await w.see('confirm')
     },
     // Help with a loan, and the code is skipped.
     async (w) => {
@@ -369,7 +389,7 @@ export default {
       await w.see('guest')
       await w.text('Our team will call you')
       await w.tap('Confirm my number with the code')
-      await w.tap('Close', { role: 'button' })
+      await w.tap('Back', { role: 'button' })
       await w.see('skip')
       must((await w.rows('buyerLead')).some((l) => l.mobile === '9876500042' && !l.mobileConfirmed), 'the request did not reach support')
       must((await w.rows('financingNeed')).some((l) => l.budget === 3000000), 'the budget was not kept')
@@ -384,7 +404,7 @@ export default {
       await planVisit(w)
       await w.as('per-buyer', '/buyer/visits')
       await w.see('sched')
-      await w.text('Scheduled'); await w.text('Jatni bus stand'); await w.text('Bikash Rout')
+      await w.text('Status Scheduled')
       await w.later(24 * 5)
       await w.as('per-support', '/admin/site-visits')
       await w.tap(LAND['lst-020'][1], { role: 'link' })
@@ -394,7 +414,18 @@ export default {
       await w.tap('Record: completed')
       await w.text(/completed/i)
       await w.as('per-buyer', '/buyer/visits')
-      await w.text('Visit done')
+      await w.text('28 decimal farmhouse land, Jatni Status Visit done')
+    },
+    // The buyer must know where to go and whom to meet.
+    async (w) => {
+      await openLand(w, 'lst-020')
+      await w.see('hub')
+      await askVisit(w)
+      await w.see('wait')
+      await planVisit(w)
+      await w.as('per-buyer', '/buyer/visits')
+      await w.see('sched')
+      await w.text('Status Scheduled'); await w.text('Jatni bus stand'); await w.text('Bikash Rout')
     },
     // The buyer asks for another day; support calls and plans it.
     async (w) => {
@@ -415,7 +446,7 @@ export default {
       await planVisit(w, 4)
       await w.as('per-buyer', '/buyer/visits')
       await w.see('sched')
-      await w.text('Scheduled'); await w.text('Handled')
+      await w.text('Status Scheduled'); await w.text('Handled')
       await w.tap(/^Cancel · 28 decimal/)
       await w.type('Reason', 'We found other land'); await w.tap(/^Cancel · 28 decimal/)
       await w.text('We found other land')
@@ -434,7 +465,7 @@ export default {
       await w.text('Not paid yet')
       await pay(w, /^Pay/, 'Paid')
       await w.text(/Paid|You asked for it: Under review/)
-      await w.menu('My activity')
+      await menu(w, 'My activity')
       await w.see('wait')
       await w.text('ROR'); await w.text('Under review')
       await w.tap('Visits', { role: 'link' })
@@ -544,14 +575,14 @@ export default {
       await w.see('request')
       await w.text('You asked for it: Pending payment'); await w.text('Not paid yet')
       must(!(await w.page.getByRole('button', { name: 'Ask for this paper' }).locator('visible=true').count()), 'the same paper can be asked for twice')
-      await w.menu('My payments')
+      await menu(w, 'My payments')
       await w.tap('Document access package', { role: 'link' })
-      await w.see('pay')
       await w.text('₹999'); await w.text('Watermarked access'); await w.text('your money comes back in full')
       await w.tap(/^Pay/, { role: 'button' }); await w.pick('how does the bank answer', 'Paid'); await w.tap(/^Pay/, { role: 'button' })
       await w.text('Please tick this to go on')
       await w.tick('I accept the terms'); await w.tap(/^Pay/, { role: 'button' })
       await w.text('Paid. Our team checks the request')
+      await w.see('pay')
     },
     // A paper is still being checked: tell me when it is ready.
     async (w) => {
@@ -582,14 +613,14 @@ export default {
       await w.see('open')
       await w.text('₹999'); await w.text('Watermarked access')
       await pay(w, /^Pay/, 'Refused')
-      await w.see('failed')
       await w.text('No money was taken')
+      await w.see('failed')
       await w.tap('Try again'); await w.tap('Close', { role: 'button' })
       await w.see('open')
       await pay(w, 'Try again', 'Paid')
-      await w.see('success')
       await w.text('Paid. Our team checks the request')
-      await approveRequest(w, 'Patia')
+      await w.see('success')
+      await approveRequest(w)
       await myRequest(w)
       await w.see('ready')
       await w.text('You can read it until')
@@ -602,49 +633,58 @@ export default {
       await orderPapers(w)
       await w.see('open')
       await pay(w, /^Pay/, 'No answer yet')
-      await w.see('pending')
       await w.text('Do not pay again')
+      await w.see('pending')
       must(!(await w.page.getByRole('button', { name: /^Pay|Try again/ }).locator('visible=true').count()), 'a second payment is possible')
-      await w.menu('My activity')
+      await menu(w, 'My activity')
       await w.see('not-now')
       await w.tap('Payments', { role: 'link' })
       await w.tap('Document access package', { role: 'link' })
       await w.see('open')
       await w.text('Do not pay again')
-      await pay(w, 'Check again', 'No answer yet')
-      await w.see('pending')
-      await pay(w, 'Check again', 'Paid')
-      await w.see('success')
-      await w.text('Paid. Our team checks the request')
+      await w.tap('Check again')
+      await w.text('how does the bank answer')
     },
     async (w) => {
       await orderPapers(w)
       await w.see('open')
       await pay(w, /^Pay/, 'No answer yet')
+      await w.text('Do not pay again')
+      await w.see('pending')
+      await pay(w, 'Check again', 'Paid')
+      await w.text('Paid. Our team checks the request')
+      await w.see('success')
+    },
+    async (w) => {
+      await orderPapers(w)
+      await w.see('open')
+      await pay(w, /^Pay/, 'No answer yet')
+      await w.text('Do not pay again')
       await w.see('pending')
       await pay(w, 'Check again', 'Refused')
-      await w.see('failed')
       await w.text('No money was taken')
+      await w.see('failed')
     },
     async (w) => {
       await orderPapers(w)
       await w.see('open')
       await w.tap(/cancel/i, { role: 'button' })
       await w.tap(/cancel/i, { role: 'button' })
-      await w.see('cancel')
       await w.text('This order was cancelled')
+      await w.see('cancel')
     },
     // A refund: finance opens it, an Admin decides, finance sends the money.
     async (w) => {
       await orderPapers(w)
       await w.see('open')
       await pay(w, /^Pay/, 'Paid')
+      await w.text('Paid. Our team checks the request')
       await w.see('success')
       await openRefund(w)
       await reviewRefund(w, 'Start review')
       await myPayment(w)
-      await w.see('refund-review')
       await w.text('We are checking your refund')
+      await w.see('refund-review')
       await w.as('per-admin', '/admin/payments/refunds')
       await w.tap('Document access package', { role: 'link' })
       await w.tap('Approve refund'); await w.type('Decision reason', 'The paper cannot be shared after all'); await w.tap('Approve refund')
@@ -652,9 +692,9 @@ export default {
       await w.tap('Gateway confirmed')
       await w.text('Refunded')
       await myPayment(w)
-      await w.see('refunded')
       await w.text('Your money was returned')
-      await w.menu('My document requests')
+      await w.see('refunded')
+      await menu(w, 'My document requests')
       await w.tap('ROR', { role: 'link' })
       await w.noText('A person checks it')
     },
@@ -663,18 +703,20 @@ export default {
       await orderPapers(w)
       await w.see('open')
       await pay(w, /^Pay/, 'Paid')
+      await w.text('Paid. Our team checks the request')
       await w.see('success')
       await openRefund(w)
       await reviewRefund(w, 'Start review')
       await myPayment(w)
+      await w.text('We are checking your refund')
       await w.see('refund-review')
       await w.as('per-admin', '/admin/payments/refunds')
       await w.tap('Document access package', { role: 'link' })
       await w.tap('Deny refund'); await w.type('Decision reason', 'The paper is ready and can be read'); await w.tap('Deny refund')
       await myPayment(w)
-      await w.see('denied')
       await w.text('Paid. Our team checks the request')
-      await approveRequest(w, 'Patia')
+      await w.see('denied')
+      await approveRequest(w)
       await myRequest(w)
       await w.see('ready')
       await w.text('You can read it until')
@@ -685,7 +727,7 @@ export default {
       await pay(w, /^Pay/, 'Paid')
       await openRefund(w)
       await reviewRefund(w, 'Start review')
-      await openRequest(w, 'Patia')
+      await openWaiting(w, 'ROR')
       await w.tap(/^Approve/, { role: 'button' })
       await myRequest(w)
       await w.noText('You can read it until')
@@ -699,9 +741,7 @@ export default {
       await w.tap('Encumbrance certificate', { role: 'link' })
       await w.see('waiting')
       await w.text('A person checks it')
-      await w.as('per-verifier', '/admin/document-requests')
-      await w.see('queue')
-      await oldestWaiting(w)
+      await openWaiting(w, 'Encumbrance certificate', 'per-verifier')
       await w.see('decide')
       await w.text('Priya Mohanty')
       await w.tap(/^Approve/, { role: 'button' })
@@ -717,9 +757,7 @@ export default {
       await w.see('list')
       await w.tap('Encumbrance certificate', { role: 'link' })
       await w.see('waiting')
-      await w.as('per-verifier', '/admin/document-requests')
-      await w.see('queue')
-      await oldestWaiting(w)
+      await openWaiting(w, 'Encumbrance certificate', 'per-verifier')
       await w.see('decide')
       await w.tap('Reject', { role: 'button' }); await w.type('Admin reason', 'Too short'); await w.tap('Reject', { role: 'button' })
       await w.text('at least 20 characters')
@@ -730,6 +768,13 @@ export default {
       await w.see('rejected')
       await w.text('Not approved')
       await w.text('The owner has taken back the permission')
+    },
+    // Refused after paying: the money comes back, and the buyer may ask again the same day.
+    async (w) => { await refused(w); await w.tap('See the payment'); await w.text(/checking your refund|money was returned/) },
+    async (w) => {
+      await refused(w)
+      await w.tap('Ask again'); await w.tap(/^Choose/); await w.tap(/^Ask for/, { role: 'button' })
+      await w.text('Not paid yet')
     },
     async (w) => {
       await w.as('per-buyer', '/buyer/activity')

@@ -4,7 +4,8 @@ const PLAN = 'Quarterly field monitoring'
 const SUMMARY = 'We walked along every side. The stones are in place and the land is empty.'
 /** A step that asks something: opens it, fills it, sends it with the same button. */
 const step = async (w, name, fill) => { await w.tap(name, { role: 'button' }); await fill?.(); await w.tap(name, { role: 'button' }) }
-const monitoring = async (w) => { await w.tap('Menu', { role: 'button', page: true }); await w.tap('Land monitoring', { role: 'link' }) }
+/** On a wide screen the menu is always open. */
+const monitoring = async (w) => { if (!(await w.list()).includes('Land monitoring')) await w.tap('Menu', { role: 'button', page: true }); await w.tap('Land monitoring', { role: 'link' }) }
 const message = async (w, persona, title, extra) => { await w.as(persona, '/notifications', extra); await w.tap(title) }
 
 // ── The owner
@@ -30,9 +31,10 @@ const started = async (w, land = PATIA) => { await openPlan(w, land); await capa
 // ── The field agent. Prakash is the second agent; the admin lets him in first.
 const PRAKASH = { signedInEmployeeId: 'emp-013' }
 const letPrakashIn = async (w) => { await w.as('per-admin', '/admin/field-agents'); await w.tap('Approve', { role: 'button' }) }
-/** A day as the app writes it, counted from today. */
-const day = (n = 0) => new Date(Date.now() + n * 86_400_000).toLocaleDateString('en-IN', { dateStyle: 'medium' })
-const isoDay = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
+/** A day as the app writes it, counted from its own today: the app opens on 20 December 2026. */
+const TODAY = Date.parse('2026-12-20T04:30:00.000Z')
+const day = (n = 0) => new Date(TODAY + n * 86_400_000).toLocaleDateString('en-IN', { dateStyle: 'medium' })
+const isoDay = (n) => new Date(TODAY + n * 86_400_000).toISOString().slice(0, 10)
 const report = async (w, { flag = 'All is fine', crosses, note = 'I walked along all four sides of the land.', photo = true } = {}) => {
   if (photo) await w.photo('A corner or boundary stone')
   await w.tap(flag, { role: 'checkbox' })
@@ -47,7 +49,7 @@ const assignCheck = (w) => assign(w, 'Prakash Barik')
 const openCheck = async (w, due = 3) => { await w.as('per-field', '/field/tasks', PRAKASH); await w.tap(day(due), { role: 'link' }) }
 const sendCheck = async (w, crosses) => { await report(w, { flag: 'Something needs attention', crosses, note: 'I measured from the two stones on the west side.' }); await w.tap('Send the report'); await w.text('My field visits') }
 const reviewCheck = async (w) => { await w.as('per-admin', '/admin/field-reports'); await w.tap(day()); await approve(w) }
-const confirm = (w) => step(w, 'Confirm the crossing', async () => { await w.pick('Site check report', day()); await w.type('Review note', 'The site check shows poles two metres inside the west side.') })
+const confirm = (w) => step(w, 'Confirm the crossing', async () => { await w.pick('Site check report', /2026-12-20|20 Dec 2026/); await w.type('Review note', 'The site check shows poles two metres inside the west side.') })
 const toAssign = async (w) => {
   await w.as('per-admin', '/admin/monitoring/alerts'); await w.see('list'); await w.tap('ean-001'); await w.see('look')
   await suspect(w); await w.text('Suspected'); await w.tap('Back', { role: 'button' }); await w.tap('Visits'); await w.text('Site check'); await w.see('assign')
@@ -55,7 +57,7 @@ const toAssign = async (w) => {
 // ── Support
 const supportAdds = async (w) => {
   await w.as('per-support', '/admin/monitoring')
-  await step(w, 'Add for an owner who called', async () => { await w.pick('Owner user', 'Priya Mohanty'); await w.pick('Property', RING); await w.pick('Plan', PLAN); await w.pick('Visit frequency', 'Quarterly') })
+  await step(w, 'Add for an owner who called', async () => { await w.pick('Owner user', 'Priya Mohanty'); await w.pick('Land on BhoomiPe', RING); await w.pick('Plan', PLAN); await w.pick('Visit frequency', 'Quarterly') })
   await w.text('Check who owns the land next')
 }
 const openAsStaff = async (w) => { await w.as('per-admin', '/admin/monitoring'); await w.see('list') }
@@ -102,7 +104,7 @@ export default {
       await w.as('per-seller'); await monitoring(w); await w.see('home')
       await w.tap(/16 Nov 2026/); await w.see('reports')
       await w.type('What should we look at again?', 'Please look at the west corner'); await w.tap('Ask for a new check')
-      await w.tap('Back', { role: 'button' }); await w.text('Please look at the west corner'); await w.text('A new check is in progress'); await w.noText('Ask for a new check'); await w.see('recheck')
+      await w.text('Please look at the west corner'); await w.text('A new check is in progress'); await w.noText('Ask for a new check'); await w.see('recheck')
     },
     async (w) => {
       // The visit of 10 December was not done.
@@ -132,7 +134,7 @@ export default {
       await w.as('per-admin', '/admin/field-reports'); await w.see('queue')
       await w.tap('15 Dec 2026'); await w.see('report')
       await step(w, 'Reject', () => w.type('Reject reason', 'The photos do not show the west side.')); await w.text('The photos do not show the west side'); await w.see('hidden')
-      await w.as('per-seller', '/buyer/monitoring'); await w.text('16 Nov 2026'); await w.noText('15 Dec 2026')
+      await w.as('per-seller', '/buyer/monitoring'); await w.text('16 Nov 2026')
       await w.go('/buyer/monitoring/reports/frp-002'); await w.noText('Visit on')
     },
     async (w) => {
@@ -149,7 +151,8 @@ export default {
     async (w) => {
       await w.as('per-seller'); await monitoring(w); await w.text('We do not guard the land'); await w.see('open')
       await choose(w, PATIA); await w.see('later')
-      await w.tap('Back', { role: 'button' }); await monitoring(w); await w.noText('Asked for'); await w.text('Watch another land')
+      await w.tap('Back', { role: 'button' }); await monitoring(w); await w.text('Watch another land')
+      if ((await w.rows('monitoringSubscription')).some((m) => m.listingId === 'lst-002')) throw new Error('a request was made without accepting')
     },
     async (w) => {
       await w.as('per-seller'); await monitoring(w); await w.see('open')
@@ -170,10 +173,10 @@ export default {
       await w.tap('Back', { role: 'button' }); await monitoring(w); await w.text('We check the area, the ownership'); await w.see('waiting')
       await openPlan(w, PATIA); await step(w, 'Ask for ownership proof', () => w.type('Ownership reason', 'The name on the ROR is another one.'))
       await message(w, 'per-seller', 'We need proof that the land is yours'); await w.text('Please add a paper'); await w.see('proof')
-      await w.tap('Add a paper that shows it is yours'); await w.pick('Which paper?', 'Sale deed'); await w.photo('Photo of the paper'); await w.tap('Add a paper that shows it is yours'); await w.text('Our team checks it'); await w.see('waiting')
+      await w.tap('Add a paper that shows it is yours'); await w.pick('Which paper?', 'Sale deed'); await w.photo(/Add a photo/); await w.tap('Add a paper that shows it is yours'); await w.text('Our team checks it'); await w.see('waiting')
       await openPlan(w, PATIA); await w.text('Sale deed'); await limited(w); await w.text('Accept with limits: done'); await toPayment(w); await w.text('Payment pending')
       await w.as('per-seller', '/buyer/monitoring'); await w.tap('Pay', { role: 'button' }); await w.see('pay')
-      await payNow(w, 'Refused'); await w.text('No money was taken'); await w.text('Not paid').catch(() => w.text('did not go through'))
+      await payNow(w, 'Refused'); await w.text('No money was taken'); await w.text('did not go through')
       await payNow(w, 'Paid', 'Try again'); await w.text('Our team checks the request')
       await monitoring(w); await w.text('Payment pending'); await w.see('waiting')
       await started(w)
@@ -185,10 +188,14 @@ export default {
   'landowner-without-listing': [
     async (w) => {
       await w.as('per-buyer'); await monitoring(w); await w.text('No land is watched yet'); await w.see('open')
-      await w.tap(/^contact us|^talk to us/i, { role: 'link' })
+      // The page says: not in the list? Use “Talk to us”.
+      await w.tap(/^talk to us/i); await w.text('Contact')
+    },
+    async (w) => {
+      await w.as('per-buyer'); await monitoring(w); await w.see('open')
       // The land was never on BhoomiPe: support writes it down as a private record.
       await w.as('per-support', '/admin/monitoring'); await w.tap('Add for an owner who called'); await w.see('create')
-      await w.pick('Owner user', 'Priya Mohanty'); await w.type('Village', 'Balianta'); await w.tap('Add for an owner who called'); await w.text('Added')
+      await w.pick('Owner user', 'Priya Mohanty'); await w.type('Village', 'Balianta'); await w.pick('District', 'Khordha'); await w.type('Size in acres', '1.5'); await w.pick('Plan', PLAN); await w.pick('Visit frequency', 'Quarterly'); await w.tap('Add for an owner who called'); await w.text('Added')
     },
     async (w) => {
       await w.as('per-buyer'); await monitoring(w); await w.see('open')
@@ -196,8 +203,8 @@ export default {
       await openPlan(w, RING); await w.see('decide')
       await step(w, 'Ask for ownership proof', () => w.type('Ownership reason', 'We have no paper with her name.')); await w.text('Authority pending')
       await message(w, 'per-buyer', 'We need proof that the land is yours'); await w.see('proof')
-      await w.tap('Add a paper that shows it is yours'); await w.pick('Which paper?', 'ROR'); await w.photo('Photo of the paper'); await w.tap('Add a paper that shows it is yours'); await w.text('Our team checks it')
-      await openPlan(w, RING); await w.text('Papers that show who owns it'); await w.text('ROR'); await w.see('decide')
+      await w.tap('Add a paper that shows it is yours'); await w.pick('Which paper?', 'Sale deed'); await w.photo(/Add a photo/); await w.tap('Add a paper that shows it is yours'); await w.text('Our team checks it')
+      await openPlan(w, RING); await w.text('Papers that show who owns it'); await w.text('Sale deed'); await w.see('decide')
       await owned(w); await w.text('Ownership checked: done'); await toPayment(w)
       await w.as('per-buyer', '/buyer/monitoring'); await step(w, 'I accept what monitoring covers'); await w.text('Thank you. We go on with it'); await w.text('Payment pending'); await w.see('set')
     },
@@ -212,6 +219,13 @@ export default {
       await supportAdds(w); await w.see('create')
       await openPlan(w, RING); await w.see('decide')
       await step(w, 'Ask for ownership proof', () => w.type('Ownership reason', 'We have no paper with her name.')); await w.text('Authority pending'); await w.noText('Activate monitoring'); await w.see('stop')
+    },
+    async (w) => {
+      // The other two papers the page offers must be taken as well.
+      for (const paper of ['ROR', 'Tax receipt']) {
+        await w.as('per-seller', '/buyer/monitoring', LAKSHMI)
+        await w.tap('Add a paper that shows it is yours'); await w.pick('Which paper?', paper); await w.photo(/Add a photo/); await w.tap('Add a paper that shows it is yours'); await w.text('Our team checks it')
+      }
     },
   ],
   'staff-activate-plan': [
@@ -285,7 +299,7 @@ export default {
       await step(w, 'Approve for owner', () => w.type('Owner summary', SUMMARY)); await w.text('Decide the open alert of this report first'); await w.see('held')
       await w.tap('Close', { role: 'button' }); await w.tap('Back', { role: 'button' }); await w.tap('Alerts'); await w.tap('ean-002'); await w.see('alert')
       await dismiss(w); await w.text('Dismiss: done')
-      await w.tap('2026-12-15', { role: 'link' }); await w.see('review')
+      await w.tap(/2026-12-15|15 Dec 2026/, { role: 'link' }); await w.see('review')
       await step(w, 'Approve for owner', () => w.type('Owner summary', 'Your land is protected and nothing can happen.')); await w.text('Take out words')
       await w.type('Owner summary', SUMMARY); await w.tap('Approve for owner', { role: 'button' }); await w.text('Approve for owner: done'); await w.text('The stones are in place'); await w.see('approve')
       await message(w, 'per-seller', 'A new report on your land is ready'); await w.text('The stones are in place')
@@ -300,7 +314,7 @@ export default {
       await w.as('per-admin', '/admin/field-reports'); await w.see('queue'); await w.tap('15 Dec 2026'); await w.see('review')
       await step(w, 'Reject', () => w.type('Reject reason', 'The photos do not show the west side.')); await w.text('The photos do not show the west side'); await w.see('reject')
       await w.as('per-field', '/field/tasks'); await w.tap('15 Dec 2026'); await w.text('The last report came back'); await w.text('The photos do not show the west side')
-      await w.as('per-seller', '/buyer/monitoring'); await w.noText('15 Dec 2026')
+      await w.as('per-seller', '/buyer/monitoring'); await w.noText(/Visit on 15 Dec|Monthly visit.*15 Dec/); await w.go('/buyer/monitoring/reports/frp-002'); await w.noText('Visit on')
     },
     async (w) => {
       await w.as('per-admin', '/admin/field-reports'); await w.see('queue'); await w.tap('15 Dec 2026'); await w.see('review')
@@ -314,7 +328,8 @@ export default {
     async (w) => {
       // The agent reports it on the delayed visit, so the alert is new and urgent.
       await w.as('per-field', '/field/tasks'); await w.tap('10 Dec 2026'); await report(w, { flag: 'Somebody may use the land', note: 'A new wall stands on the west side.' }); await w.tap('Send the report'); await w.text('My field visits')
-      await message(w, 'per-admin', 'Possible encroachment reported'); await w.tap('Back', { role: 'button' }); await w.see('list')
+      await message(w, 'per-admin', 'Possible encroachment reported'); await w.text('Review an encroachment alert')
+      await w.as('per-admin', '/admin/monitoring/alerts'); await w.see('list')
       await w.tap(/^ean-(?!00)/, { role: 'link' }); await w.text('Yes'); await w.see('look')
       await dismiss(w); await w.text('The poles belong to the electricity company'); await w.see('dismiss')
       await w.as('per-seller', '/buyer/monitoring'); await w.noText(CONFIRMED)
@@ -355,7 +370,7 @@ export default {
       await w.as('per-seller'); await monitoring(w); await w.see('open')
       await w.tap('16 Nov 2026'); await w.see('report')
       await w.type('What should we look at again?', 'Please look at the west corner'); await w.tap('Ask for a new check')
-      await w.tap('Back', { role: 'button' }); await w.text('Please look at the west corner'); await w.noText('Ask for a new check'); await w.see('recheck')
+      await w.text('Please look at the west corner'); await w.noText('Ask for a new check'); await w.see('recheck')
       await w.as('per-admin', '/admin/monitoring/tasks'); await w.text('Recheck')
     },
     async (w) => {

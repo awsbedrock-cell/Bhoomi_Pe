@@ -3926,4 +3926,7 @@ export const or: Record<string, string> = {
   "This person sells land or works as a broker. Do the Aadhaar check again first, and tick it here.": "ଏହି ବ୍ୟକ୍ତି ଜମି ବିକନ୍ତି କିମ୍ବା ବ୍ରୋକର ଅଟନ୍ତି। ପ୍ରଥମେ ଆଧାର ଯାଞ୍ଚ ପୁଣି କରନ୍ତୁ, ଏବଂ ଏଠାରେ ଚିହ୍ନ ଦିଅନ୍ତୁ।",
   "SMS to the number that ends in {a}: your account moves to a new number": "{a}ରେ ଶେଷ ହେଉଥିବା ନମ୍ବରକୁ SMS: ଆପଣଙ୍କ ଖାତା ନୂଆ ନମ୍ବରକୁ ଯାଉଛି",
   "The map picture could not load. The place is described here in words.": "ମାନଚିତ୍ରର ଛବି ଖୋଲିଲା ନାହିଁ। ସ୍ଥାନଟି ଏଠାରେ ଶବ୍ଦରେ କୁହାଯାଇଛି।",
+  "Go to the start page": "ଆରମ୍ଭ ପୃଷ୍ଠାକୁ ଯାଆନ୍ତୁ",
+  "Not approved, and this is final": "ମଞ୍ଜୁର ହେଲା ନାହିଁ, ଏବଂ ଏହା ଅନ୍ତିମ",
+  "Reason: {listingId.statusReasonCategory}. This decision cannot be appealed. Talk to us if you have questions.": "କାରଣ: {listingId.statusReasonCategory}। ଏହି ନିଷ୍ପତ୍ତି ବିରୁଦ୍ଧରେ ଅପିଲ୍ ହୋଇପାରିବ ନାହିଁ। ପ୍ରଶ୍ନ ଥିଲେ ଆମ ସହ କଥା ହୁଅନ୍ତୁ।",
 }

@@ -109,9 +109,62 @@
           "title": "Not approved",
           "text": "Reason: {listingId.statusReasonCategory}. Correct it and appeal, at most twice, or talk to us.",
           "show": {
-            "field": "ctx.params.id.status",
-            "op": "eq",
-            "value": "REJECTED"
+            "all": [
+              {
+                "field": "ctx.params.id.status",
+                "op": "eq",
+                "value": "REJECTED"
+              },
+              {
+                "not": {
+                  "field": "ctx.params.id.finalRejection",
+                  "op": "eq",
+                  "value": true
+                }
+              }
+            ]
+          },
+          "action": {
+            "label": "Talk to us",
+            "to": "/contact"
+          },
+          "when": "some"
+        },
+        "where": {
+          "all": [
+            {
+              "field": "listingId",
+              "op": "eq",
+              "value": "ctx.params.id"
+            },
+            {
+              "field": "decision",
+              "op": "eq",
+              "value": "REJECTED"
+            }
+          ]
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "verificationDecision",
+        "props": {
+          "tone": "danger",
+          "title": "Not approved, and this is final",
+          "text": "Reason: {listingId.statusReasonCategory}. This decision cannot be appealed. Talk to us if you have questions.",
+          "show": {
+            "all": [
+              {
+                "field": "ctx.params.id.status",
+                "op": "eq",
+                "value": "REJECTED"
+              },
+              {
+                "field": "ctx.params.id.finalRejection",
+                "op": "eq",
+                "value": true
+              }
+            ]
           },
           "action": {
             "label": "Talk to us",
