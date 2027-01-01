@@ -7,7 +7,7 @@ import { metaOf } from '../store/registry'
 import { api, matches } from '../store/api'
 import { db } from '../store/store'
 import { currentActor } from '../store/session'
-import { takeStep } from '../store/steps'
+import { agreed, takeStep } from '../store/steps'
 import { partnerProblem, runHandler } from '../store/handlers'
 import { mayFollow } from './context'
 import { checkFields, cleanValues, fieldsFor, startFrom } from './form'
@@ -35,6 +35,10 @@ const askField = (a: Ask): FieldDef => a.from ? { ...fieldsFor(undefined, [{ key
 /** Of the other records a step can name, only those that fit this record are offered. */
 const fitting = (f: FieldDef, entity: string, row: Row): FieldDef => {
   if (entity === 'encroachmentAlert' && f.key === 'siteCheckReportId') return { ...f, options: db.all('fieldReport').filter((r) => r.subscriptionId === row.subscriptionId && r.reportKind === 'SITE_CHECK').map((r) => ({ value: r.id, label: `${dateText(r.visitDate)} · ${r.siteCheckOutcome ? wordOf(r.siteCheckOutcome) : wordOf(r.adminStatus)}` })) }
+  if (entity === 'complaint' && f.key === 'mergedIntoComplaintId') return { ...f, options: f.options?.filter((o) => o.value !== row.id && !['CLOSED', 'MERGED'].includes(String(db.get('complaint', o.value)?.status))) }
+  // A record is never its own partner in a step, and two brokers of one name are told apart.
+  const ref = metaOf(entity).fields.find((x) => x.key === f.key)?.ref
+  if (ref === entity || ref === 'broker') return { ...f, options: f.options?.filter((o) => o.value !== row.id).map((o) => (ref === 'broker' ? { ...o, label: `${o.label} · ${String(db.get('broker', o.value)?.mobileNumber ?? '')}` } : o)) }
   return f
 }
 /** Values the button brings along; `{ctx.user.employeeId}` becomes the person. */
@@ -54,9 +58,10 @@ export function recordSteps(entity: string, row: Row, ctx: Ctx, only?: readonly 
   const actor = currentActor()
   const facts = { ...row, _actorId: actor.id ?? '', _actorRole: actor.role }
   return availableTransitions(meta.transitions, row[meta.statusField ?? ''], ctx.user.role)
+    .filter((x) => !(entity === 'partnerReferral' && x.action === 'request_consent' && agreed(row)))
     .filter((x) => allHold(x.show, facts) && (!only || only.includes(x.action)) && !hide.includes(x.action))
     .map((x) => {
-      const fields = [...fieldsFor(entity, x.inputs ?? []).map((f) => ({ ...fitting(f, entity, row), ...(allowed(f, x.guards).options !== f.options ? allowed(f, x.guards) : {}), required: false })), ...(x.ask ?? []).map(askField)]
+      const fields = [...fieldsFor(entity, x.inputs ?? []).map((f) => ({ ...fitting(f, entity, row), ...(allowed(f, x.guards).options !== f.options ? allowed(f, x.guards) : {}), required: (x.guards ?? []).some((g) => g.field === f.key && ['truthy', 'minLength'].includes(g.op)) })), ...(x.ask ?? []).map(askField)]
       return {
         key: x.action, label: t(x.label), tone: x.tone === 'danger' ? 'danger' as const : 'primary' as const, fields, start: startFrom(fields, row), confirm: !fields.length && x.tone === 'danger' ? t('{label}: are you sure?', { label: t(x.label) }) : '',
         run: (values: Values): Outcome => {

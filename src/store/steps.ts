@@ -29,6 +29,9 @@ export function dealChecks(m: EntityRecord): { documentGate: string; disputeGate
   }
 }
 
+/** The customer's yes to this referral, while it counts. */
+export const agreed = (r: { id: string }): boolean => db.all('referralConsent').some((c) => c.referralId === r.id && c.decision === 'GRANTED' && !c.withdrawnAt && (!c.expiresAt || Date.parse(s(c.expiresAt)) > nowMs()))
+
 /** What a step adds to the answers before the rules look at them. */
 const PREPARE: Record<string, (row: EntityRecord, values: Values) => Values> = {
   // The outcome goes out in approved words; support may only add to them (Complaints TR-012).
@@ -58,6 +61,12 @@ const BEFORE: Record<string, (row: EntityRecord, values: Values, actor: Actor) =
     const busy = db.all('monitoringSubscription').filter((x) => x.status === 'ACTIVE' && x.opsOwnerId && x.opsOwnerId === m.opsOwnerId).length
     return busy >= cap ? `This person looks after ${busy} plans already. The limit is ${cap}. Pick somebody else.` : undefined
   },
+  'siteVisitIssue.hold': (i) => {
+    const land = db.get('listing', s(db.get('siteVisit', s(i.visitId))?.listingId))
+    return !land || ['ARCHIVED', 'REJECTED'].includes(s(land.status)) ? 'The hold could not be applied: this land is not on BhoomiPe any more. Try again when it is back, or decide that no hold is needed.' : undefined
+  },
+  'complaint.merge': (_, v) => (['CLOSED', 'MERGED'].includes(s(db.get('complaint', s(v.mergedIntoComplaintId))?.status)) ? 'The ticket to keep is closed or merged already. Pick an open one.' : undefined),
+  'partnerReferral.request_consent': (r) => (r.status === 'CONSENT_GRANTED' && agreed(r) ? 'The customer has agreed already, and the yes still counts.' : undefined),
   'permissionChangeRequest.apply': (r) => (r.expiresAt && Date.parse(s(r.expiresAt)) < nowMs() ? 'This request is older than 7 days and has expired. Ask again.' : undefined),
   // Another person looks, so that nobody checks their own report (Remote Monitoring TR-012).
   'monitoringFieldTask.assign': (t, values) => {
@@ -91,6 +100,18 @@ const tellBrokers = (d: EntityRecord, actor: Actor): WriteResult | void => {
 }
 /** Done with the step. A failed write undoes the step. */
 const AFTER: Record<string, (row: EntityRecord, before: EntityRecord, actor: Actor) => WriteResult | void> = {
+  ...Object.fromEntries(['visit_requested', 'visit_completed', 'negotiation', 'booking', 'drop', 'flag_dispute', 'dispute_resolved', 'commission_paid'].map((a) => [`deal.${a}`, (d: EntityRecord) => {
+    db.notify({ recipientBrokerId: s(d.brokerId), title: 'Your deal has moved', body: s(db.get('listing', s(d.listingId))?.title), link: `/broker/deals/${d.id}` })
+  }])),
+  // Whoever reported the same stays known on the ticket that is kept.
+  'complaint.merge': (c, _, actor) => {
+    const kept = db.get('complaint', s(c.mergedIntoId))
+    if (!kept) return
+    const who = s(db.get('account', s(c.complainantAccountId))?.name)
+    const note = db.create('complaintNote', { complaintId: kept.id, body: `${s(c.ticketNo)} was merged into this ticket.${who ? ` Also reported by ${who}.` : ''}`, authorId: actor.id ?? '', createdAt: nowIso() }, actor)
+    if (!note.ok) return note
+    return db.update('complaint', kept.id, { reportCount: Number(kept.reportCount ?? 1) + Number(c.reportCount ?? 1), complainantAccountId: s(kept.complainantAccountId) || s(c.complainantAccountId) }, actor)
+  },
   'listing.verify': keepHints,
   'listing.reject': keepHints,
   'listing.hold': keepHints,

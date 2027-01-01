@@ -104,7 +104,8 @@ export function moveMissedLead(lead: EntityRecord, actor: Actor): WriteResult {
   const next = listing ? pickBroker(listing, tried) : undefined
   if (!next) {
     db.notify({ recipientRole: 'SUPPORT', title: S.workflows.noNextBrokerTitle, body: fill(S.workflows.noNextBrokerBody, { lead: String(lead.name) }), link: '/admin/crm' })
-    return db.update('buyerLead', lead.id, { adminNote: S.workflows.noNextBrokerNote }, actor)
+    const kept = db.update('buyerLead', lead.id, { adminNote: S.workflows.noNextBrokerNote }, actor)
+    return kept
   }
   const res = db.update('buyerLead', lead.id, { routedBrokerId: next.id, triedBrokerIds: [...tried, next.id], routingReason: `${S.workflows.whyMoved} ${routingWhy(listing as EntityRecord, next)}`, brokerRespondBy: respondBy(new Date(nowMs())).toISOString(), brokerRespondedAt: '' }, actor)
   if (res.ok) db.notify({ recipientBrokerId: next.id, title: S.workflows.leadRoutedTitle, body: fill(S.workflows.leadRoutedBody, { action: String(lead.actionType), listing: String(listing?.title ?? '') }), link: '/broker' })

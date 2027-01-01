@@ -15,14 +15,29 @@
         "component": "PageHeader",
         "entity": "brokerShareClickEvent",
         "props": {
-          "title": "Somebody shared this land with you",
+          "title": "{ctx.params.shareId.listingId.title}",
           "text": "You see only public details. No account needed.",
           "back": false,
           "actions": [
             {
               "label": "Open the full page",
               "to": "/listings/{ctx.params.shareId.listingId}",
-              "tone": "primary"
+              "tone": "primary",
+              "show": {
+                "field": "ctx.params.shareId.listingId.status",
+                "op": "eq",
+                "value": "VERIFIED"
+              }
+            },
+            {
+              "label": "See if it is still for sale",
+              "to": "/listings/{ctx.params.shareId.listingId}/unavailable",
+              "tone": "primary",
+              "show": {
+                "field": "ctx.params.shareId.listingId.status",
+                "op": "neq",
+                "value": "VERIFIED"
+              }
             }
           ],
           "log": {
@@ -31,7 +46,8 @@
             "resolvedBrokerId": "{ctx.params.shareId.brokerId}",
             "clickedAt": "now"
           },
-          "sharedWords": true
+          "sharedWords": true,
+          "eyebrow": "Somebody shared this land with you"
         }
       }
     ],
@@ -40,19 +56,39 @@
         "component": "PhotoGallery",
         "entity": "listing",
         "where": {
-          "field": "id",
-          "op": "eq",
-          "value": "ctx.params.shareId.listingId"
-        }
+          "all": [
+            {
+              "field": "id",
+              "op": "eq",
+              "value": "ctx.params.shareId.listingId"
+            },
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "VERIFIED"
+            }
+          ]
+        },
+        "props": {}
       },
       {
         "component": "ListingFacts",
         "entity": "listing",
         "where": {
-          "field": "id",
-          "op": "eq",
-          "value": "ctx.params.shareId.listingId"
-        }
+          "all": [
+            {
+              "field": "id",
+              "op": "eq",
+              "value": "ctx.params.shareId.listingId"
+            },
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "VERIFIED"
+            }
+          ]
+        },
+        "props": {}
       }
     ],
     "side": [

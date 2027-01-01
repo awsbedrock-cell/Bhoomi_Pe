@@ -64,11 +64,6 @@
               "label": "Valid from",
               "input": "date",
               "required": true
-            },
-            {
-              "key": "termsVetted",
-              "label": "Legal has read the terms",
-              "input": "checkbox"
             }
           ]
         }

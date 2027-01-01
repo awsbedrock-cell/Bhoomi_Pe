@@ -49,9 +49,9 @@ export const partnerContactMeta: EntityMeta = {
 }
 
 export const partnerContacts: PartnerContact[] = [
-  { id: "pca-001", partnerId: "ptn-001", name: "Bhubaneswar team", emailEncrypted: "••••@gmail.com", phoneEncrypted: "••••@gmail.com", isHandoffContact: false, active: false },
-  { id: "pca-002", partnerId: "ptn-002", name: "Mysuru field desk", emailEncrypted: "••••@bhoomipe.in", phoneEncrypted: "••••@bhoomipe.in", isHandoffContact: true, active: false },
-  { id: "pca-003", partnerId: "ptn-003", name: "Guntur support", emailEncrypted: "••••3210", phoneEncrypted: "••••3210", isHandoffContact: false, active: false },
+  { id: "pca-001", partnerId: "ptn-001", name: "Bhubaneswar team", emailEncrypted: "••••@gmail.com", phoneEncrypted: "••••@gmail.com", isHandoffContact: true, active: true },
+  { id: "pca-002", partnerId: "ptn-002", name: "Mysuru field desk", emailEncrypted: "••••@bhoomipe.in", phoneEncrypted: "••••@bhoomipe.in", isHandoffContact: true, active: true },
+  { id: "pca-003", partnerId: "ptn-003", name: "Guntur support", emailEncrypted: "••••3210", phoneEncrypted: "••••3210", isHandoffContact: true, active: true },
 ]
 
 export const entity: Entity<PartnerContact> = {

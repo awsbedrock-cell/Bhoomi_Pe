@@ -55,6 +55,7 @@ export const commissionRuleMeta: EntityMeta = {
     { key: 'approvedBy', input: 'ref', ref: 'employee' },
   ],
   transitions: [
+    { action: 'vet', label: 'I have read the terms and they are fine', from: ['DRAFT'], to: { field: 'status' }, actors: ['LEGAL_RISK'], show: [{ field: 'termsVetted', op: 'falsy' }], set: { termsVetted: { literal: true } }, prdRef: 'Commission PD-004 — Legal reads the terms' },
     { action: 'activate', label: 'Activate rule', from: ['DRAFT'], to: 'ACTIVE', actors: ['ADMIN', 'FINANCE'], guards: [{ field: 'termsVetted', op: 'truthy', message: 'Terms must be vetted before a rule is used for payouts' }, { field: 'createdBy', op: 'neqField', other: '_actorId', message: 'Someone else must approve, not the person who wrote it' }], tone: 'primary', prdRef: 'PD-004', set: { approvedBy: { field: '_actorId' } } },
     { action: 'retire', label: 'Retire rule', from: ['ACTIVE'], to: 'RETIRED', actors: ['ADMIN'], tone: 'danger', prdRef: 'BR-001' },
   ],

@@ -9,9 +9,7 @@
     "top": [
       {
         "component": "PageHeader",
-        "props": {
-          "back": false
-        }
+        "props": {}
       }
     ],
     "main": [

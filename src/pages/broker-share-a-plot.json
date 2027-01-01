@@ -58,7 +58,8 @@
           "channel",
           "contactName",
           "messageStatus",
-          "clicks"
+          "clicks",
+          "heldReason"
         ],
         "where": {
           "field": "brokerId",
@@ -84,9 +85,10 @@
           ],
           "columns": [
             "listingId",
+            "messageStatus",
+            "heldReason",
             "channel",
             "contactName",
-            "messageStatus",
             "clicks",
             "createdAt"
           ]

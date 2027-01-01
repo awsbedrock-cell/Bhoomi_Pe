@@ -167,7 +167,7 @@ export const complaintMeta: EntityMeta = {
       { field: 'closureReason', op: 'minLength', value: 20, message: 'A closure reason needs at least 20 characters' },
       { field: 'communicationComplete', op: 'truthy', message: 'Send the outcome, or log the call, before closing' },
     ], tone: 'primary', prdRef: 'Complaints BR-003, FR-005', related: [{ entity: 'refundCase', foreignKey: 'complaintRef', where: [{ field: 'status', op: 'notIn', value: ['DENIED', 'REFUNDED'] }], expect: 'none', message: 'The refund case of this ticket is still open' }], set: { closedBy: { field: '_actorId' }, closedAt: { now: true } } },
-    { action: 'reopen', label: 'Reopen', from: ['CLOSED'], to: 'REOPENED', actors: STAFF, set: { reopenedCount: { increment: 'reopenedCount' }, communicationComplete: { literal: false } }, prdRef: 'Complaints §17' },
+    { action: 'reopen', label: 'Reopen', from: ['CLOSED'], to: 'REOPENED', actors: STAFF, ask: [{ key: '_why', label: 'Why does it open again?', input: 'textarea' }], guards: [{ field: '_why', op: 'minLength', value: 10, message: 'Say why it opens again (at least 10 characters)' }], effects: [{ kind: 'create', entity: 'complaintNote', values: { complaintId: { field: 'id' }, body: { field: '_why' }, authorId: { field: '_actorId' }, createdAt: { now: true } } }], set: { firstResponseDueAt: { literal: '' }, resolutionDueAt: { literal: '' }, closedAt: { literal: '' }, reopenedCount: { increment: 'reopenedCount' }, communicationComplete: { literal: false } }, prdRef: 'Complaints §17' },
   ],
   rules: [
     { kind: 'set', id: 'cmp-ticket-no', when: [{ field: 'ticketNo', op: 'falsy' }], set: { ticketNo: { template: 'C-{id}' } }, prdRef: 'Complaint.ticket_no unique, from a sequence' },
@@ -200,7 +200,7 @@ export const complaintRules: BusinessRule[] = [
     entity: 'complaint',
     description: 'Complaints BR-001',
     priority: 100,
-    when: { any: [{ not: { field: 'status', op: 'neq', value: 'OPEN' } }, { field: 'ownerId', op: 'notEmpty' }] },
+    when: { any: [{ not: { field: 'status', op: 'neq', value: 'OPEN' } }, { field: 'status', op: 'eq', value: 'MERGED' }, { field: 'ownerId', op: 'notEmpty' }] },
     field: 'ownerId',
     message: 'Every complaint past intake has an owner',
     tests: [

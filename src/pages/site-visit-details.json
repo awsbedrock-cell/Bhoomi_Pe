@@ -100,7 +100,8 @@
           "description",
           "holdDecision",
           "flaggedBy",
-          "flaggedAt"
+          "flaggedAt",
+          "holdDecisionReason"
         ],
         "where": {
           "field": "visitId",
@@ -209,17 +210,52 @@
                 "value": "SCHEDULED"
               },
               "tone": "primary"
+            },
+            {
+              "label": "Cancel the visit",
+              "to": "/admin/site-visits/{id}/outcome",
+              "show": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "REQUESTED",
+                  "PENDING_READINESS"
+                ]
+              }
             }
           ],
           "hide": [
             "complete",
             "no_show",
-            "fail"
+            "fail",
+            "cancel"
           ],
           "editFor": [
             "SUPPORT",
             "ADMIN"
           ]
+        }
+      },
+      {
+        "component": "RecordActions",
+        "entity": "siteVisitIssue",
+        "where": {
+          "all": [
+            {
+              "field": "visitId",
+              "op": "eq",
+              "value": "ctx.params.id"
+            },
+            {
+              "field": "holdDecision",
+              "op": "eq",
+              "value": "PENDING"
+            }
+          ]
+        },
+        "props": {
+          "title": "Problem to decide",
+          "none": " "
         }
       }
     ],

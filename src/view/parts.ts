@@ -115,17 +115,21 @@ export function useQuestion(p: BlockProps) {
   const go = (values: Values) => perform({ label: '', do: p.do as string | undefined, set: p.fixed as Values | undefined, to: p.to as string | undefined }, values, { entity: p.entity, row, ctx })
   const keep = (v: Values) => { if (name) saveDraft(name, v) }
   const [problem, setProblem] = useState('')
+  const [told, setTold] = useState('')
   const form = useForm({ fields, start: first, send: (v) => { if (p.keep !== false) keep(v); return go(v) }, after: (o) => { if (o.to) nav.go(o.to) } })
   const choices = p.choices || p.choicesFrom ? choicesOf(p, ctx) : []
   const shown = { ...form, set: (k: string, v: unknown) => { form.set(k, v); setLive((c) => ({ ...c, [k]: v })) } }
   return {
     hidden: otherStep(p) || !holds(p), question: fillFrom(p.question ?? '', p.entity, row, ctx), help: p.help ? fillFrom(p.help, p.entity, row, ctx) : '', form: fields.length ? shown : null, submit: t(p.submit ?? 'Continue'), choices,
-    none: !choices.length && !fields.length ? t((p.choicesFrom as From | undefined)?.empty ?? '') : '', problem,
+    none: told || !choices.length && !fields.length ? t((p.choicesFrom as From | undefined)?.empty ?? '') || told : '', problem,
     picked: s(name ? saved[key] : p.signup ? (signup as unknown as Values)[key] : key === 'language' ? getLanguage() : ''), big: p.cards === true,
     pick: (c: Option) => {
       if (key === 'language') setLanguage(c.value)
       keep({ [key]: c.value })
-      const to = (p.choices as (Option & { to?: string })[] | undefined)?.find((x) => x.value === c.value)?.to
+      const own = (p.choices as (Option & { to?: string; say?: string })[] | undefined)?.find((x) => x.value === c.value)
+      const to = own?.to
+      setTold(t(own?.say ?? ''))
+      if (own?.say) return
       settle(to ? { ok: true, to: linkFrom(to, row, ctx) } : go({ [key]: c.value }), (o) => {
         setProblem(o.ok ? '' : [...o.errors, ...Object.values(o.fieldErrors)].map((x) => t(x)).join(' '))
         if (o.ok && o.to) nav.go(o.to)
@@ -165,7 +169,7 @@ export function useOtpCheck(p: BlockProps) {
     if (o.to) nav.go(o.to)
   }
   return {
-    hidden: !mobile || (from !== 'signup' && from !== 'own' && from !== 'packet' && !sent) || !holds(p), missing: from === 'signup' && !mobile ? { text: t('Enter your mobile number first.'), go: () => nav.replace('/signup/phone') } : null,
+    hidden: !mobile || (from !== 'signup' && from !== 'own' && from !== 'packet' && !sent && !error) || !holds(p), missing: from === 'signup' && !mobile ? { text: t('Enter your mobile number first.'), go: () => nav.replace('/signup/phone') } : null,
     title: t(p.title ?? 'Enter the 6-digit code'), to: from === 'packet' ? t('BhoomiPe gave you this code by phone or message.') : from === 'aadhaar' ? t('Sent to the phone linked with your Aadhaar.') : t('Sent to +91 {mobile}', { mobile }),
     sent, code, error, notice, locked: view.locked ? t('Too many wrong tries. Try again in {n} minutes, or get the code by phone call.', { n: view.lockMinutesLeft }) : '',
     left: from === 'packet' ? '' : view.expired ? t('This code is too old. Ask for a new one.') : view.secondsLeft ? t('The code works for {time} more', { time: clockText(view.secondsLeft) }) : '', demo: live ? '' : from === 'packet' ? t('Demo: use the code written in the packet of the staff page.') : t('Demo: any 6 digits work. 000000 is always wrong.'),
@@ -214,7 +218,9 @@ export function useReport(p: BlockProps) {
   const ctx = ctxOf(p)
   const reasons = fieldsFor('complaint', ['reportReason'])[0].options ?? []
   const id = s(p.entity === 'listing' ? p.row?.id : '') || s(ctx.params.id) || s(api.get('brokerShareEvent', s(ctx.params.shareId))?.listingId)
-  return useSteps([ctx.user.isStaff || !id ? null : pageStep({ label: 'Report a problem', icon: 'shield', do: 'report', set: { listingId: id }, ask: [{ key: 'reason', label: 'What is wrong?', input: 'choice', required: true, options: reasons }, { key: 'details', label: 'Tell us more (optional)', input: 'textarea', max: 1000 }] }, { ctx }, 'report')])
+  // On the page of a land people sign in first; whoever got a link from somebody may report at once.
+  const signIn = ctx.user.isGuest && !p.shared
+  return useSteps([ctx.user.isStaff || !id ? null : signIn ? pageStep({ label: 'Report a problem', icon: 'shield', do: 'signInFirst' }, { ctx }, 'report') : pageStep({ label: 'Report a problem', icon: 'shield', do: 'report', set: { listingId: id }, ask: [{ key: 'reason', label: 'What is wrong?', input: 'choice', required: true, options: reasons }, { key: 'details', label: 'Tell us more (optional)', input: 'textarea', max: 1000 }] }, { ctx }, 'report')])
 }
 /** ShareSheet: a link with public details only. A broker's link carries the broker; a buyer's link is only counted. */
 export function useShare(p: BlockProps) {
@@ -226,7 +232,7 @@ export function useShare(p: BlockProps) {
   const [message, setMessage] = useState('')
   const [seen, setSeen] = useState<Row>()
   const form = useForm({
-    fields: broker ? [{ key: 'listingId', label: t('Which land?'), input: 'select', required: true, options: listings.map((x) => ({ value: x.id, label: t(x.title) })) }, { key: 'channel', label: t('Where do you share it?'), input: 'choice', required: true, options: ['WHATSAPP', 'LINK', 'SMS'].map((v) => ({ value: v, label: wordOf(v) })) }, { key: 'cardLanguage', label: t('Language of the card'), input: 'choice', options: ['EN', 'HI', 'OD'].map((v) => ({ value: v, label: wordOf(v) })) }, { key: 'contactName', label: t('Who gets it? (optional)'), input: 'text', max: 80 }, { key: 'contactMobile', label: t('Their mobile (optional)'), input: 'phone' }, { key: 'personalMessage', label: t('Your own words (optional)'), input: 'textarea', max: 300 }, ...(seen ? [{ key: 'again', label: t('Send it again'), input: 'checkbox' as const }] : [])] : [],
+    fields: broker ? [{ key: 'listingId', label: t('Which land?'), input: 'select', required: true, options: listings.map((x) => ({ value: x.id, label: t(x.title) })) }, { key: 'channel', label: t('Where do you share it?'), input: 'choice', required: true, options: ['WHATSAPP', 'COPY_LINK', 'SMS'].map((v) => ({ value: v, label: wordOf(v) })) }, { key: 'cardLanguage', label: t('Language of the card'), input: 'choice', options: ['EN', 'HI', 'OD'].map((v) => ({ value: v, label: wordOf(v) })) }, { key: 'contactName', label: t('Who gets it? (optional)'), input: 'text', max: 80 }, { key: 'contactMobile', label: t('Their mobile (optional)'), input: 'phone' }, { key: 'personalMessage', label: t('Your own words (optional)'), input: 'textarea', max: 300 }, ...(seen ? [{ key: 'again', label: t('Send it again'), input: 'checkbox' as const }] : [])] : [],
     start: { listingId: l?.id, channel: 'WHATSAPP', cardLanguage: 'EN' },
     send: (v) => {
       if (!broker) return { ok: true }
@@ -243,6 +249,8 @@ export function useShare(p: BlockProps) {
       return { ok: true, message: 'Shared and counted for you.' }
     },
   })
+  // The card follows the choice in the form, also before anything is sent.
+  const shown = broker ? api.get('listing', s(form.values.listingId)) ?? l : l
   const link = (id: string, share = '') => `${device.origin()}${share ? `/s/${share}` : `/listings/${id}?shared_by=buyer`}`
   const words = (x: Row, own = '') => [own, t('{title} — {size}, {price}. Verified on {brand}.', { title: t(x.title), size: sizeText(x), price: priceText(x), brand: brand.name })].filter(Boolean).join('\n')
   const send = (channel: string, id: string, own = '', share = '') => {
@@ -254,7 +262,7 @@ export function useShare(p: BlockProps) {
     if (channel === 'SMS') return device.open(`sms:?body=${encodeURIComponent(text)}`)
     void device.copy(text).then((ok) => setMessage(ok ? t('Link copied.') : text))
   }
-  return { title: t(p.title ?? 'Share this land'), note: t('Only public details are shared: never the owner, the papers or an exact pin that is not approved.'), card: l ? cardOf(l, ctx) : null, form: broker ? form : null, message, whatsapp: () => l && send('WHATSAPP', l.id), copy: () => l && send('LINK', l.id) }
+  return { title: t(p.title ?? 'Share this land'), note: t('Only public details are shared: never the owner, the papers or an exact pin that is not approved.'), card: shown ? cardOf(shown, ctx) : null, form: broker ? form : null, message, whatsapp: () => l && send('WHATSAPP', l.id), copy: () => l && send('LINK', l.id) }
 }
 /** PriceBox: the fee, what it buys, and how the demo payment ended. */
 export function usePrice(p: BlockProps) {
@@ -475,13 +483,17 @@ export function useConsent(p: BlockProps) {
   const value: Record<string, string> = { name: s(person?.name), mobile: s(person?.mobile), district: t(db.get('geography', s(db.get('listing', s(r?.listingId))?.district))?.name ?? ''), need: wordOf(r?.referralType) }
   const asked = r?.status === 'CONSENT_REQUESTED'
   const mine = Boolean(r) && r?.customerUserId === ctx.user.id
+  // Nobody can say yes to a question that is a month old, and a changed name or number is pointed out.
+  const askedAt = db.all('auditLog').find((a) => a.action === 'partnerReferral.request_consent' && a.targetId === r?.id && a.result === 'ALLOWED')?.createdAt
+  const tooOld = asked && Boolean(askedAt) && nowMs() - Date.parse(s(askedAt)) > 30 * 86_400_000
+  const changed = asked && Boolean(askedAt) && db.all('auditLog').some((a) => a.action === 'account.update' && a.targetId === r?.customerUserId && s(a.createdAt) > s(askedAt) && /\b(name|mobile)\b/.test(s(a.detail)))
   const until = partnerSide ? s(packet?.expiresAt) : s(given?.expiresAt) || new Date(nowMs() + 30 * 86_400_000).toISOString()
   const answer = (v: string) => ({ do: 'answerConsent', set: { answer: v, shareProfileId: s(rule?.id), fields: keys } })
   return {
     part: s(p.part), hidden: !r || (partnerSide && (!gate.open || Boolean(packet?.revokedAt) || Date.parse(s(packet?.expiresAt)) < nowMs())), title: t(partnerSide ? 'What the customer shares with you' : 'What we would share'), to: partner ? t(partner.legalName) : t('a partner'), why: t(r?.reason ?? ''), until: dateText(until),
-    fields: keys.map((k) => ({ label: wordOf(k), value: value[k] || '—' })), state: partnerSide ? (gate.done ? t('You have confirmed this.') : '') : given ? t('You said yes.') : r && !asked ? t('Nothing is asked from you here now.') : '', note: t(partnerSide ? 'Use these details only for this need. BhoomiPe records every opening.' : 'You can say no. You can also take a yes back later.'),
+    fields: keys.map((k) => ({ label: wordOf(k), value: value[k] || '—' })), state: partnerSide ? (gate.done ? t('You have confirmed this.') : '') : tooOld ? t('This question is more than 30 days old. We ask you again if it is still needed.') : changed ? t('Your name or number has changed since we asked. Below is what we would share now.') : given && !asked ? t('You said yes.') : r && !asked ? t('Nothing is asked from you here now.') : '', note: t(partnerSide ? 'Use these details only for this need. BhoomiPe records every opening.' : 'You can say no. You can also take a yes back later.'),
     actions: useSteps(partnerSide ? [packet && !gate.done ? pageStep({ label: 'I have the details', tone: 'primary', do: 'acknowledgeHandoff' }, { row: packet as Row, ctx }, 'ok') : null] : [
-      r && mine && asked ? pageStep({ label: 'Yes, share these details', tone: 'primary', ...answer('GRANTED') }, { row: r as Row, ctx }, 'yes') : null, r && mine && asked ? pageStep({ label: 'No, do not share', ...answer('DECLINED') }, { row: r as Row, ctx }, 'no') : null,
+      r && mine && asked && !tooOld ? pageStep({ label: 'Yes, share these details', tone: 'primary', ...answer('GRANTED') }, { row: r as Row, ctx }, 'yes') : null, r && mine && asked && !tooOld ? pageStep({ label: 'No, do not share', ...answer('DECLINED') }, { row: r as Row, ctx }, 'no') : null,
       r && mine && given && ['CONSENT_GRANTED', 'HANDED_OFF', 'IN_PROGRESS'].includes(s(r.status)) ? pageStep({ label: 'Take my yes back', tone: 'danger', do: 'withdrawConsent', confirm: 'Nothing more will be shared. Take your yes back?' }, { row: r as Row, ctx }, 'undo') : null,
     ]),
   }
@@ -513,6 +525,14 @@ export function readQuestion(q: string): { entity: string; chips: Chip[] } {
   if (open) chips.push({ key: 'open', label: t('still open'), test: (r) => state.includes(s(r.status)) })
   return { entity, chips }
 }
+/** What can be taken over from a question into the wish of a buyer. */
+function wishOf(q: string): Values {
+  const place = api.list('geography').find((g) => q.toLowerCase().includes(s(g.name).toLowerCase()))
+  const district = place && place.parentId && !api.list('listing').some((l) => l.district === place.id) ? s(place.parentId) : s(place?.id)
+  const money = q.match(/(?:under|below|less than|upto|up to)\s*(?:rs\.?|₹|inr)?\s*([\d.]+)\s*(lakh|lac|crore|cr)?/i)
+  const many = { lakh: 1e5, lac: 1e5, crore: 1e7, cr: 1e7 }[s(money?.[2]).toLowerCase()] ?? 1
+  return { preferredDistrict: district, budgetMax: money ? String(Number(money[1]) * many) : '', landPurpose: /farm|agri|खेत/i.test(q) ? 'AGRICULTURAL' : '' }
+}
 const ENTITY_NAME: Record<string, string> = { listing: 'Land', buyerLead: 'Buyer requests', siteVisit: 'Site visits', complaint: 'Complaints' }
 const ENTITY_LINK: Record<string, string> = { listing: '/admin/verification/{id}', buyerLead: '/admin/buyer-requests/{id}', siteVisit: '/admin/site-visits/{id}', complaint: '/admin/complaints/{id}' }
 export function useAsk(p: BlockProps) {
@@ -525,7 +545,7 @@ export function useAsk(p: BlockProps) {
   const words = asked.toLowerCase().split(/\s+/).filter((w) => w.length > 2)
   const found = !asked ? [] : api.list(entity).filter((r) => (on.length ? on.every((c) => c.test(r)) : words.some((w) => [titleOf(entity, r), r.id, s(r.ticketNo), s(r.listingId), s(r.mobile)].join(' ').toLowerCase().includes(w))))
   const link = (r: Row) => { const to = linkFrom(ENTITY_LINK[entity], r, ctx); return mayFollow(to, ctx.user.role) ? to : entity === 'listing' && r.status === 'VERIFIED' ? `/listings/${r.id}` : '' }
-  const ask = (text: string) => { setQ(text); setAsked(text.trim()); setOff([]) }
+  const ask = (text: string) => { setQ(text); setAsked(text.trim()); setOff([]); if (text.trim()) saveDraft('wish', wishOf(text)) }
   return { q, setQ, ask: () => ask(q), examples: ['Farm land in Khordha under 50 lakh', 'Open complaints in Puri', 'Visits still open'].map((e) => ({ label: t(e), run: () => ask(e) })), kind: asked ? t(ENTITY_NAME[entity]) : '', chips: on.map((c) => ({ label: c.label, remove: () => setOff((x) => [...x, c.key]) })), count: asked ? t('{n} found', { n: found.length }) : '', items: found.slice(0, 20).map((r) => ({ id: r.id, title: titleOf(entity, r), status: statusOf(entity, r), to: link(r) })), note: t(asked && !chips.length && !found.length ? 'We did not understand that. Say a little more: what do you look for, in which place, and for when?' : 'It only finds. It never changes anything.') }
 }
 export function useSwitch(p: BlockProps) {

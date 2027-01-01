@@ -208,6 +208,25 @@
                   ]
                 }
               ]
+            },
+            {
+              "label": "Send a new link",
+              "do": "resendHandoff",
+              "show": {
+                "all": [
+                  {
+                    "field": "status",
+                    "op": "eq",
+                    "value": "HANDED_OFF"
+                  },
+                  {
+                    "field": "handoffChannel",
+                    "op": "eq",
+                    "value": "SECURE_LINK"
+                  }
+                ]
+              },
+              "confirm": "The partner gets a new link and a new code. The old code no longer works. Send it?"
             }
           ]
         }

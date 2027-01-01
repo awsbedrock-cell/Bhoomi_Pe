@@ -34,6 +34,8 @@ export const ACCESS = {
   monitoring: ['ADMIN', 'SUPPORT'],
   trust: ['CONTENT_ADMIN', 'ADMIN', 'FIELD_AGENT'],
   brokers: ['BROKER_OPS', 'ADMIN', 'FINANCE', 'LEADERSHIP', 'SUPPORT'],
+  /** Commission rules: Legal reads the terms before a rule is used. */
+  commissionRules: ['BROKER_OPS', 'ADMIN', 'FINANCE', 'LEADERSHIP', 'SUPPORT', 'LEGAL_RISK'],
   ai: ['VERIFIER', 'VERIFICATION_LEAD', 'ADMIN', 'SUPPORT'],
   access: ['ADMIN'],
   fieldAssist: ['FIELD_AGENT', 'ADMIN'],

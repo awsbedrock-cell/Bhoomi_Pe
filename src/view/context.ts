@@ -4,6 +4,7 @@ import { liveMode } from '../platform/live'
 import { ACCESS, type AccessKey } from '../config/access'
 import { nowIso, nowMs } from '../lib/clock'
 import { useLanguage } from '../lib/i18n'
+import { nav } from '../lib/nav'
 import { pages } from '../pages'
 import { api, matches } from '../store/api'
 import { currentActor, currentPersona, currentSession, useSession } from '../store/session'
@@ -60,6 +61,9 @@ export function usePage(id: string, params: Record<string, string>): { page: Sit
     const row = api.get(page.record.entity, params[page.record.param] ?? '')
     if (!row || (page.record.mine && !matches(page.record.mine, row, ctx))) state = 'missing'
   }
+  // Land that was for sale and is not now has its own page, with similar land.
+  const asleep = state === 'missing' && page.record?.entity === 'listing' && page.route === '/listings/:id' && ['PAUSED', 'HOLD', 'ARCHIVED'].includes(String(api.get('listing', params.id ?? '')?.status))
+  useEffect(() => { if (asleep) nav.replace(`/listings/${params.id}/unavailable`) }, [asleep, params.id])
   const stopped = state === 'refused' && user.isStaff
   // What staff may not open is kept in the staff log (Access Control §17); old requests end by themselves.
   useEffect(() => { if (stopped) db.blocked('page.open', 'page', id, 'Role has no permission for this page', currentActor()) }, [stopped, id])

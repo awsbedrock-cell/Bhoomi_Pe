@@ -10,6 +10,7 @@ import { router, Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { env } from '@shared/config/env'
+import { reloadClock } from '@shared/lib/clock'
 import { setDevice } from '@shared/lib/device'
 import { reloadLanguage } from '@shared/lib/i18n'
 import { setNavigator } from '@shared/lib/nav'
@@ -34,6 +35,8 @@ export default function RootLayout() {
   useEffect(() => {
     void hydrateStorage().then((adapter) => {
       initPersist(adapter)
+      // Something asked for the time while loading, before the phone's storage was read.
+      reloadClock()
       reloadFromStorage()
       reloadSessionFromStorage()
       reloadLanguage()

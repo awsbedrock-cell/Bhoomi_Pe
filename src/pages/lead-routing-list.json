@@ -132,9 +132,26 @@
             {
               "label": "Time is over",
               "where": {
-                "field": "responseStatus",
-                "op": "eq",
-                "value": "MISSED"
+                "all": [
+                  {
+                    "field": "status",
+                    "op": "eq",
+                    "value": "ROUTED"
+                  },
+                  {
+                    "field": "brokerRespondedAt",
+                    "op": "empty"
+                  },
+                  {
+                    "field": "brokerRespondBy",
+                    "op": "lt",
+                    "value": "ctx.now"
+                  },
+                  {
+                    "field": "brokerRespondBy",
+                    "op": "notEmpty"
+                  }
+                ]
               }
             },
             {

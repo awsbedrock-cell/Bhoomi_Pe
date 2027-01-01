@@ -3,7 +3,7 @@
   "route": "/admin/brokers/commission-rules",
   "layout": "DeskLayout",
   "title": "Commission rules",
-  "access": "brokers",
+  "access": "commissionRules",
   "parent": "/admin/brokers",
   "slots": {
     "header": [

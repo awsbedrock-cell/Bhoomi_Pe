@@ -3,7 +3,7 @@ import type { BusinessRule, EntitySpec } from '../lib/validation'
 import type { EntityMeta } from '../lib/entity'
 import type { Entity } from '../lib/mock-api'
 
-export const SHARE_CHANNELS = ['WHATSAPP', 'COPY_LINK'] as const
+export const SHARE_CHANNELS = ['WHATSAPP', 'COPY_LINK', 'SMS'] as const
 export const CARD_LANGUAGES = ['EN', 'HI', 'OD', 'KN', 'TE', 'TA'] as const
 export const MESSAGE_STATUSES = ['NONE', 'SENT', 'HELD_FOR_REVIEW', 'APPROVED', 'REJECTED', 'REPORTED'] as const
 export const MESSAGE_MAX = 300
@@ -64,7 +64,7 @@ export const brokerShareEventMeta: EntityMeta = {
     { key: 'cardLanguage', input: 'select', options: CARD_LANGUAGES },
     { key: 'personalMessage', input: 'textarea', locked: true },
     { key: 'messageStatus', input: 'readonly', locked: true },
-    { key: 'heldReason', input: 'textarea', staffOnly: true },
+    { key: 'heldReason', input: 'textarea' },
     { key: 'contactName', input: 'text' },
     { key: 'contactMobile', input: 'phone' },
     { key: 'includesBoundary', input: 'checkbox', locked: true },
@@ -77,7 +77,7 @@ export const brokerShareEventMeta: EntityMeta = {
   transitions: [
     { action: 'approve_message', label: 'Approve message', from: ['HELD_FOR_REVIEW', 'REPORTED'], to: 'APPROVED', actors: ['BROKER_OPS', 'ADMIN'], effects: [{ kind: 'create', entity: 'notification', values: { recipientBrokerId: { field: 'brokerId' }, title: { literal: 'Your share message was approved' }, body: { field: 'personalMessage' }, link: { literal: '/broker/share' }, read: { literal: false } } }], prdRef: 'Marketing Assets PD-010' },
     { action: 'reject_message', label: 'Reject message', from: ['HELD_FOR_REVIEW', 'REPORTED'], to: 'REJECTED', actors: ['BROKER_OPS', 'ADMIN'], inputs: ['heldReason'], guards: [{ field: 'heldReason', op: 'minLength', value: 10, message: 'Tell the broker why (10+ characters)' }], effects: [{ kind: 'create', entity: 'notification', values: { recipientBrokerId: { field: 'brokerId' }, title: { literal: 'Your share message was not approved' }, body: { field: 'heldReason' }, link: { literal: '/broker/share' }, read: { literal: false } } }], prdRef: 'Marketing Assets PD-010' },
-    { action: 'report_message', label: 'Report this message', from: ['SENT', 'APPROVED'], to: 'REPORTED', actors: ['BUYER', 'ADMIN', 'SUPPORT'], effects: [{ kind: 'create', entity: 'notification', values: { recipientRole: { literal: 'BROKER_OPS' }, title: { literal: 'A broker share message was reported' }, body: { field: 'personalMessage' }, link: { literal: '/admin/brokers' }, read: { literal: false } } }], prdRef: 'Marketing Assets PD-010 (buyers and admins can report a message)' },
+    { action: 'report_message', label: 'Report this message', from: ['SENT', 'APPROVED'], to: 'REPORTED', actors: ['BUYER', 'ADMIN', 'SUPPORT'], effects: [{ kind: 'create', entity: 'notification', values: { recipientRole: { literal: 'BROKER_OPS' }, title: { literal: 'A broker share message was reported' }, body: { field: 'personalMessage' }, link: { template: '/admin/brokers/messages/{id}' }, read: { literal: false } } }], prdRef: 'Marketing Assets PD-010 (buyers and admins can report a message)' },
   ],
   rules: [
   ],

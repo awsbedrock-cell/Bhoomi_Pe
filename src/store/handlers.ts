@@ -9,7 +9,7 @@ import { device } from '../lib/device'
 import { setLanguage } from '../lib/i18n'
 import type { EntityRecord } from '../lib/entity'
 import { clearDraft, draftNow, sendOtp, updateDraft, verifyOtp } from './onboarding'
-import { draftOf, dropDraft, saveDraft } from './draft'
+import { draftOf, dropDraft, holdOpen, saveDraft } from './draft'
 import { currentActor, currentPersona, returnPath, setReturnTo, signInAgent, signInLive, signInPersona, signOut, takeReturnTo } from './session'
 import { db, inOneStep, nothingLost, type WriteResult } from './store'
 import { auth } from '../config/auth'
@@ -91,6 +91,12 @@ export const HANDLERS: Record<string, Handler> = {
   toggleSave: ({ values, row, ctx }) => out(flow.toggleSave(s(values.listingId ?? row?.id), ctx.user.id, ctx.user.sessionId, currentActor())),
   report: ({ values, row, ctx }) => {
     const r = flow.reportListingIssue(s(values.listingId ?? row?.id ?? ctx.params.id), ctx.user.id, s(values.reason), s(values.details), currentActor(), ctx.user.sessionId)
+    // On a shared link the words of the broker are looked at too (Marketing Assets PD-010).
+    const share = db.get('brokerShareEvent', s(ctx.params.shareId))
+    if (r.ok && share?.personalMessage && ['SENT', 'APPROVED'].includes(s(share.messageStatus))) {
+      const told = db.transition('brokerShareEvent', share.id, 'report_message', {}, { ...currentActor(), role: 'BUYER' })
+      if (!told.ok) return out(told)
+    }
     return out(r, { message: r.ok ? `Thank you. Ticket ${s(r.record.ticketNo)} was created and a support owner will review it.` : undefined })
   },
   notifyDocument: ({ values, ctx }) => out(flow.notifyMeForDocument(s(values.docId), s(values.listingId), ctx.user.id, ctx.user.sessionId, currentActor()), { message: 'We will tell you when it is available.' }),
@@ -427,10 +433,20 @@ export const HANDLERS: Record<string, Handler> = {
   },
   appealClaim: ({ values, row, ctx }) => {
     const d = db.all('attributionDispute').find((x) => list(x.claimIds).includes(s(row?.id)))
-    return d ? out(flow.appealDispute(d, ctx.user.brokerId, s(values.appealReason), currentActor()), { message: 'Appeal sent. We answer within 5 working days.' }) : no('This claim has no decision to appeal.')
+    if (!row) return no('Record not found')
+    return inOneStep(() => {
+      // A claim refused directly has no dispute yet: the appeal opens one, already decided, so the same rules hold.
+      const made = d ? undefined : db.create('attributionDispute', { claimIds: [row.id], listingId: s(row.listingId), status: 'REJECTED', triggerType: 'MANUAL', createdByAdminId: '', outcome: '', winningClaimId: '', decisionReason: s(row.adminReason), resolvedAt: nowIso() }, currentActor())
+      if (made && !made.ok) return out(made)
+      return out(flow.appealDispute(d ?? (made as { record: EntityRecord }).record, ctx.user.brokerId, s(values.appealReason), currentActor()), { message: 'Appeal sent. We answer within 5 working days.' })
+    })
   },
   leadContacted: ({ row, ctx }) => (ctx.user.brokerId && brokerClosed(db.get('broker', ctx.user.brokerId)) ? no(brokerClosed(db.get('broker', ctx.user.brokerId))) : row ? out(flow.markLeadContacted(row as EntityRecord, currentActor()), { message: 'Noted. Good luck with the call.' }) : no('Record not found')),
-  moveLead: ({ row }) => (row ? out(flow.moveMissedLead(row as EntityRecord, currentActor()), { message: 'Moved to the next broker.' }) : no('Record not found')),
+  moveLead: ({ row }) => {
+    if (!row) return no('Record not found')
+    const r = flow.moveMissedLead(row as EntityRecord, currentActor())
+    return out(r, { message: r.ok && r.record.routedBrokerId === row.routedBrokerId ? 'There is no other broker in this area. Support was told and calls the buyer.' : 'Moved to the next broker.' })
+  },
   overrideLead: ({ values, row }) => (row ? out(flow.overrideRouting(row as EntityRecord, s(values.brokerId), s(values.reason), currentActor()), { message: 'Reassigned.' }) : no('Record not found')),
   answerStaff: ({ values, row }) => (row ? inOneStep(() => {
     // Question and answer stay together on the profile, newest last.
@@ -445,7 +461,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (!row || row.messageStatus !== 'APPROVED') return no('This message is not approved.')
     const text = `${s(row.personalMessage)}\n${device.origin()}/s/${row.id}`
     if (row.channel === 'SMS') device.open(`sms:?body=${encodeURIComponent(text)}`)
-    else if (row.channel === 'LINK') void device.copy(text)
+    else if (row.channel === 'COPY_LINK') void device.copy(text)
     else device.open(`https://wa.me/?text=${encodeURIComponent(text)}`)
     return out(db.update('brokerShareEvent', row.id, { messageStatus: 'SENT' }, currentActor()), { message: 'Shared and counted for you.' })
   },
@@ -639,6 +655,8 @@ export const HANDLERS: Record<string, Handler> = {
   newAccessIncident: ({ values, ctx }) => out(db.create('accessIncident', { ...values, status: 'OPEN', openedBy: ctx.user.employeeId, actionsTaken: '', auditEventIds: [] }, currentActor()), { message: 'Incident opened.' }),
   newReferral: ({ values, ctx }) => {
     if (values.referralType === 'FINANCE') return { ok: false, errors: [], fieldErrors: { referralType: 'Finance referrals are switched off in this phase.' } }
+    const same = db.all('partnerReferral').find((x) => x.customerUserId === values.customerUserId && x.referralType === values.referralType && x.status !== 'CLOSED')
+    if (same) return { ok: false, errors: [], fieldErrors: { customerUserId: `This customer already has an open referral for this help: ${s(same.referralNo)}.` } }
     const r = db.create('partnerReferral', { ...values, referralNo: `R-${String(db.all('partnerReferral').length + 1).padStart(6, '0')}`, partnerId: '', status: 'NEED_OPEN', consentGiven: false, handoffChannel: '', closureOutcome: '', closureNote: '', createdBy: ctx.user.employeeId, needApprovedBy: ctx.user.employeeId, needApprovedAt: nowIso() }, currentActor())
     return out(r, { to: r.ok ? `/admin/partners/referrals/${r.record.id}` : undefined })
   },
@@ -660,14 +678,25 @@ export const HANDLERS: Record<string, Handler> = {
       // The step makes the packet; who gets it, for how long and with which code is settled here.
       const packet = db.all('handoffPacket').filter((x) => x.referralId === row.id).sort((a, b) => s(b.createdAt).localeCompare(s(a.createdAt)))[0]
       if (!packet) return no('The packet could not be made.')
-      return out(db.update('handoffPacket', packet.id, { contactId: s(c?.id), expiresAt: new Date(nowMs() + 7 * 86_400_000).toISOString(), accessCode: String(100000 + (nowMs() % 900000)), viewLimit: 3, viewsUsed: 0 }, currentActor()), { message: values.handoffChannel === 'ADMIN_MANUAL' ? readOut(row) : 'Handed over. The partner gets a link and, separately, a code.' })
+      if (!c) return no('This partner has nobody who takes hand-overs. Add a contact for it first.')
+      return out(db.update('handoffPacket', packet.id, { contactId: c.id, payloadEncrypted: `demo-sealed:${packet.id}`, payloadHash: s(row.payloadHash) || `demo-${row.id}`, tokenHash: `demo-${packet.id}`, expiresAt: new Date(nowMs() + 7 * 86_400_000).toISOString(), accessCode: String(100000 + (nowMs() % 900000)), viewLimit: 3, viewsUsed: 0 }, currentActor()), { message: values.handoffChannel === 'ADMIN_MANUAL' ? readOut(row) : 'Handed over. The partner gets a link and, separately, a code.' })
     })
   },
+  /** A new code for the same details, after too many wrong codes or a link that has ended. */
+  resendHandoff: ({ row }) => inOneStep(() => {
+    const packet = db.all('handoffPacket').find((x) => x.referralId === row?.id && !x.revokedAt)
+    if (!packet) return no('The packet could not be made.')
+    const log = db.create('handoffAccessLog', { packetId: packet.id, event: 'LINK_SENT', networkPrefix: 'demo', occurredAt: nowIso() }, currentActor())
+    if (!log.ok) return out(log)
+    return out(db.update('handoffPacket', packet.id, { expiresAt: new Date(nowMs() + 7 * 86_400_000).toISOString(), accessCode: String(100000 + (nowMs() % 900000)), viewsUsed: 0 }, currentActor()), { message: 'Sent again with a new code. The old code no longer works.' })
+  }),
   readOutDetails: ({ row }) => (row ? { ok: true, message: readOut(row) } : no('Record not found')),
   answerConsent: ({ values, row, ctx }) => inOneStep(() => {
     if (!row) return no('Record not found')
     if (row.customerUserId !== ctx.user.id) return no('Only the customer can answer this.')
     if (row.status !== 'CONSENT_REQUESTED') return no('This question is already answered.')
+    const asked = db.all('auditLog').find((a) => a.action === 'partnerReferral.request_consent' && a.targetId === row.id && a.result === 'ALLOWED')
+    if (asked && nowMs() - Date.parse(s(asked.createdAt)) > 30 * 86_400_000) return no('This question is more than 30 days old. We ask you again if it is still needed.')
     const yes = values.answer === 'GRANTED'
     const moved = db.transition('partnerReferral', row.id, yes ? 'consent_granted' : 'decline', {}, currentActor())
     if (!moved.ok) return out(moved)
@@ -678,14 +707,15 @@ export const HANDLERS: Record<string, Handler> = {
   withdrawConsent: ({ row }) => (row ? out(db.transition('partnerReferral', row.id, 'withdraw', {}, currentActor()), { message: 'Withdrawn. Nothing more is shared.' }) : no('Record not found')),
   openHandoff: ({ values, row }) => {
     if (!row) return no('Record not found')
-    const wrong = db.all('handoffAccessLog').filter((x) => x.packetId === row.id && x.event === 'OTP_FAILED').length
+    const resent = db.all('handoffAccessLog').filter((x) => x.packetId === row.id && x.event === 'LINK_SENT').map((x) => s(x.occurredAt)).sort().at(-1) ?? ''
+    const wrong = db.all('handoffAccessLog').filter((x) => x.packetId === row.id && x.event === 'OTP_FAILED' && s(x.occurredAt) > resent).length
     if (wrong >= 5) return no('Too many wrong codes. Ask BhoomiPe for a new link.')
     const late = Date.parse(s(row.expiresAt)) < nowMs() || Number(row.viewsUsed) >= Number(row.viewLimit) || Boolean(row.revokedAt)
     const right = s(values.code) === s(row.accessCode)
     db.create('handoffAccessLog', { packetId: row.id, event: late ? 'EXPIRED' : right ? 'OPENED' : 'OTP_FAILED', networkPrefix: 'demo', occurredAt: nowIso() }, currentActor())
     if (late) return no('This link has ended. Ask BhoomiPe for a new one.')
     if (!right) return no('That code is not right.')
-    saveDraft(`handoff:${row.id}`, { open: true })
+    holdOpen(`handoff:${row.id}`, { open: true })
     return out(db.update('handoffPacket', row.id, { viewsUsed: Number(row.viewsUsed) + 1 }, currentActor()))
   },
   acknowledgeHandoff: ({ row }) => inOneStep(() => {
@@ -693,7 +723,7 @@ export const HANDLERS: Record<string, Handler> = {
     db.create('handoffAccessLog', { packetId: row.id, event: 'ACKNOWLEDGED', networkPrefix: 'demo', occurredAt: nowIso() }, currentActor())
     const ref = db.get('partnerReferral', s(row.referralId))
     if (ref?.status === 'HANDED_OFF') { const r = db.update('partnerReferral', ref.id, { status: 'IN_PROGRESS', partnerAcknowledgedAt: nowIso() }, currentActor()); if (!r.ok) return out(r) }
-    saveDraft(`handoff:${row.id}`, { done: true })
+    holdOpen(`handoff:${row.id}`, { done: true })
     return { ok: true, message: 'Thank you. BhoomiPe knows that you have the details.' }
   }),
   savePlan: ({ values, ctx }) => out(db.create('monitoringPlan', { ...values, planKey: s(values.name).toLowerCase().replace(/\W+/g, '_'), version: 1, packageKey: 'servicepackage_2', status: 'DRAFT', createdBy: ctx.user.employeeId, draftedBy: ctx.user.employeeId, approvedBy: '', approvedAt: '' }, currentActor()), { message: 'Draft saved. Another Admin approves it.' }),

@@ -3,7 +3,7 @@
   "route": "/admin/brokers/commission-rules/:id",
   "layout": "DetailLayout",
   "title": "Commission rule details",
-  "access": "brokers",
+  "access": "commissionRules",
   "parent": "/admin/brokers/commission-rules",
   "record": {
     "entity": "commissionRule",

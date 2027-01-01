@@ -33,7 +33,7 @@
         "param": "id",
         "props": {
           "title": "Why you got this buyer",
-          "text": "The land is in your area, and you answer fast. Call them today. If you miss the time, the next broker gets them."
+          "text": "{routingReason} Call before {brokerRespondBy}. If you miss the time, the next broker gets them."
         }
       },
       {

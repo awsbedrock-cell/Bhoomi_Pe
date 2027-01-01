@@ -140,16 +140,81 @@
           "title": "Your broker profile is closed",
           "text": "Reason: {reasonCategory}. Talk to us if you think this is wrong.",
           "show": {
-            "field": "status",
-            "op": "in",
-            "value": [
-              "KYC_REJECTED",
-              "SUSPENDED"
+            "all": [
+              {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "KYC_REJECTED",
+                  "SUSPENDED"
+                ]
+              },
+              {
+                "field": "mergedIntoBrokerId",
+                "op": "empty"
+              }
             ]
           },
           "action": {
             "label": "Talk to us",
             "to": "/contact"
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "broker",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.user.brokerId"
+        },
+        "props": {
+          "title": "You have another broker profile with us",
+          "text": "We put both together. Your claims, leads and deals are on the profile of {mergedIntoBrokerId}. Sign in with the number of that profile.",
+          "show": {
+            "field": "mergedIntoBrokerId",
+            "op": "notEmpty"
+          },
+          "action": {
+            "label": "Talk to us",
+            "to": "/contact"
+          }
+        }
+      },
+      {
+        "component": "Notice",
+        "entity": "broker",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "ctx.user.brokerId"
+        },
+        "props": {
+          "title": "You can do the check again tomorrow",
+          "text": "It opens 24 hours after the decision: {reapplyAllowedAt}.",
+          "show": {
+            "all": [
+              {
+                "field": "status",
+                "op": "eq",
+                "value": "KYC_REJECTED"
+              },
+              {
+                "field": "rejectionCount",
+                "op": "lt",
+                "value": 3
+              },
+              {
+                "field": "mergedIntoBrokerId",
+                "op": "empty"
+              },
+              {
+                "field": "reapplyAllowedAt",
+                "op": "gt",
+                "value": "ctx.now"
+              }
+            ]
           }
         }
       },
@@ -229,6 +294,23 @@
                     "field": "rejectionCount",
                     "op": "lt",
                     "value": 3
+                  },
+                  {
+                    "field": "mergedIntoBrokerId",
+                    "op": "empty"
+                  },
+                  {
+                    "any": [
+                      {
+                        "field": "reapplyAllowedAt",
+                        "op": "empty"
+                      },
+                      {
+                        "field": "reapplyAllowedAt",
+                        "op": "lte",
+                        "value": "ctx.now"
+                      }
+                    ]
                   }
                 ]
               }

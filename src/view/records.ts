@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { t } from '../lib/i18n'
 import { humanize } from '../lib/format'
-import { metaOf } from '../store/registry'
+import { metaOf, REGISTRY } from '../store/registry'
 import { api, matches } from '../store/api'
 import { db } from '../store/store'
 import { useDraft } from '../store/draft'
@@ -139,13 +139,18 @@ export type HistoryLine = { id: string; when: string; who: string; what: string;
 /** RecordHistory reads the general audit trail and the modules' own logs, which name the same things a little differently. */
 export function useHistory(p: BlockProps): { title: string; lines: HistoryLine[]; empty: string } {
   const at = (r: Row) => String(r.occurredAt || r.createdAt || r.timestamp || r.decidedAt || '')
+  const ctx = ctxOf(p)
+  // A record that keeps no history of its own shows who changed it, from the staff log.
+  const isLog = (r: Row) => Boolean(r.action ?? r.eventType ?? r.fromState ?? r.newStatus ?? r.toStage ?? r.fieldChanged)
+  const rowsWithLog = ctx.user.isStaff ? p.rows.flatMap((r) => (isLog(r) ? [r] : [r, ...(db.all('auditLog').filter((a) => a.targetId === r.id) as Row[])])) : p.rows
+  const changed = (r: Row) => (String(r.action ?? '').endsWith('.update') && r.detail && String(r.targetType) in REGISTRY ? String(r.detail).split(', ').map((k) => labelOf(String(r.targetType), k)).join(', ') : '')
   return {
     title: t(p.title ?? 'History'), empty: t('No changes recorded yet.'),
-    lines: [...p.rows].sort((a, b) => at(b).localeCompare(at(a))).slice(0, 30).map((r) => {
+    lines: [...rowsWithLog].sort((a, b) => at(b).localeCompare(at(a))).slice(0, 30).map((r) => {
       const from = r.fromState ?? r.oldStatus ?? r.fromStage ?? r.oldValue
       const to = r.toState ?? r.newStatus ?? r.toStage ?? r.newValue
       const actor = String(r.actorId || r.adminId || r.decidedBy || r.createdBy || '')
-      const words = [r.reason ?? r.internalNote ?? r.reasonForChange ?? r.reasonCode, r.note].filter((x, i, a) => x && a.indexOf(x) === i).map((x) => (/^[A-Z][A-Z0-9_]+$/.test(String(x)) ? wordOf(x) : t(x)))
+      const words = [changed(r), r.reason ?? r.internalNote ?? r.reasonForChange ?? r.reasonCode, r.note].filter((x, i, a) => x && a.indexOf(x) === i).map((x) => (/^[A-Z][A-Z0-9_]+$/.test(String(x)) ? wordOf(x) : t(x)))
       const person = actor ? db.get('employee', actor) ?? db.get('account', actor) : undefined
       return {
         id: r.id, when: dateText(at(r), true), who: String(r.actorLabel || person?.name || r.actorType && wordOf(r.actorType) || t('System')),
@@ -162,7 +167,8 @@ export function useEntityForm(p: BlockProps): FormView & { title: string; label:
   const entity = String(p.entity)
   const row = p.row ?? (p.edit === 'first' ? p.rows[0] : undefined)
   const fields = fieldsFor(entity, (p.ask as FieldDef[] | undefined) ?? p.fields)
-  const start: Values = { ...startFrom(fields, row), ...(p.start as Values | undefined) }
+  const found = useDraft(String(p.startFrom ?? 'none'))
+  const start: Values = { ...startFrom(fields, row), ...(p.start as Values | undefined), ...Object.fromEntries(Object.entries(found).filter(([k, v]) => v && fields.some((f) => f.key === k))) }
   const form = useForm({
     fields, start, keep: Boolean(row), draft: p.saveTyped && row ? `typed:${row.id}` : undefined,
     send: (values) => perform({ label: '', do: String(p.do ?? (row ? 'update' : 'create')), set: p.fixed as Values | undefined, to: p.to as string | undefined }, values, { entity, row, ctx }),

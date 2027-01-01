@@ -17,6 +17,11 @@ export function saveDraft(name: string, patch: DraftValues): void {
   persist.set(`draft:${name}`, all.get(name))
   emit()
 }
+/** Kept only while the app is open: closing it forgets this. */
+export function holdOpen(name: string, patch: DraftValues): void {
+  all.set(name, { ...draftOf(name), ...patch })
+  emit()
+}
 export function dropDraft(name: string): void {
   all.set(name, EMPTY)
   persist.remove(`draft:${name}`)

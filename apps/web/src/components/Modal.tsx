@@ -35,7 +35,7 @@ export default function Modal({ title = '', text = '', open = true, onClose, chi
       </div>
       {steps && step ? (
         <div className="flex flex-col-reverse gap-s3 border-t border-border p-s4 sm:flex-row sm:justify-end">
-          <Button tone="ghost" label={t('Cancel')} onPress={steps.close} />
+          <Button tone="ghost" label={t('Go back')} onPress={steps.close} />
           <Button tone={step.tone === 'danger' ? 'danger' : 'primary'} label={step.label} onPress={steps.send} name="confirm-step" />
         </div>
       ) : footer ? <div className="border-t border-border p-s4">{footer}</div> : null}

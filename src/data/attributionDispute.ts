@@ -31,7 +31,7 @@ export type AttributionDispute = {
 }
 
 export const attributionDisputeSpec: EntitySpec = {
-  listingId: { label: 'Listing', required: true },
+  listingId: { label: 'Listing' },
   triggerType: { label: 'Trigger', required: true, enum: ['AUTO', 'MANUAL'] },
   decisionReason: { label: 'Decision reason', max: 2000 },
   decisionCategory: { label: 'Decision reason category', enum: DECISION_CATEGORIES },

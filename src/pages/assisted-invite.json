@@ -36,7 +36,7 @@
               "value": "NO",
               "label": "Not now",
               "icon": "close",
-              "to": "/welcome"
+              "say": "Nothing was done. You can say yes later, until the invitation ends."
             }
           ],
           "key_": "answer",

@@ -170,6 +170,13 @@ function effectValues(e: Effect, src: EntityRecord, at: State): Record<string, u
   return out
 }
 
+/** Tickets count up, whoever opens them. */
+function numbered(key: string, at: State): Record<string, unknown> {
+  if (key !== 'complaint') return {}
+  const last = Math.max(0, ...(at.complaint ?? []).map((c) => Number(/^C-(\d+)$/.exec(String(c.ticketNo))?.[1] ?? 0)))
+  return { ticketNo: `C-${String(last + 1).padStart(6, '0')}` }
+}
+
 /** Applies a transition's declared effects (create / update other records) inside the same commit. */
 function applyEffects(start: State, effects: readonly Effect[] | undefined, source: EntityRecord, actor: Actor): State {
   let next = start
@@ -184,11 +191,10 @@ function applyEffects(start: State, effects: readonly Effect[] | undefined, sour
         ? relatedRows(e.forEach, src, next[e.forEach.entity] ?? []).map((r) => ({ ...src, ...Object.fromEntries(Object.entries(r).map(([k, v]) => [`rel_${k}`, v])) }))
         : [src]
       for (const s of sources) {
-        const rec: EntityRecord = { createdAt: nowIso(), ...(e.forEach ? resolveValues(e.values, s) : values), id: newId(meta.idPrefix) }
+        const rec: EntityRecord = { createdAt: nowIso(), ...numbered(e.entity, next), ...(e.forEach ? resolveValues(e.values, s) : values), id: newId(meta.idPrefix) }
         const ruled = applySaveRules(e.entity, rec).record
         if (e.saveAs) src[e.saveAs] = ruled.id
-        const wrong = validate(e.entity, ruled)
-        if (Object.keys(wrong.fieldErrors).length || wrong.errors.length) refuse(e.entity, wrong)
+        made.push({ key: e.entity, id: ruled.id })
         next = withAudit({ ...next, [e.entity]: [ruled, ...(next[e.entity] ?? [])] }, audit(actor, `${e.entity}.create`, e.entity, ruled.id, 'ALLOWED', 'effect'))
       }
     } else {
@@ -205,12 +211,20 @@ function applyEffects(start: State, effects: readonly Effect[] | undefined, sour
 
 /** Writes that were refused since the last look. A function that says “done” although one of its writes was refused has a mistake. */
 const refused: string[] = []
+const made: { key: string; id: string }[] = []
 const refuse = (key: string, v: { fieldErrors: Record<string, string>; errors: readonly string[] }) => { refused.push(`${key}: ${[...Object.entries(v.fieldErrors).map(([k, m]) => `${k} ${m}`), ...v.errors].join('; ')}`) }
 /** Runs a step and tells the developers (and the tests) when it succeeded with a write lost on the way. */
 export function nothingLost<T extends { ok: boolean }>(name: string, run: () => T): T {
   refused.length = 0
+  made.length = 0
   const r = run()
   const lost = refused.splice(0)
+  // What a step made by itself may be completed by the function that took the step, so it is looked at when all is done.
+  for (const x of made.splice(0)) {
+    const row = db.get(x.key as EntityKey, x.id)
+    const v = row && validate(x.key, row)
+    if (v && (Object.keys(v.fieldErrors).length || v.errors.length)) { refuse(x.key, v); lost.push(...refused.splice(0)) }
+  }
   if (r.ok && lost.length) console.error(name, 'not saved:', lost.join(' | '))
   return r
 }
@@ -230,7 +244,7 @@ export const db = {
     // When and by whom is known here, so no form and no function has to pass it.
     const known: Record<string, unknown> = { createdAt: nowIso(), updatedAt: nowIso(), createdBy: actor.id ?? '' }
     const stamp = Object.fromEntries(Object.entries(known).filter(([k]) => k in meta.spec && !data[k]))
-    const draft: EntityRecord = { ...data, ...stamp, id: newId(meta.idPrefix) }
+    const draft: EntityRecord = { ...data, ...(data.ticketNo ? {} : numbered(key, state)), ...stamp, id: newId(meta.idPrefix) }
     const v = validate(key, draft)
     if (Object.keys(v.fieldErrors).length || v.errors.length) { refuse(key, v); return { ok: false, fieldErrors: v.fieldErrors, errors: v.errors } }
     const record: EntityRecord = { createdAt: nowIso(), ...v.record }

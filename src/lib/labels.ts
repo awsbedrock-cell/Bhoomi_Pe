@@ -13,6 +13,8 @@ export function refTitle(entityKey: string, id: unknown): string {
   if (!id) return '—'
   const meta = metaOf(entityKey)
   const rec = db.get(entityKey as EntityKey, String(id))
+  // "Who did it" is an account in the plan; staff are known by their employee record.
+  if (!rec && entityKey === 'account' && db.get('employee', String(id))) return refTitle('employee', id)
   if (!rec) return String(id)
   const raw = rec[meta.titleField]
   const fm = meta.fields.find((f) => f.key === meta.titleField)
